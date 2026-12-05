@@ -62,9 +62,16 @@ export function App() {
     <div className={`app role-${role}`}>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ⛨
-          </span>
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M16 3 26 7v8c0 6.4-4.3 11.4-10 13.5C10.3 26.4 6 21.4 6 15V7Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <path d="M11.5 15.5 14.6 18.6 20.5 12.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           <span>
             <span className="brand-name">mTarcza</span>
             <span className="brand-sub">moduł kryzysowy mObywatela</span>

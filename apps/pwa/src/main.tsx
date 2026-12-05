@@ -6,6 +6,13 @@ import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { applyDemoFlagFromUrl } from "./lib/roles";
 import { requestPersistentStorage } from "./storage/db";
+// Atkinson Hyperlegible Next: krój projektowany pod czytelność przy słabym wzroku; w paczce, więc działa offline.
+import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-ext-400.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-ext-700.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-800.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-ext-800.css";
 import "./styles/theme.css";
 
 // ?demo=1 / ?demo=0 przed pierwszym renderem (tryb prezentera zapamiętany na urządzeniu).
