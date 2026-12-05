@@ -110,25 +110,27 @@ export function DashboardPage() {
 function Kpis({ data }: { data: TelemetryDashboardResponse }) {
   const settled = data.settlements.reduce((s, m) => s + m.totalGrosze, 0);
   const txCount = data.settlements.reduce((s, m) => s + m.txCount, 0);
-  const activeShops = data.settlements.filter((m) => m.txCount > 0).length;
+  const guaranteed = data.settlements.reduce((s, m) => s + m.fundGuaranteedGrosze, 0);
+  const fraudWallets = new Set(data.detectedForks.map((f) => f.walletId)).size;
   return (
     <section className="dash-kpis" aria-label="Podsumowanie">
       <div className="dash-kpi">
         <span className="dash-kpi-value">{formatPln(settled)}</span>
         <span className="dash-kpi-label">do wypłaty sklepom ({txCount} transakcji)</span>
       </div>
-      <div className="dash-kpi">
-        <span className="dash-kpi-value">
-          {activeShops}/{data.settlements.length}
-        </span>
-        <span className="dash-kpi-label">punktów z rozliczeniami</span>
+      <div className={`dash-kpi ${guaranteed > 0 ? "dash-kpi-critical" : ""}`}>
+        <span className="dash-kpi-value">{formatPln(guaranteed)}</span>
+        <span className="dash-kpi-label">pokrywa fundusz gwarancyjny — do windykacji od oszustów</span>
       </div>
-      <div className={`dash-kpi ${data.detectedForks.length > 0 ? "dash-kpi-critical" : ""}`}>
+      <div className={`dash-kpi ${fraudWallets > 0 ? "dash-kpi-critical" : ""}`}>
         <span className="dash-kpi-value">
-          {data.detectedForks.length > 0 && <span aria-hidden="true">⛔ </span>}
-          {data.detectedForks.length}
+          {fraudWallets > 0 && <span aria-hidden="true">⛔ </span>}
+          {fraudWallets}
         </span>
-        <span className="dash-kpi-label">wykrytych podwójnych wydań</span>
+        <span className="dash-kpi-label">
+          {fraudWallets === 1 ? "portfel" : "portfeli"} z podwójnym wydaniem ({data.detectedForks.length}{" "}
+          {data.detectedForks.length === 1 ? "próba" : "prób"})
+        </span>
       </div>
       <div className={`dash-kpi ${data.rxClones.length > 0 ? "dash-kpi-critical" : ""}`}>
         <span className="dash-kpi-value">
@@ -142,7 +144,14 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
 }
 
 function Alerts({ data }: { data: TelemetryDashboardResponse }) {
-  if (data.detectedForks.length === 0 && data.rxClones.length === 0) {
+  // Jedna karta na portfel: jeden oszust = jeden incydent z listą wszystkich prób.
+  const byWallet = useMemo(() => {
+    const groups = new Map<string, TelemetryDashboardResponse["detectedForks"]>();
+    for (const f of data.detectedForks) groups.set(f.walletId, [...(groups.get(f.walletId) ?? []), f]);
+    return [...groups.values()];
+  }, [data.detectedForks]);
+
+  if (byWallet.length === 0 && data.rxClones.length === 0) {
     return (
       <section className="dash-card">
         <h2>Alerty</h2>
@@ -154,33 +163,41 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
     <section className="dash-card" aria-label="Alerty">
       <h2>Alerty</h2>
       <ul className="dash-alerts">
-        {data.detectedForks.map((f) => (
-          <li key={`fork-${f.id}`} className="dash-alert">
-            <p className="dash-alert-title">
-              <span className="dash-status">⛔ KRYTYCZNE</span> Podwójne wydanie — {f.displayName}
-            </p>
-            <p>
-              Konto do windykacji: <strong className="dash-mono">{f.bankAccountId}</strong> · portfel{" "}
-              <span className="dash-mono">{f.walletId.slice(0, 16)}…</span> · tx_seq {f.conflictingSeq}
-            </p>
-            <p>
-              {f.merchantA} ⇄ {f.merchantB}
-            </p>
-            <details>
-              <summary>Dowód: 2 paragony podpisane kluczem urządzenia</summary>
-              <p className="dash-mono dash-proof">A: {f.receiptAB64Url}</p>
-              <p className="dash-mono dash-proof">B: {f.receiptBB64Url}</p>
-            </details>
-          </li>
-        ))}
+        {byWallet.map((forks) => {
+          const first = forks[0]!;
+          return (
+            <li key={`fork-${first.walletId}`} className="dash-alert">
+              <p className="dash-alert-title">
+                <span className="dash-status">⛔ KRYTYCZNE</span> Podwójne wydanie — {first.displayName}
+              </p>
+              <p>
+                Konto do windykacji: <strong className="dash-mono">{first.bankAccountId}</strong> · portfel{" "}
+                <span className="dash-mono">{first.walletId.slice(0, 16)}…</span>
+              </p>
+              <ul className="dash-attempts">
+                {forks.map((f) => (
+                  <li key={f.id}>
+                    tx_seq {f.conflictingSeq}: najpierw <strong>{f.merchantA}</strong>, potem ponownie w{" "}
+                    <strong>{f.merchantB}</strong> · {formatPln(f.amountGrosze)}
+                    <details>
+                      <summary>Dowód: 2 paragony podpisane kluczem urządzenia</summary>
+                      <p className="dash-mono dash-proof">A: {f.receiptAB64Url}</p>
+                      <p className="dash-mono dash-proof">B: {f.receiptBB64Url}</p>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
         {data.rxClones.map((c) => (
           <li key={`rx-${c.rxNullifierHex}`} className="dash-alert">
             <p className="dash-alert-title">
               <span className="dash-status">⛔ KRYTYCZNE</span> Sklonowana e-Recepta
             </p>
             <p>
-              {c.merchantA} ⇄ {c.merchantB} · ślepy hash <span className="dash-mono">{c.rxNullifierHex}</span> (bez
-              danych pacjenta)
+              Najpierw <strong>{c.merchantA}</strong>, potem ponownie w <strong>{c.merchantB}</strong> · ślepy hash{" "}
+              <span className="dash-mono">{c.rxNullifierHex}</span> (bez danych pacjenta)
             </p>
           </li>
         ))}
@@ -300,7 +317,8 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
     <section className="dash-card" aria-label="Rozliczenia sklepów">
       <h2>Rozliczenia sklepów</h2>
       <p className="dash-muted dash-small">
-        Wypłata z funduszu gwarancyjnego. W konflikcie wypłacany jest najwcześniejszy paragon, pozostałe idą do audytu.
+        Każdy paragon przyjęty offline jest wypłacany. Przy podwójnym wydaniu kwotę pokrywa fundusz gwarancyjny,
+        a Centrala ściąga ją z konta oszusta. Paragony odrzucone offline przez terminal idą wyłącznie do audytu.
       </p>
       <table className="dash-table">
         <thead>
@@ -309,15 +327,19 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
             <th>Dzielnica</th>
             <th className="dash-num">Transakcje</th>
             <th className="dash-num">Do wypłaty</th>
+            <th className="dash-num">w tym z funduszu</th>
+            <th className="dash-num">Odrzucone offline</th>
           </tr>
         </thead>
         <tbody>
           {data.settlements.map((s) => (
-            <tr key={s.merchantId} className={s.txCount === 0 ? "dash-row-idle" : ""}>
+            <tr key={s.merchantId} className={s.txCount === 0 && s.rejectedTxCount === 0 ? "dash-row-idle" : ""}>
               <td>{s.merchantName}</td>
               <td>{s.districtName}</td>
               <td className="dash-num">{s.txCount}</td>
               <td className="dash-num">{formatPln(s.totalGrosze)}</td>
+              <td className="dash-num">{s.fundGuaranteedGrosze > 0 ? formatPln(s.fundGuaranteedGrosze) : "—"}</td>
+              <td className="dash-num">{s.rejectedTxCount > 0 ? s.rejectedTxCount : "—"}</td>
             </tr>
           ))}
         </tbody>

@@ -182,6 +182,8 @@ export function TerminalPage() {
         ctx,
         unsynced.map((e) => e.receiptEnvelopeB64Url),
         flowCountsToEdges(state.flowCounts),
+        // Paragony odrzucone offline: Centrala zapisuje je do audytu, ale nie wypłaca za nie sklepowi.
+        unsynced.filter((e) => e.status === "FORK_REJECTED").map((e) => e.txHashHex),
       );
       const response = await postSync(body);
       // Przepływy wysyłamy jako delty: po udanym syncu zerujemy liczniki (Centrala je sumuje).

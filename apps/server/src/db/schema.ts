@@ -3,16 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 
 /** Status paragonu po rozliczeniu w Centrali. */
 export type SettledStatus =
-  /** Wypłacany sklepowi z funduszu gwarancyjnego. */
+  /** Sklep przyjął paragon offline — wypłata z funduszu gwarancyjnego (także przy podwójnym wydaniu). */
   | "SETTLED"
-  /**
-   * Konflikt tx_seq (podwójne wydanie) i nie jest to najwcześniejszy paragon grupy — bez wypłaty,
-   * do audytu / decyzji funduszu. Obejmuje paragony odrzucone offline przez terminal (FORK_REJECTED),
-   * bo SyncUpload nie przenosi statusu z terminala.
-   */
-  | "FORK_DISPUTED"
-  /** Klon e-Recepty (ten sam rx_nullifier) — nie najwcześniejsza realizacja. */
-  | "RX_CLONE";
+  /** Terminal odrzucił paragon offline (FORK_DETECTED / RX_ALREADY_DISPENSED) — tylko audyt, bez wypłaty. */
+  | "REJECTED_OFFLINE";
 
 const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;

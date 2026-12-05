@@ -39,9 +39,10 @@ Schemat wiadomości: [`proto/mtarcza.proto`](./proto/mtarcza.proto) (po zmianie:
 | `POST /api/sync` | Binarny `SignedEnvelope(PAYLOAD_SYNC_UPLOAD)` terminala → idempotentne rozliczenie, wykrycie forków `tx_seq` i klonów `rx_nullifier`, przepływy dzielnic |
 | `GET /api/dashboard/telemetry` | Rozliczenia, alerty z kontem do windykacji, zużycie per dzielnica i kategoria, przepływy ludności |
 
-**Polityka rozliczenia:** fundusz gwarancyjny wypłaca każdy ważny paragon; w grupie konfliktu (ten sam portfel
-i `tx_seq` albo ten sam `rx_nullifier`) wypłacany jest najwcześniejszy paragon według zegara sklepu, a pozostałe
-trafiają do audytu bez wypłaty. Dług ściągany jest z konta bankowego przypisanego do portfela w Centrali.
+**Polityka rozliczenia:** fundusz gwarancyjny wypłaca każdy ważny paragon, który sklep przyjął offline — także
+przy podwójnym wydaniu (kwota trafia do windykacji z konta bankowego przypisanego do portfela w Centrali). Paragony
+odrzucone offline przez terminal (`FORK_DETECTED`, `RX_ALREADY_DISPENSED`) terminal oznacza w
+`SyncUpload.rejected_tx_hashes`: służą wyłącznie do audytu i wykrywania konfliktów, bez wypłaty.
 
 ## Uruchomienie
 

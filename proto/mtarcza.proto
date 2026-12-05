@@ -114,4 +114,5 @@ message SyncUpload {
   uint32 district_id = 2;
   repeated SignedEnvelope receipts = 3;    // Pełny rejestr rozliczeniowy (zaakceptowane + odrzucone forki do audytu)
   repeated DistrictFlowEdge flows = 4;     // Anonimowe 1-skokowe przejścia dzielnic zliczone z carried_gossip
+  repeated bytes rejected_tx_hashes = 5;   // 8 B tx_hash paragonów ODRZUCONYCH offline (FORK/RX) — tylko audyt, bez wypłaty
 }

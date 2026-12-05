@@ -1056,6 +1056,9 @@ export namespace mtarcza {
 
             /** SyncUpload flows */
             flows?: (mtarcza.v1.IDistrictFlowEdge[]|null);
+
+            /** SyncUpload rejected_tx_hashes */
+            rejected_tx_hashes?: (Uint8Array[]|null);
         }
 
         /** Represents a SyncUpload. */
@@ -1078,6 +1081,9 @@ export namespace mtarcza {
 
             /** SyncUpload flows. */
             public flows: mtarcza.v1.IDistrictFlowEdge[];
+
+            /** SyncUpload rejected_tx_hashes. */
+            public rejected_tx_hashes: Uint8Array[];
 
             /**
              * Creates a new SyncUpload instance using the specified properties.

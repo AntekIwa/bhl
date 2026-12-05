@@ -1,12 +1,14 @@
 // POST /api/sync — rozliczenie paragonów offline, wykrywanie forków i klonów e-Recept, przepływy dzielnic.
 // GET /api/dashboard/telemetry — obraz sytuacji dla sztabu kryzysowego.
 //
-// Polityka rozliczenia (model funduszu gwarancyjnego):
-// - każdy ważny paragon (podpis CA na certyfikacie + podpis klienta + amount <= max_tx) jest zapisywany;
-// - w grupie konfliktu (ten sam wallet_id i tx_seq, albo ten sam rx_nullifier) wypłacany jest tylko
-//   NAJWCZEŚNIEJSZY paragon wg zegara sklepu (merchant_timestamp_sec, remis -> tx_hash); pozostałe dostają
-//   status FORK_DISPUTED / RX_CLONE i trafiają do audytu bez wypłaty. SyncUpload nie przenosi statusu
-//   z terminala, więc paragony odrzucone offline (FORK_REJECTED) też lądują w grupie konfliktu jako późniejsze.
+// Polityka rozliczenia (model funduszu gwarancyjnego, Risks & Mitigations):
+// - każdy ważny paragon (podpis CA na certyfikacie + podpis klienta + amount <= max_tx), który sklep PRZYJĄŁ
+//   offline, jest wypłacany — także gdy później okaże się podwójnym wydaniem (fundusz pokrywa, Centrala
+//   windykuje od oszusta z konta przypisanego do wallet_id);
+// - paragony, które terminal ODRZUCIŁ offline (SyncUpload.rejected_tx_hashes), trafiają wyłącznie do audytu
+//   i wykrywania konfliktów (status REJECTED_OFFLINE, bez wypłaty);
+// - fork jest zapisywany raz na każdy sprzeczny paragon, w parze z najwcześniejszym paragonem grupy
+//   (ten sam wallet_id i tx_seq); konflikt tego samego rx_nullifier jest raportowany jako klon e-Recepty.
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
@@ -36,10 +38,13 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
     `INSERT OR IGNORE INTO settled_transactions
        (tx_hash, wallet_id, merchant_id, district_id, amount_grosze, cumulative_spent_grosze, category,
         tx_seq, prev_tx_hash, rx_nullifier, status, raw_envelope_b64url, merchant_timestamp_sec, synced_at_sec)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SETTLED', ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const findSeqConflicts = db.prepare(
-    "SELECT merchant_id, raw_envelope_b64url FROM settled_transactions WHERE wallet_id = ? AND tx_seq = ? AND tx_hash <> ?",
+  // Najwcześniejszy (wg zegara sklepu) inny paragon tego samego portfela i tx_seq — para dowodowa forka.
+  const findFirstSeqConflict = db.prepare(
+    `SELECT merchant_id, raw_envelope_b64url, rx_nullifier FROM settled_transactions
+     WHERE wallet_id = ? AND tx_seq = ? AND tx_hash <> ?
+     ORDER BY merchant_timestamp_sec, tx_hash LIMIT 1`,
   );
   const findFirstRxUse = db.prepare(
     `SELECT merchant_id FROM settled_transactions
@@ -54,22 +59,6 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
   );
   const insertRxClone = db.prepare(
     "INSERT OR IGNORE INTO detected_rx_clones (rx_nullifier, merchant_a, merchant_b, detected_at_sec) VALUES (?, ?, ?, ?)",
-  );
-  // Przelicza statusy w dotkniętych grupach konfliktu: wygrywa najwcześniejszy paragon.
-  const recomputeStatuses = db.prepare(
-    `UPDATE settled_transactions AS t SET status = CASE
-       WHEN EXISTS (
-         SELECT 1 FROM settled_transactions o
-         WHERE o.wallet_id = t.wallet_id AND o.tx_seq = t.tx_seq AND o.tx_hash <> t.tx_hash
-           AND (o.merchant_timestamp_sec, o.tx_hash) < (t.merchant_timestamp_sec, t.tx_hash)
-       ) THEN 'FORK_DISPUTED'
-       WHEN t.rx_nullifier IS NOT NULL AND EXISTS (
-         SELECT 1 FROM settled_transactions o
-         WHERE o.rx_nullifier = t.rx_nullifier AND o.tx_hash <> t.tx_hash
-           AND (o.merchant_timestamp_sec, o.tx_hash) < (t.merchant_timestamp_sec, t.tx_hash)
-       ) THEN 'RX_CLONE'
-       ELSE 'SETTLED' END
-     WHERE (t.wallet_id = ? AND t.tx_seq = ?) OR (t.rx_nullifier IS NOT NULL AND t.rx_nullifier = ?)`,
   );
   const markUpload = db.prepare(
     "INSERT OR IGNORE INTO sync_uploads (upload_hash, merchant_id, received_at_sec) VALUES (?, ?, ?)",
@@ -91,6 +80,7 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
       return reply.code(status).send(errorBody(upload.error, upload.detail ?? "Niepoprawna paczka synchronizacji"));
     }
     const { merchantId, receipts, flows } = upload.value;
+    const rejected = new Set(upload.value.rejectedTxHashesHex);
     // Dzielnica z katalogu (zaufane źródło), nie z deklaracji w paczce.
     const districtId = ctx.directory.get(merchantId)?.districtId ?? upload.value.districtId;
 
@@ -134,6 +124,7 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
           r.txSeq,
           r.prevTxHashHex,
           r.rxNullifierHex ?? null,
+          rejected.has(r.txHashHex) ? "REJECTED_OFFLINE" : "SETTLED",
           rawB64Url,
           r.merchantTimestampSec,
           now,
@@ -144,30 +135,27 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         }
         res.acceptedReceipts++;
 
-        let conflict = false;
-        const seqConflicts = findSeqConflicts.all(r.walletId, r.txSeq, r.txHashHex) as Array<{
-          merchant_id: number;
-          raw_envelope_b64url: string;
-        }>;
-        if (seqConflicts.length > 0) {
-          const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
-          for (const other of seqConflicts) {
-            insertFork.run(r.walletId, pesel, r.txSeq, other.merchant_id, merchantId, other.raw_envelope_b64url, rawB64Url, now);
-            res.newForksDetected++;
-          }
-          conflict = true;
-        }
-
+        // Klon e-Recepty: ten sam rx_nullifier w innym paragonie (bez danych pacjenta).
+        let rxClone = false;
         if (r.rxNullifierHex) {
           const first = findFirstRxUse.get(r.rxNullifierHex, r.txHashHex) as { merchant_id: number } | undefined;
           if (first) {
+            rxClone = true;
             const { changes: cloneChanges } = insertRxClone.run(r.rxNullifierHex, first.merchant_id, merchantId, now);
             if (Number(cloneChanges) > 0) res.newRxClonesDetected++;
-            conflict = true;
           }
         }
 
-        if (conflict) recomputeStatuses.run(r.walletId, r.txSeq, r.rxNullifierHex ?? null);
+        // Podwójne wydanie pieniędzy: ten sam wallet_id i tx_seq, inny tx_hash. Para z najwcześniejszym paragonem
+        // grupy (nie z każdym), a para dwóch realizacji tej samej e-Recepty jest już raportowana jako klon.
+        const other = findFirstSeqConflict.get(r.walletId, r.txSeq, r.txHashHex) as
+          | { merchant_id: number; raw_envelope_b64url: string; rx_nullifier: string | null }
+          | undefined;
+        if (other && !(rxClone && other.rx_nullifier === r.rxNullifierHex)) {
+          const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
+          insertFork.run(r.walletId, pesel, r.txSeq, other.merchant_id, merchantId, other.raw_envelope_b64url, rawB64Url, now);
+          res.newForksDetected++;
+        }
       }
 
       // Przepływy dzielnic: tylko przy pierwszym przyjęciu tych samych bajtów (retry nie dubluje liczników).
@@ -192,13 +180,21 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
   // ---------------------------------------------------------------------------
 
   const qSettlements = db.prepare(
-    `SELECT merchant_id, COUNT(*) AS tx_count, COALESCE(SUM(amount_grosze), 0) AS total
-     FROM settled_transactions WHERE status = 'SETTLED' GROUP BY merchant_id`,
+    `SELECT t.merchant_id,
+            SUM(t.status = 'SETTLED') AS tx_count,
+            COALESCE(SUM(CASE WHEN t.status = 'SETTLED' THEN t.amount_grosze END), 0) AS total,
+            COALESCE(SUM(CASE WHEN t.status = 'SETTLED' AND EXISTS (
+              SELECT 1 FROM settled_transactions o
+              WHERE o.wallet_id = t.wallet_id AND o.tx_seq = t.tx_seq AND o.tx_hash <> t.tx_hash
+            ) THEN t.amount_grosze END), 0) AS fund_guaranteed,
+            SUM(t.status = 'REJECTED_OFFLINE') AS rejected_count
+     FROM settled_transactions t GROUP BY t.merchant_id`,
   );
   const qForks = db.prepare(
     `SELECT f.id, f.wallet_id, f.conflicting_seq, f.merchant_a, f.merchant_b, f.receipt_a_b64url, f.receipt_b_b64url,
-            c.display_name, c.bank_account_id
+            c.display_name, c.bank_account_id, COALESCE(tb.amount_grosze, 0) AS amount_b
      FROM detected_forks f
+     LEFT JOIN settled_transactions tb ON tb.raw_envelope_b64url = f.receipt_b_b64url
      LEFT JOIN active_leases l ON l.wallet_id = f.wallet_id
      LEFT JOIN citizens c ON c.pesel_hash = COALESCE(f.pesel_hash, l.pesel_hash)
      ORDER BY f.id DESC`,
@@ -219,7 +215,15 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.get("/api/dashboard/telemetry", async (): Promise<TelemetryDashboardResponse> => {
     const settledByMerchant = new Map(
-      (qSettlements.all() as Array<{ merchant_id: number; tx_count: number; total: number }>).map((r) => [r.merchant_id, r]),
+      (
+        qSettlements.all() as Array<{
+          merchant_id: number;
+          tx_count: number;
+          total: number;
+          fund_guaranteed: number;
+          rejected_count: number;
+        }>
+      ).map((r) => [Number(r.merchant_id), r]),
     );
 
     return {
@@ -230,6 +234,8 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         districtName: m.districtName,
         txCount: Number(settledByMerchant.get(m.merchantId)?.tx_count ?? 0),
         totalGrosze: Number(settledByMerchant.get(m.merchantId)?.total ?? 0),
+        fundGuaranteedGrosze: Number(settledByMerchant.get(m.merchantId)?.fund_guaranteed ?? 0),
+        rejectedTxCount: Number(settledByMerchant.get(m.merchantId)?.rejected_count ?? 0),
       })),
       detectedForks: (
         qForks.all() as Array<{
@@ -242,10 +248,12 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
           receipt_b_b64url: string;
           display_name: string | null;
           bank_account_id: string | null;
+          amount_b: number;
         }>
       ).map((f) => ({
         id: Number(f.id),
         walletId: f.wallet_id,
+        amountGrosze: Number(f.amount_b),
         displayName: f.display_name ?? "Nieznany portfel",
         bankAccountId: f.bank_account_id ?? "—",
         conflictingSeq: Number(f.conflicting_seq),

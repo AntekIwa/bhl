@@ -87,12 +87,19 @@ export interface TelemetryDashboardResponse {
     merchantId: number;
     merchantName: string;
     districtName: string;
+    /** Paragony przyjęte offline przez sklep (wypłacane). */
     txCount: number;
     totalGrosze: number;
+    /** Część `totalGrosze` z paragonów w konflikcie (podwójne wydanie): pokrywa fundusz gwarancyjny, windykacja od oszusta. */
+    fundGuaranteedGrosze: number;
+    /** Paragony odrzucone offline przez terminal (FORK / klon e-Recepty) — tylko audyt, bez wypłaty. */
+    rejectedTxCount: number;
   }>;
   detectedForks: Array<{
     id: number;
     walletId: string;
+    /** Kwota spornego (późniejszego) paragonu B. */
+    amountGrosze: number;
     displayName: string;
     bankAccountId: string;
     conflictingSeq: number;

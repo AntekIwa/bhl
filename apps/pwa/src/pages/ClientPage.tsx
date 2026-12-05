@@ -385,7 +385,8 @@ export function ClientPage() {
         disabled={!wallet || expired || action.busy}
         onClick={() => setView({ kind: "scan" })}
       >
-        Zapłać / Realizuj e-Receptę
+        {/* U+2011: łącznik niełamiący — przycisk nie łamie się jako „e-” / „Receptę” */}
+        Zapłać / Realizuj e{"\u2011"}Receptę
       </button>
 
       {wallet?.pendingTx && (

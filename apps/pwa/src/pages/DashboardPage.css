@@ -171,6 +171,13 @@
   letter-spacing: 0.04em;
 }
 
+.dash-attempts {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
 .dash-alert summary {
   cursor: pointer;
   color: var(--dash-muted);

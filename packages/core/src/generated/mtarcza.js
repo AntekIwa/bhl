@@ -3396,6 +3396,7 @@ export const mtarcza = $root.mtarcza = (() => {
              * @property {number|null} [district_id] SyncUpload district_id
              * @property {Array.<mtarcza.v1.ISignedEnvelope>|null} [receipts] SyncUpload receipts
              * @property {Array.<mtarcza.v1.IDistrictFlowEdge>|null} [flows] SyncUpload flows
+             * @property {Array.<Uint8Array>|null} [rejected_tx_hashes] SyncUpload rejected_tx_hashes
              */
 
             /**
@@ -3409,6 +3410,7 @@ export const mtarcza = $root.mtarcza = (() => {
             function SyncUpload(properties) {
                 this.receipts = [];
                 this.flows = [];
+                this.rejected_tx_hashes = [];
                 if (properties)
                     for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                         if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -3448,6 +3450,14 @@ export const mtarcza = $root.mtarcza = (() => {
             SyncUpload.prototype.flows = $util.emptyArray;
 
             /**
+             * SyncUpload rejected_tx_hashes.
+             * @member {Array.<Uint8Array>} rejected_tx_hashes
+             * @memberof mtarcza.v1.SyncUpload
+             * @instance
+             */
+            SyncUpload.prototype.rejected_tx_hashes = $util.emptyArray;
+
+            /**
              * Creates a new SyncUpload instance using the specified properties.
              * @function create
              * @memberof mtarcza.v1.SyncUpload
@@ -3485,6 +3495,9 @@ export const mtarcza = $root.mtarcza = (() => {
                 if (message.flows != null && message.flows.length)
                     for (let i = 0; i < message.flows.length; ++i)
                         $root.mtarcza.v1.DistrictFlowEdge.encode(message.flows[i], writer.uint32(/* id 4, wireType 2 =*/34).fork(), q + 1).ldelim();
+                if (message.rejected_tx_hashes != null && message.rejected_tx_hashes.length)
+                    for (let i = 0; i < message.rejected_tx_hashes.length; ++i)
+                        writer.uint32(/* id 5, wireType 2 =*/42).bytes(message.rejected_tx_hashes[i]);
                 return writer;
             };
 
@@ -3542,6 +3555,12 @@ export const mtarcza = $root.mtarcza = (() => {
                             message.flows.push($root.mtarcza.v1.DistrictFlowEdge.decode(reader, reader.uint32(), undefined, long + 1));
                             break;
                         }
+                    case 5: {
+                            if (!(message.rejected_tx_hashes && message.rejected_tx_hashes.length))
+                                message.rejected_tx_hashes = [];
+                            message.rejected_tx_hashes.push(reader.bytes());
+                            break;
+                        }
                     default:
                         reader.skipType(tag & 7, long);
                         break;
@@ -3594,6 +3613,13 @@ export const mtarcza = $root.mtarcza = (() => {
                             return "flows." + error;
                     }
                 }
+                if (message.rejected_tx_hashes != null && Object.hasOwnProperty.call(message, "rejected_tx_hashes")) {
+                    if (!Array.isArray(message.rejected_tx_hashes))
+                        return "rejected_tx_hashes: array expected";
+                    for (let i = 0; i < message.rejected_tx_hashes.length; ++i)
+                        if (!(message.rejected_tx_hashes[i] && typeof message.rejected_tx_hashes[i].length === "number" || $util.isString(message.rejected_tx_hashes[i])))
+                            return "rejected_tx_hashes: buffer[] expected";
+                }
                 return null;
             };
 
@@ -3639,6 +3665,16 @@ export const mtarcza = $root.mtarcza = (() => {
                         message.flows[i] = $root.mtarcza.v1.DistrictFlowEdge.fromObject(object.flows[i], long + 1);
                     }
                 }
+                if (object.rejected_tx_hashes) {
+                    if (!Array.isArray(object.rejected_tx_hashes))
+                        throw TypeError(".mtarcza.v1.SyncUpload.rejected_tx_hashes: array expected");
+                    message.rejected_tx_hashes = [];
+                    for (let i = 0; i < object.rejected_tx_hashes.length; ++i)
+                        if (typeof object.rejected_tx_hashes[i] === "string")
+                            $util.base64.decode(object.rejected_tx_hashes[i], message.rejected_tx_hashes[i] = $util.newBuffer($util.base64.length(object.rejected_tx_hashes[i])), 0);
+                        else if (object.rejected_tx_hashes[i].length >= 0)
+                            message.rejected_tx_hashes[i] = object.rejected_tx_hashes[i];
+                }
                 return message;
             };
 
@@ -3662,6 +3698,7 @@ export const mtarcza = $root.mtarcza = (() => {
                 if (options.arrays || options.defaults) {
                     object.receipts = [];
                     object.flows = [];
+                    object.rejected_tx_hashes = [];
                 }
                 if (options.defaults) {
                     object.merchant_id = 0;
@@ -3680,6 +3717,11 @@ export const mtarcza = $root.mtarcza = (() => {
                     object.flows = [];
                     for (let j = 0; j < message.flows.length; ++j)
                         object.flows[j] = $root.mtarcza.v1.DistrictFlowEdge.toObject(message.flows[j], options, q + 1);
+                }
+                if (message.rejected_tx_hashes && message.rejected_tx_hashes.length) {
+                    object.rejected_tx_hashes = [];
+                    for (let j = 0; j < message.rejected_tx_hashes.length; ++j)
+                        object.rejected_tx_hashes[j] = options.bytes === String ? $util.base64.encode(message.rejected_tx_hashes[j], 0, message.rejected_tx_hashes[j].length) : options.bytes === Array ? Array.prototype.slice.call(message.rejected_tx_hashes[j]) : message.rejected_tx_hashes[j];
                 }
                 return object;
             };

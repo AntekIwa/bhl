@@ -864,11 +864,16 @@ export function flowCountsToEdges(flowCounts: TerminalState["flowCounts"]): Dist
   return edges;
 }
 
-/** Buduje binarne body POST /api/sync: SignedEnvelope(PAYLOAD_SYNC_UPLOAD) podpisany kluczem terminala. */
+/**
+ * Buduje binarne body POST /api/sync: SignedEnvelope(PAYLOAD_SYNC_UPLOAD) podpisany kluczem terminala.
+ * `rejectedTxHashesHex`: tx_hash paragonów odrzuconych offline (status FORK_REJECTED w rejestrze) —
+ * Centrala zapisuje je do audytu i wykrywania konfliktów, ale nie wypłaca za nie sklepowi.
+ */
 export async function buildSyncUpload(
   merchant: MerchantContext,
   receiptEnvelopesB64Url: readonly string[],
   flows: readonly DistrictFlowEdge[],
+  rejectedTxHashesHex: readonly string[] = [],
 ): Promise<Uint8Array> {
   const receipts = receiptEnvelopesB64Url.map(envelopeFromB64Url);
   const payloadBytes = pb.SyncUpload.encode({
@@ -876,6 +881,7 @@ export async function buildSyncUpload(
     district_id: merchant.districtId,
     receipts,
     flows: [...flows],
+    rejected_tx_hashes: rejectedTxHashesHex.map(fromHex),
   }).finish();
 
   const env = await createSignedEnvelope(
@@ -892,7 +898,16 @@ export async function buildSyncUpload(
 export async function openSyncUpload(
   body: Uint8Array,
   trust: TrustAnchors,
-): Promise<Result<{ merchantId: number; districtId: number; receipts: SignedEnvelope[]; flows: DistrictFlowEdge[] }>> {
+): Promise<
+  Result<{
+    merchantId: number;
+    districtId: number;
+    receipts: SignedEnvelope[];
+    flows: DistrictFlowEdge[];
+    /** tx_hash (hex) paragonów odrzuconych offline przez terminal — audyt bez wypłaty. */
+    rejectedTxHashesHex: string[];
+  }>
+> {
   let env: SignedEnvelope;
   try {
     env = decodeEnvelope(body);
@@ -927,6 +942,7 @@ export async function openSyncUpload(
       districtId: upload.district_id,
       receipts: upload.receipts ?? [],
       flows: upload.flows ?? [],
+      rejectedTxHashesHex: (upload.rejected_tx_hashes ?? []).map((h) => toHex(h)),
     },
   };
 }

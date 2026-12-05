@@ -89,6 +89,8 @@ async function issueWallet(device: Device): Promise<ClientWalletState> {
 class Terminal {
   state: TerminalState;
   receipts: string[] = [];
+  /** tx_hash paragonów odrzuconych offline (FORK_REJECTED) — wysyłane w SyncUpload.rejected_tx_hashes. */
+  rejected: string[] = [];
   private constructor(readonly ctx: MerchantContext) {
     this.state = createTerminalState(ctx.merchantId, ctx.districtId);
   }
@@ -117,12 +119,17 @@ class Terminal {
 
     const result = await merchantVerifyAndCommit(this.ctx, this.state, signed.qrText, trust, clock, clock * 1000);
     this.state = result.nextState;
-    if (result.logEntry) this.receipts.push(result.logEntry.receiptEnvelopeB64Url);
+    if (result.logEntry) {
+      this.receipts.push(result.logEntry.receiptEnvelopeB64Url);
+      if (result.logEntry.status === "FORK_REJECTED") this.rejected.push(result.logEntry.txHashHex);
+    }
     return { wallet: signed.nextWallet, result };
   }
 
   async syncBody(): Promise<Buffer> {
-    return Buffer.from(await buildSyncUpload(this.ctx, this.receipts, flowCountsToEdges(this.state.flowCounts)));
+    return Buffer.from(
+      await buildSyncUpload(this.ctx, this.receipts, flowCountsToEdges(this.state.flowCounts), this.rejected),
+    );
   }
 }
 
@@ -262,22 +269,25 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
       merchantA: "Sklep Spożywczy Kłos",
       merchantB: "Punkt Wody",
     });
-    // Wypłata: najwcześniejszy paragon konfliktu (Kłos); późniejszy (Punkt Wody) do decyzji funduszu.
-    expect(settledOf(t, 2)).toMatchObject({ txCount: 2, totalGrosze: 9500 });
-    expect(settledOf(t, 6)).toMatchObject({ txCount: 0, totalGrosze: 0 });
-    expect(settledOf(t, 5)).toMatchObject({ txCount: 1, totalGrosze: 2000 });
+    // Fundusz gwarancyjny: oba sklepy przyjęły paragon offline w dobrej wierze -> oba dostają wypłatę,
+    // a kwoty z konfliktu są oznaczone do windykacji od oszusta.
+    expect(settledOf(t, 2)).toMatchObject({ txCount: 2, totalGrosze: 9500, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
+    expect(settledOf(t, 6)).toMatchObject({ txCount: 1, totalGrosze: 8000, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
+    expect(settledOf(t, 5)).toMatchObject({ txCount: 1, totalGrosze: 2000, fundGuaranteedGrosze: 0 });
+    expect(t.detectedForks[0]!.amountGrosze).toBe(8000);
 
     expect(t.districtFlows).toEqual([{ fromDistrict: "Mokotów", toDistrict: "Wola", crossingCount: 1 }]);
     expect(t.districtConsumption).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ districtName: "Mokotów", category: ProductCategory.CATEGORY_FOOD, totalGrosze: 8000 }),
+        expect.objectContaining({ districtName: "Wola", category: ProductCategory.CATEGORY_WATER, totalGrosze: 8000 }),
         expect.objectContaining({ districtName: "Mokotów", category: ProductCategory.CATEGORY_WATER, totalGrosze: 1500 }),
         expect.objectContaining({ districtName: "Wola", category: ProductCategory.CATEGORY_FOOD, totalGrosze: 2000 }),
       ]),
     );
   });
 
-  it("CUJ 3: paragon odrzucony offline (FORK_DETECTED) trafia do audytu, ale sklep nie dostaje wypłaty", async () => {
+  it("CUJ 3: paragon odrzucony offline (FORK_DETECTED) trafia do audytu, ale sklep nie dostaje za niego wypłaty", async () => {
     const fraudPhone = await newDevice("fraud");
     const honestPhone = await newDevice("honest");
     let fraud = await issueWallet(fraudPhone);
@@ -295,16 +305,18 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     expect(blocked.result.ok).toBe(false);
     if (!blocked.result.ok) expect(blocked.result.error).toBe(ErrorCode.FORK_DETECTED);
 
-    // Róg synchronizuje PIERWSZY — mimo to wypłata idzie do Kłosa (wcześniejszy zegar sklepu).
+    // Róg synchronizuje PIERWSZY — kolejność nie ma znaczenia: decyduje status z terminala.
+    expect(rog.rejected).toHaveLength(1);
     await sync(rog);
     await sync(klos);
     const t = await telemetry();
     expect(t.detectedForks).toHaveLength(1);
-    expect(settledOf(t, 2).totalGrosze).toBe(9000);
-    expect(settledOf(t, 3).totalGrosze).toBe(500);
+    expect(t.detectedForks[0]).toMatchObject({ displayName: "Oszust", conflictingSeq: 1 });
+    expect(settledOf(t, 2)).toMatchObject({ totalGrosze: 9000, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
+    expect(settledOf(t, 3)).toMatchObject({ txCount: 1, totalGrosze: 500, fundGuaranteedGrosze: 0, rejectedTxCount: 1 });
   });
 
-  it("CUJ 2: klon darmowej e-Recepty w dwóch aptekach offline -> rxClones, lek policzony raz", async () => {
+  it("CUJ 2: klon e-Recepty wydany w dwóch aptekach offline -> 1 klon (bez dublowania jako fork), oba wydania w zużyciu", async () => {
     const seniorPhone = await newDevice("senior");
     let senior = await issueWallet(seniorPhone);
     const rxId = senior.prescriptions[0]!.prescriptionId;
@@ -326,8 +338,39 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     expect(t.rxClones).toEqual([
       { rxNullifierHex: expect.stringMatching(/^[0-9a-f]{16}$/), merchantA: "Apteka Centrum", merchantB: "Apteka Wola" },
     ]);
+    expect(t.detectedForks).toHaveLength(0); // ta sama e-Recepta = klon, nie „podwójne wydanie pieniędzy”
+    // Lek fizycznie wydano dwa razy — zużycie dla sztabu liczy oba wydania.
     const rxConsumption = t.districtConsumption.filter((c) => c.category === ProductCategory.CATEGORY_PRESCRIPTION);
-    expect(rxConsumption).toEqual([expect.objectContaining({ districtName: "Mokotów", txCount: 1 })]);
+    expect(rxConsumption).toEqual([
+      expect.objectContaining({ districtName: "Mokotów", txCount: 1 }),
+      expect.objectContaining({ districtName: "Wola", txCount: 1 }),
+    ]);
+  });
+
+  it("trzy sprzeczne paragony jednego portfela -> 2 forki, każdy w parze z pierwszym paragonem", async () => {
+    const fraudPhone = await newDevice("fraud");
+    const honestPhone = await newDevice("honest");
+    const snapshot = await issueWallet(fraudPhone);
+    let honest = await issueWallet(honestPhone);
+    const klos = await Terminal.open(2);
+    const rog = await Terminal.open(3);
+    const punktWody = await Terminal.open(6);
+
+    await klos.pay(structuredClone(snapshot), fraudPhone, 8000);
+    honest = (await klos.pay(honest, honestPhone, 1000)).wallet;
+    honest = (await rog.pay(honest, honestPhone, 1000)).wallet;
+    expect((await rog.pay(rollback(snapshot), fraudPhone, 8000)).result.ok).toBe(false);
+    expect((await punktWody.pay(rollback(snapshot), fraudPhone, 8000)).result.ok).toBe(true);
+
+    await sync(klos);
+    await sync(rog);
+    expect(await sync(punktWody)).toMatchObject({ newForksDetected: 1 });
+
+    const t = await telemetry();
+    expect(t.detectedForks.map((f) => `${f.merchantA}|${f.merchantB}`).sort()).toEqual([
+      "Sklep Spożywczy Kłos|Piekarnia Róg",
+      "Sklep Spożywczy Kłos|Punkt Wody",
+    ]);
   });
 
   it("stary wallet_id po zmianie telefonu nadal mapuje się na konto bankowe przy forku", async () => {
