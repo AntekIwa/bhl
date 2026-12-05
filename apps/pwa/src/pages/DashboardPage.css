@@ -1,0 +1,303 @@
+/* Panel Sztabu — samowystarczalne style (działa także bez theme.css), motyw OLED #000.
+   Paleta kategorii: sloty 1–4 referencyjnej palety (dark), zwalidowane na #000000:
+   CVD ΔE >= 11.1, normal-vision ΔE >= 21.1, kontrast >= 3:1. Tekst zawsze w kolorach tekstu, nie serii. */
+
+.dash {
+  --dash-bg: #000000;
+  --dash-surface: #0b0b0b;
+  --dash-border: #5a5a5a;
+  --dash-grid: #2a2a2a;
+  --dash-text: #ffffff;
+  --dash-muted: #c8c8c8;
+  --dash-critical: #b00020;
+  --dash-critical-text: #ff8a80;
+  --dash-good: #00c853;
+  --dash-s1: #338ced; /* Woda */
+  --dash-s2: #e76624; /* Żywność */
+  --dash-s3: #00a888; /* Leki */
+  --dash-s4: #d28e05; /* e-Recepty */
+
+  color: var(--dash-text);
+  background: var(--dash-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.dash h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.dash h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.dash p {
+  margin: 0;
+}
+
+.dash-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dash-muted {
+  color: var(--dash-muted);
+}
+
+.dash-small {
+  font-size: 0.85rem;
+  margin-bottom: 10px !important;
+}
+
+.dash-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dash-btn {
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 10px;
+  border: 2px solid var(--dash-text);
+  background: transparent;
+  color: var(--dash-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dash-btn:disabled {
+  opacity: 0.5;
+}
+
+.dash-banner {
+  padding: 10px 14px;
+  border: 2px solid #ffd400;
+  border-radius: 10px;
+}
+
+.dash-card {
+  background: var(--dash-surface);
+  border: 2px solid var(--dash-border);
+  border-radius: 14px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+/* --- KPI -------------------------------------------------------------------- */
+
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.dash-kpi {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 2px solid var(--dash-border);
+  border-radius: 14px;
+}
+
+.dash-kpi-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-kpi-label {
+  color: var(--dash-muted);
+  font-size: 0.9rem;
+}
+
+.dash-kpi-critical {
+  border-color: var(--dash-critical-text);
+}
+
+.dash-kpi-critical .dash-kpi-value {
+  color: var(--dash-critical-text);
+}
+
+/* --- Alerty (status: ikona + etykieta, nigdy sam kolor) --------------------- */
+
+.dash-ok {
+  color: var(--dash-good);
+  font-weight: 700;
+}
+
+.dash-alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.dash-alert {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-left: 6px solid var(--dash-critical-text);
+  background: #160003;
+  border-radius: 8px;
+}
+
+.dash-alert-title {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.dash-status {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--dash-critical);
+  color: #ffffff;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+.dash-alert summary {
+  cursor: pointer;
+  color: var(--dash-muted);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.dash-proof {
+  font-size: 0.72rem;
+  color: var(--dash-muted);
+  word-break: break-all;
+  margin-top: 4px !important;
+}
+
+/* --- Wykres słupkowy --------------------------------------------------------- */
+
+.dash-legend {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.9rem;
+}
+
+.dash-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.dash-s1 { background: var(--dash-s1); }
+.dash-s2 { background: var(--dash-s2); }
+.dash-s3 { background: var(--dash-s3); }
+.dash-s4 { background: var(--dash-s4); }
+
+.dash-group + .dash-group {
+  margin-top: 14px;
+}
+
+.dash-group-title {
+  font-weight: 800;
+  margin-bottom: 4px !important;
+}
+
+.dash-bar-row {
+  display: grid;
+  grid-template-columns: 84px 1fr minmax(92px, auto);
+  align-items: center;
+  gap: 10px;
+  min-height: 28px; /* cel hover większy niż sam słupek */
+  margin-bottom: 2px; /* 2px odstępu między sąsiednimi słupkami */
+  border-radius: 4px;
+}
+
+.dash-bar-row.is-hover {
+  background: #161616;
+}
+
+.dash-bar-label {
+  font-size: 0.85rem;
+  color: var(--dash-muted);
+}
+
+.dash-bar-track {
+  position: relative;
+  height: 14px;
+  border-left: 1px solid var(--dash-grid); /* oś bazowa */
+}
+
+.dash-bar {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0; /* zaokrąglony koniec danych, płasko przy osi */
+}
+
+.dash-bar-value {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Tabele ------------------------------------------------------------------- */
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-table th,
+.dash-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--dash-grid);
+}
+
+.dash-table th {
+  color: var(--dash-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.dash-num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.dash-row-idle td {
+  color: var(--dash-muted);
+}
+
+.dash-flow-bar {
+  display: inline-block;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--dash-muted);
+  vertical-align: middle;
+}
