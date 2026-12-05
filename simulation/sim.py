@@ -43,7 +43,7 @@ class Scenario:
     n_fraud: int = 5
     fraud_mode: str = "local"        # local | mobile | rx
     flood_micro_tx: int = 0          # S4: mikro-transakcje po każdym oszustwie
-    limit: float = 300.0
+    limit: float = 100
     max_tx: float = 80.0
     T: int = 600
     panic: bool = True
