@@ -8,3 +8,4 @@ dev-dist/
 *.sqlite-wal
 *.sqlite-shm
 .env
+test-results/
