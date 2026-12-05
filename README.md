@@ -5,7 +5,6 @@ Repozytorium projektowe na hackathon **BEST Hacking League 2026** (ścieżka Sof
 ## Dokumenty startowe
 
 - [Treść zadania, zasady i kryteria oceniania](./ZADANIE.md)
-- [Wstępne pomysły i koncepcje projektu](./POMYSLY.md)
 
 ## Ważne terminy
 
