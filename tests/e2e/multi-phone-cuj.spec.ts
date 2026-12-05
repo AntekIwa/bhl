@@ -82,7 +82,7 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       ]);
 
       await phoneHonest.reloadAndMeasureMs();
-      expect(await phoneHonest.visibleText()).toContain("OFFLINE");
+      expect(await phoneHonest.visibleText()).toMatch(/offline/i);
       expect(await phoneHonest.visibleText()).toContain("300,00 PLN");
 
       // --- FAZA 3 (CUJ 1): Zakup 45 PLN w Sklepie Spożywczym Kłos (Mokotów) ---

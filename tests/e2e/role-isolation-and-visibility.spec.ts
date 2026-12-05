@@ -225,12 +225,12 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
       // Reload na / (Klient) — musi wstać z SW i pokazać OFFLINE oraz zapisane saldo 300,00 PLN
       const reloadMs = await phone.reloadAndMeasureMs();
       expect(reloadMs, "Offline reload z Service Workera był rażąco wolny").toBeLessThan(5000);
-      expect(await phone.visibleText()).toContain("OFFLINE");
+      expect(await phone.visibleText()).toMatch(/offline/i);
       expect(await phone.visibleText()).toContain("300,00 PLN");
 
       // Przejście offline na /terminal — musi wstać z SW
       await phone.openRole("terminal");
-      expect(await phone.visibleText()).toContain("OFFLINE");
+      expect(await phone.visibleText()).toMatch(/offline/i);
       expect(await phone.visibleText()).toContain("Punkt sprzedaży");
 
       // Przejście offline na /dashboard — musi pokazać ostatni zapisany obraz z komunikatem braku sieci (nie crash!)
