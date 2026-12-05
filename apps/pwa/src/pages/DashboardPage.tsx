@@ -7,6 +7,8 @@ import {
   type ActivationCodeResponse,
   type AdminMerchantsResponse,
   type AdminMerchantStatus,
+  type BatchActivationCodesResponse,
+  type DemoResetResponse,
   type TelemetryDashboardResponse,
 } from "@mtarcza/core";
 import { STAFF_TOKEN_KEY } from "../lib/roles";
@@ -53,8 +55,20 @@ function readToken(): string | null {
 
 class UnauthorizedError extends Error {}
 
-async function staffFetch<T>(token: string, path: string, method: "GET" | "POST" = "GET"): Promise<T> {
-  const res = await fetch(path, { method, cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+async function staffFetch<T>(
+  token: string,
+  path: string,
+  method: "GET" | "POST" = "GET",
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(path, {
+    method,
+    cache: "no-store",
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
@@ -179,6 +193,28 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
 
   const data = cached?.data;
 
+  const resetDemo = async () => {
+    if (
+      !window.confirm(
+        "Wyczyścić wszystkie transakcje, alerty i certyfikaty obywateli? (Aktywowane terminale zostają zachowane.)",
+      )
+    ) {
+      return;
+    }
+    setLoading(true);
+    try {
+      await staffFetch<DemoResetResponse>(token, "/api/admin/demo/reset", "POST", { resetMerchants: false });
+      await refresh();
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        onLogout("Sesja wygasła — zaloguj się ponownie");
+        return;
+      }
+      setError(err instanceof Error ? err.message : String(err));
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="dash">
       <header className="dash-head">
@@ -193,6 +229,9 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
         <div className="dash-actions">
           <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
             {loading ? "Odświeżam…" : "Odśwież"}
+          </button>
+          <button type="button" className="dash-btn dash-btn-secondary" disabled={loading} onClick={() => void resetDemo()}>
+            Reset demo
           </button>
           <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
             Wyloguj
@@ -519,6 +558,27 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
     }
   };
 
+  const issueBatchCodes = async () => {
+    try {
+      const res = await staffFetch<BatchActivationCodesResponse>(
+        token,
+        "/api/admin/merchants/activation-codes/batch",
+        "POST",
+        { onlyUnenrolled: true },
+      );
+      setCodes((prev) => {
+        const next = { ...prev };
+        for (const c of res.codes) next[c.merchantId] = c;
+        return next;
+      });
+      await load();
+    } catch (err) {
+      handle(err);
+    }
+  };
+
+  const hasInactive = merchants?.some((m) => m.enrolledAtSec === null) ?? false;
+
   return (
     <section className="dash-card" aria-label="Terminale">
       <h2>Terminale</h2>
@@ -527,6 +587,13 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
         kasjerowi: wpisuje go w widoku Terminal, a telefon rejestruje w Centrali własny klucz podpisu. Klienci pobierają
         listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.
       </p>
+      {hasInactive && (
+        <p style={{ marginBottom: "0.75rem" }}>
+          <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueBatchCodes()}>
+            Wygeneruj kody dla wszystkich nieaktywnych
+          </button>
+        </p>
+      )}
       {error && (
         <p className="dash-banner" role="status">
           ⚠ {error}

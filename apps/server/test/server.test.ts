@@ -6,18 +6,24 @@ import {
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
   ErrorCode,
+  PayloadType,
   ProductCategory,
   buildSyncUpload,
   buildTrustAnchors,
   clientParseRequest,
   clientProcessRequestAndSign,
   createClientWalletState,
+  createSignedEnvelope,
   createTerminalState,
+  envelopeFromB64Url,
+  envelopeToB64Url,
   exportRawPubKey,
   flowCountsToEdges,
   generateDeviceKeyPair,
   merchantCreateRequest,
   merchantVerifyAndCommit,
+  pb,
+  randomBytes,
   toBase64Url,
   type ClientContext,
   type ClientWalletState,
@@ -25,6 +31,8 @@ import {
   type DemoProfileId,
   type ActivationCodeResponse,
   type AdminMerchantsResponse,
+  type BatchActivationCodesResponse,
+  type DemoResetResponse,
   type EnrollMerchantResponse,
   type IssueCertResponse,
   type MerchantContext,
@@ -537,5 +545,172 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     expect((await get("/api/health")).statusCode).toBe(200);
     expect((await get("/api/merchants/directory")).statusCode).toBe(200);
     expect(await issueWallet(await newDevice("honest"))).toBeDefined();
+  });
+
+  it("odrzuca paragony z cumulative > max_total, e-Recepty spoza apteki, łapie sprytnego oszusta (tx_seq 1->2->3->4) i zachowuje kolejność chronologiczną", async () => {
+    const klos = await Terminal.open(2); // Mokotów (GROCERY)
+    const wola = await Terminal.open(5); // Wola (GROCERY)
+    const aptekaCentrum = await Terminal.open(1); // Mokotów (PHARMACY)
+    const aptekaWola = await Terminal.open(4); // Wola (PHARMACY)
+
+    // 1. Sfałszowany paragon z cumulative_spent_grosze > max_total_grosze -> invalidRejected = 1
+    const fraudPhone = await newDevice("fraud");
+    const fraudWallet = await issueWallet(fraudPhone);
+    const overTotalPayload = pb.PaymentReceipt.encode({
+      wallet_cert: envelopeFromB64Url(fraudWallet.walletCertEnvelopeB64Url),
+      merchant_id: 2,
+      merchant_nonce: randomBytes(8),
+      amount_grosze: 5000,
+      cumulative_spent_grosze: 35_000,
+      category: ProductCategory.CATEGORY_FOOD,
+      tx_seq: 1,
+      prev_tx_hash: new Uint8Array(8),
+      merchant_timestamp_sec: clock,
+    }).finish();
+    const overTotalEnv = await createSignedEnvelope(
+      PayloadType.PAYLOAD_PAYMENT_RECEIPT,
+      0,
+      fraudPhone.client.publicKeyRaw,
+      overTotalPayload,
+      fraudPhone.client.privateKey,
+    );
+    const badTotalBody = Buffer.from(await buildSyncUpload(klos.ctx, [envelopeToB64Url(overTotalEnv)], []));
+    expect((await postSync(badTotalBody)).json<SyncResponse>()).toMatchObject({
+      acceptedReceipts: 0,
+      invalidRejected: 1,
+    });
+
+    // 2. Paragon e-Recepty ze sklepu spożywczego -> invalidRejected = 1
+    const seniorPhone = await newDevice("senior");
+    const seniorWallet = await issueWallet(seniorPhone);
+    const rxPayload = pb.PaymentReceipt.encode({
+      wallet_cert: envelopeFromB64Url(seniorWallet.walletCertEnvelopeB64Url),
+      merchant_id: 2,
+      merchant_nonce: randomBytes(8),
+      amount_grosze: 0,
+      cumulative_spent_grosze: 0,
+      category: ProductCategory.CATEGORY_PRESCRIPTION,
+      tx_seq: 1,
+      prev_tx_hash: new Uint8Array(8),
+      prescription_cert: envelopeFromB64Url(seniorWallet.prescriptions[0]!.envelopeB64Url),
+      merchant_timestamp_sec: clock,
+    }).finish();
+    const rxEnv = await createSignedEnvelope(
+      PayloadType.PAYLOAD_PAYMENT_RECEIPT,
+      0,
+      seniorPhone.client.publicKeyRaw,
+      rxPayload,
+      seniorPhone.client.privateKey,
+    );
+    const badRxBody = Buffer.from(await buildSyncUpload(klos.ctx, [envelopeToB64Url(rxEnv)], []));
+    expect((await postSync(badRxBody)).json<SyncResponse>()).toMatchObject({
+      acceptedReceipts: 0,
+      invalidRejected: 1,
+    });
+
+    // 3. Sprytny oszust: tx_seq 1->2 z zamrożonym cumulative_spent=8000 w dwóch sklepach -> wykryty fork i fund_guaranteed!
+    await klos.pay(structuredClone(fraudWallet), fraudPhone, 8000);
+    const manipulated: ClientWalletState = {
+      ...fraudWallet,
+      txSeq: 1,
+      cumulativeSpentGrosze: 0,
+      carriedGossipB64Url: null,
+      pendingTx: null,
+    };
+    await wola.pay(manipulated, fraudPhone, 8000);
+    // Odwrócona kolejność syncu (Wola pierwsza, potem Kłos) -> merchantA nadal chronologicznie Kłos!
+    await sync(wola);
+    expect(await sync(klos)).toMatchObject({ newForksDetected: 1 });
+
+    // 4. Klon e-Recepty przy odwróconej kolejności syncu (Apteka Wola pierwsza) -> merchantA = Apteka Centrum
+    const rxId = seniorWallet.prescriptions[0]!.prescriptionId;
+    await aptekaCentrum.pay(structuredClone(seniorWallet), seniorPhone, 0, ProductCategory.CATEGORY_PRESCRIPTION, rxId);
+    await aptekaWola.pay(structuredClone(seniorWallet), seniorPhone, 0, ProductCategory.CATEGORY_PRESCRIPTION, rxId);
+    await sync(aptekaWola);
+    await sync(aptekaCentrum);
+
+    const t = await telemetry();
+    expect(t.detectedForks).toHaveLength(1);
+    expect(t.detectedForks[0]).toMatchObject({
+      merchantA: "Sklep Spożywczy Kłos",
+      merchantB: "Market Wola",
+      conflictingSeq: 2,
+    });
+    expect(settledOf(t, 2).fundGuaranteedGrosze).toBe(8000);
+    expect(settledOf(t, 5).fundGuaranteedGrosze).toBe(8000);
+    expect(t.rxClones[0]).toMatchObject({
+      merchantA: "Apteka Centrum",
+      merchantB: "Apteka Wola",
+    });
+  });
+
+  it("batch activation codes i demo reset działają tylko ze sztabem (401 bez tokenu, 403 w produkcji)", async () => {
+    // Bez tokenu -> 401
+    expect((await app.inject({ method: "POST", url: "/api/admin/merchants/activation-codes/batch" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: "/api/admin/demo/reset" })).statusCode).toBe(401);
+
+    // Aktywuj punkt 1, potem batch dla nieaktywnych -> powinno wygenerować 5 kodów (2..6)
+    await activateTerminal(1);
+    const batchRes = await app.inject({
+      method: "POST",
+      url: "/api/admin/merchants/activation-codes/batch",
+      headers: STAFF_AUTH,
+      payload: { onlyUnenrolled: true },
+    });
+    expect(batchRes.statusCode).toBe(200);
+    const batch = batchRes.json<BatchActivationCodesResponse>();
+    expect(batch.codes.map((c) => c.merchantId)).toEqual([2, 3, 4, 5, 6]);
+
+    // Użyj kodu z batcha do aktywacji punktu 2 i zrób transakcję
+    const keys2 = await generateDeviceKeyPair();
+    const pub2 = toBase64Url(await exportRawPubKey(keys2.publicKey));
+    expect((await enroll(2, batch.codes[0]!.activationCode, pub2)).statusCode).toBe(200);
+    await refreshTrust();
+    const klos = new Terminal({ merchantId: 2, districtId: 1, privateKey: keys2.privateKey });
+    const phone = await newDevice("honest");
+    const wallet = await issueWallet(phone);
+    await klos.pay(wallet, phone, 2000);
+    await sync(klos);
+    expect((await telemetry()).settlements.find((s) => s.merchantId === 2)!.txCount).toBe(1);
+
+    // Demo reset (domyślnie resetMerchants: false) czyści transakcje i lease, ale zachowuje klucze terminali!
+    const resetKeep = await app.inject({
+      method: "POST",
+      url: "/api/admin/demo/reset",
+      headers: STAFF_AUTH,
+      payload: {},
+    });
+    expect(resetKeep.statusCode).toBe(200);
+    expect(resetKeep.json<DemoResetResponse>()).toMatchObject({ ok: true, resetMerchants: false });
+    expect((await telemetry()).settlements.every((s) => s.txCount === 0)).toBe(true);
+    const dirAfterKeep = await app.inject({ method: "GET", url: "/api/merchants/directory" });
+    expect(dirAfterKeep.json<MerchantDirectoryResponse>().merchants.map((m) => m.merchantId)).toEqual([1, 2]);
+
+    // Demo reset z resetMerchants: true czyści także klucze terminali i odświeża trust
+    const resetAll = await app.inject({
+      method: "POST",
+      url: "/api/admin/demo/reset",
+      headers: STAFF_AUTH,
+      payload: { resetMerchants: true },
+    });
+    expect(resetAll.statusCode).toBe(200);
+    expect(resetAll.json<DemoResetResponse>().resetMerchants).toBe(true);
+    const dirAfterAll = await app.inject({ method: "GET", url: "/api/merchants/directory" });
+    expect(dirAfterAll.json<MerchantDirectoryResponse>().merchants).toEqual([]);
+
+    // W produkcji reset demo zwraca 403
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const prodReset = await app.inject({
+        method: "POST",
+        url: "/api/admin/demo/reset",
+        headers: STAFF_AUTH,
+        payload: {},
+      });
+      expect(prodReset.statusCode).toBe(403);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
   });
 });

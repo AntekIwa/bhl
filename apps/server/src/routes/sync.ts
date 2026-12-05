@@ -14,6 +14,7 @@ import type { FastifyInstance } from "fastify";
 import {
   DEMO_DISTRICTS,
   ErrorCode,
+  ProductCategory,
   envelopeToB64Url,
   openPaymentReceipt,
   openSyncUpload,
@@ -42,14 +43,26 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
   );
   // Najwcześniejszy (wg zegara sklepu) inny paragon tego samego portfela i tx_seq — para dowodowa forka.
   const findFirstSeqConflict = db.prepare(
-    `SELECT merchant_id, raw_envelope_b64url, rx_nullifier FROM settled_transactions
+    `SELECT tx_hash, merchant_id, raw_envelope_b64url, rx_nullifier, merchant_timestamp_sec FROM settled_transactions
      WHERE wallet_id = ? AND tx_seq = ? AND tx_hash <> ?
      ORDER BY merchant_timestamp_sec, tx_hash LIMIT 1`,
   );
   const findFirstRxUse = db.prepare(
-    `SELECT merchant_id FROM settled_transactions
+    `SELECT tx_hash, merchant_id, merchant_timestamp_sec FROM settled_transactions
      WHERE rx_nullifier = ? AND tx_hash <> ?
      ORDER BY merchant_timestamp_sec, tx_hash LIMIT 1`,
+  );
+  const findPrevWalletTx = db.prepare(
+    `SELECT tx_hash, tx_seq, merchant_id, amount_grosze, cumulative_spent_grosze, raw_envelope_b64url
+     FROM settled_transactions
+     WHERE wallet_id = ? AND tx_seq < ?
+     ORDER BY tx_seq DESC, merchant_timestamp_sec ASC LIMIT 1`,
+  );
+  const findNextWalletTx = db.prepare(
+    `SELECT tx_hash, tx_seq, merchant_id, amount_grosze, cumulative_spent_grosze, raw_envelope_b64url
+     FROM settled_transactions
+     WHERE wallet_id = ? AND tx_seq > ?
+     ORDER BY tx_seq ASC, merchant_timestamp_sec ASC LIMIT 1`,
   );
   const findPesel = db.prepare("SELECT pesel_hash FROM active_leases WHERE wallet_id = ?");
   const insertFork = db.prepare(
@@ -58,7 +71,8 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertRxClone = db.prepare(
-    "INSERT OR IGNORE INTO detected_rx_clones (rx_nullifier, merchant_a, merchant_b, detected_at_sec) VALUES (?, ?, ?, ?)",
+    `INSERT INTO detected_rx_clones (rx_nullifier, merchant_a, merchant_b, detected_at_sec) VALUES (?, ?, ?, ?)
+     ON CONFLICT (rx_nullifier) DO NOTHING`,
   );
   const markUpload = db.prepare(
     "INSERT OR IGNORE INTO sync_uploads (upload_hash, merchant_id, received_at_sec) VALUES (?, ?, ?)",
@@ -81,8 +95,10 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
     }
     const { merchantId, receipts, flows } = upload.value;
     const rejected = new Set(upload.value.rejectedTxHashesHex);
+    const merchantMeta = ctx.directory.get(merchantId);
     // Dzielnica z katalogu (zaufane źródło), nie z deklaracji w paczce.
-    const districtId = ctx.directory.get(merchantId)?.districtId ?? upload.value.districtId;
+    const districtId = merchantMeta?.districtId ?? upload.value.districtId;
+    const isPharmacy = !merchantMeta || merchantMeta.merchantType === "PHARMACY";
 
     // 1. Weryfikacja kryptograficzna (asynchroniczna) poza transakcją.
     let invalidRejected = 0;
@@ -92,7 +108,13 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
       if (
         !opened.ok ||
         opened.value.merchantId !== merchantId || // terminal rozlicza wyłącznie własne paragony
-        opened.value.amountGrosze > opened.value.maxTxGrosze
+        opened.value.amountGrosze > opened.value.maxTxGrosze ||
+        opened.value.cumulativeSpentGrosze > opened.value.maxTotalGrosze ||
+        opened.value.cumulativeSpentGrosze < opened.value.amountGrosze ||
+        (opened.value.category === ProductCategory.CATEGORY_PRESCRIPTION &&
+          (!opened.value.rxNullifierHex || !isPharmacy)) ||
+        (opened.value.merchantTimestampSec > 0 &&
+          opened.value.merchantTimestampSec >= opened.value.certValidUntilSec)
       ) {
         invalidRejected++;
         continue;
@@ -113,6 +135,8 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
       };
 
       for (const { receipt: r, rawB64Url } of verified) {
+        const effectiveRxNullifier =
+          r.category === ProductCategory.CATEGORY_PRESCRIPTION && isPharmacy ? (r.rxNullifierHex ?? null) : null;
         const { changes } = insertTx.run(
           r.txHashHex,
           r.walletId,
@@ -123,7 +147,7 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
           r.category,
           r.txSeq,
           r.prevTxHashHex,
-          r.rxNullifierHex ?? null,
+          effectiveRxNullifier,
           rejected.has(r.txHashHex) ? "REJECTED_OFFLINE" : "SETTLED",
           rawB64Url,
           r.merchantTimestampSec,
@@ -137,24 +161,109 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
 
         // Klon e-Recepty: ten sam rx_nullifier w innym paragonie (bez danych pacjenta).
         let rxClone = false;
-        if (r.rxNullifierHex) {
-          const first = findFirstRxUse.get(r.rxNullifierHex, r.txHashHex) as { merchant_id: number } | undefined;
+        if (effectiveRxNullifier) {
+          const first = findFirstRxUse.get(effectiveRxNullifier, r.txHashHex) as
+            | { tx_hash: string; merchant_id: number; merchant_timestamp_sec: number }
+            | undefined;
           if (first) {
             rxClone = true;
-            const { changes: cloneChanges } = insertRxClone.run(r.rxNullifierHex, first.merchant_id, merchantId, now);
+            const firstIsEarlier =
+              first.merchant_timestamp_sec < r.merchantTimestampSec ||
+              (first.merchant_timestamp_sec === r.merchantTimestampSec && first.tx_hash < r.txHashHex);
+            const merchantA = firstIsEarlier ? first.merchant_id : merchantId;
+            const merchantB = firstIsEarlier ? merchantId : first.merchant_id;
+            const { changes: cloneChanges } = insertRxClone.run(effectiveRxNullifier, merchantA, merchantB, now);
             if (Number(cloneChanges) > 0) res.newRxClonesDetected++;
           }
         }
 
-        // Podwójne wydanie pieniędzy: ten sam wallet_id i tx_seq, inny tx_hash. Para z najwcześniejszym paragonem
-        // grupy (nie z każdym), a para dwóch realizacji tej samej e-Recepty jest już raportowana jako klon.
+        // Podwójne wydanie pieniędzy: ten sam wallet_id i tx_seq, inny tx_hash. Para chronologicznie
+        // (wcześniejszy -> późniejszy, niezależnie od kolejności synchronizacji), a para dwóch
+        // realizacji tej samej e-Recepty jest już raportowana jako klon.
+        let forkRecorded = false;
         const other = findFirstSeqConflict.get(r.walletId, r.txSeq, r.txHashHex) as
-          | { merchant_id: number; raw_envelope_b64url: string; rx_nullifier: string | null }
+          | {
+              tx_hash: string;
+              merchant_id: number;
+              raw_envelope_b64url: string;
+              rx_nullifier: string | null;
+              merchant_timestamp_sec: number;
+            }
           | undefined;
-        if (other && !(rxClone && other.rx_nullifier === r.rxNullifierHex)) {
+        if (other && !(rxClone && other.rx_nullifier === effectiveRxNullifier)) {
           const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
-          insertFork.run(r.walletId, pesel, r.txSeq, other.merchant_id, merchantId, other.raw_envelope_b64url, rawB64Url, now);
+          const otherIsEarlier =
+            other.merchant_timestamp_sec < r.merchantTimestampSec ||
+            (other.merchant_timestamp_sec === r.merchantTimestampSec && other.tx_hash < r.txHashHex);
+          const mA = otherIsEarlier ? other.merchant_id : merchantId;
+          const mB = otherIsEarlier ? merchantId : other.merchant_id;
+          const envA = otherIsEarlier ? other.raw_envelope_b64url : rawB64Url;
+          const envB = otherIsEarlier ? rawB64Url : other.raw_envelope_b64url;
+          insertFork.run(r.walletId, pesel, r.txSeq, mA, mB, envA, envB, now);
           res.newForksDetected++;
+          forkRecorded = true;
+        }
+
+        // Wykrywanie manipulacji cumulative_spent_grosze przy rosnącym tx_seq (np. 1->2->3->4 z zamrożoną sumą).
+        if (!forkRecorded) {
+          const prev = findPrevWalletTx.get(r.walletId, r.txSeq) as
+            | {
+                tx_hash: string;
+                tx_seq: number;
+                merchant_id: number;
+                amount_grosze: number;
+                cumulative_spent_grosze: number;
+                raw_envelope_b64url: string;
+              }
+            | undefined;
+          const prevViolation =
+            prev !== undefined &&
+            ((r.amountGrosze > 0 && r.cumulativeSpentGrosze < prev.cumulative_spent_grosze + r.amountGrosze) ||
+              r.cumulativeSpentGrosze < prev.cumulative_spent_grosze);
+
+          if (prevViolation && prev) {
+            const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
+            insertFork.run(
+              r.walletId,
+              pesel,
+              r.txSeq,
+              prev.merchant_id,
+              merchantId,
+              prev.raw_envelope_b64url,
+              rawB64Url,
+              now,
+            );
+            res.newForksDetected++;
+          } else {
+            const next = findNextWalletTx.get(r.walletId, r.txSeq) as
+              | {
+                  tx_hash: string;
+                  tx_seq: number;
+                  merchant_id: number;
+                  amount_grosze: number;
+                  cumulative_spent_grosze: number;
+                  raw_envelope_b64url: string;
+                }
+              | undefined;
+            const nextViolation =
+              next !== undefined &&
+              ((next.amount_grosze > 0 && next.cumulative_spent_grosze < r.cumulativeSpentGrosze + next.amount_grosze) ||
+                next.cumulative_spent_grosze < r.cumulativeSpentGrosze);
+            if (nextViolation && next) {
+              const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
+              insertFork.run(
+                r.walletId,
+                pesel,
+                next.tx_seq,
+                merchantId,
+                next.merchant_id,
+                rawB64Url,
+                next.raw_envelope_b64url,
+                now,
+              );
+              res.newForksDetected++;
+            }
+          }
         }
       }
 
@@ -183,9 +292,15 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
     `SELECT t.merchant_id,
             SUM(t.status = 'SETTLED') AS tx_count,
             COALESCE(SUM(CASE WHEN t.status = 'SETTLED' THEN t.amount_grosze END), 0) AS total,
-            COALESCE(SUM(CASE WHEN t.status = 'SETTLED' AND EXISTS (
-              SELECT 1 FROM settled_transactions o
-              WHERE o.wallet_id = t.wallet_id AND o.tx_seq = t.tx_seq AND o.tx_hash <> t.tx_hash
+            COALESCE(SUM(CASE WHEN t.status = 'SETTLED' AND (
+              EXISTS (
+                SELECT 1 FROM settled_transactions o
+                WHERE o.wallet_id = t.wallet_id AND o.tx_seq = t.tx_seq AND o.tx_hash <> t.tx_hash
+              )
+              OR EXISTS (
+                SELECT 1 FROM detected_forks f
+                WHERE f.receipt_a_b64url = t.raw_envelope_b64url OR f.receipt_b_b64url = t.raw_envelope_b64url
+              )
             ) THEN t.amount_grosze END), 0) AS fund_guaranteed,
             SUM(t.status = 'REJECTED_OFFLINE') AS rejected_count
      FROM settled_transactions t GROUP BY t.merchant_id`,

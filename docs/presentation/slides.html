@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>mTarcza — Prezentacja Finałowa (5 slajdów / 5 min)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0c0e12;
+      --surface-2: #141820;
+      --border: #4a5568;
+      --text: #ffffff;
+      --muted: #cbd5e1;
+      --accent: #ffd400;
+      --accent-ink: #000000;
+      --ok: #00e676;
+      --danger: #ff5252;
+      --info: #4fc3f7;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    :where(button, a, summary):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .deck {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100dvh;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .timer-value {
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .timer-value.is-over {
+      color: var(--danger);
+    }
+
+    button {
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 40px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .progress-track {
+      height: 6px;
+      width: 100%;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .stage {
+      display: grid;
+      align-content: start;
+      gap: 18px;
+      padding: 8px 0;
+    }
+
+    .slide[hidden] {
+      display: none;
+    }
+
+    .slide-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.85rem;
+    }
+
+    .pill-accent {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pill-ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .pill-danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    h1 {
+      margin: 8px 0 4px;
+      font-size: clamp(1.7rem, 3.2vw, 2.55rem);
+      line-height: 1.15;
+    }
+
+    .lead {
+      font-size: 1.15rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+      max-width: 72ch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .card-accent {
+      border-color: var(--accent);
+    }
+
+    .card-ok {
+      border-color: var(--ok);
+    }
+
+    .card-danger {
+      border-color: var(--danger);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .card-ok h2 { color: var(--ok); }
+    .card-danger h2 { color: var(--danger); }
+
+    .big-stat {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      line-height: 1.05;
+      margin: 4px 0 8px;
+      color: var(--accent);
+    }
+
+    .card-ok .big-stat { color: var(--ok); }
+    .card-danger .big-stat { color: var(--danger); }
+
+    ul, ol {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    .demo-step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 900;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    figure {
+      margin: 0;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    figcaption {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .notes {
+      margin-top: 16px;
+      background: #0d131a;
+      border: 2px dashed var(--info);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .notes-title {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--info);
+      font-weight: 800;
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 2px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dot-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      font-size: 0.9rem;
+    }
+
+    .dot-btn[aria-current="step"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.85em;
+    }
+
+    @media (forced-colors: active) {
+      .card, .demo-step, figure, button, .timer-box, .pill {
+        border: 2px solid CanvasText;
+      }
+      button.btn-primary, .dot-btn[aria-current="step"], .step-num {
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div>
+        <div class="brand">
+          <span aria-hidden="true">⛨</span>
+          <span>mTarcza</span>
+          <span class="brand-badge">BHL 2026 · 5 slajdów / 5 min</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressFill" class="progress-fill" style="width: 20%;"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="timer-box" aria-live="off">
+          <span>Czas:</span>
+          <span id="timerValue" class="timer-value">05:00</span>
+          <button id="timerToggle" type="button">Start</button>
+          <button id="timerReset" type="button">Reset</button>
+        </div>
+        <button id="notesToggle" type="button" aria-pressed="true">Notatki (N)</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage" tabindex="-1">
+      <!-- SLAJD 1 -->
+      <section class="slide" data-slide="0" data-duration="40" aria-labelledby="s1-title">
+        <div class="slide-meta">
+          <span class="pill pill-accent">Slajd 1 / 5</span>
+          <span class="pill">0:00 – 0:40 (40 s)</span>
+          <span class="pill">Problem</span>
+        </div>
+        <h1 id="s1-title">Gdy gaśnie sieć, w 1. minutę stają kasy i apteki</h1>
+        <p class="lead">
+          W kryzysie płatności i e-Recept nie zawodzi brak chęci ludzi do współpracy — zawodzi uzależnienie od chmury.
+        </p>
+
+        <div class="grid-3">
+          <article class="card card-danger">
+            <h2>Hiszpania i Portugalia (28.04.2025)</h2>
+            <p class="big-stat">&gt; 50 mln</p>
+            <p>ludzi bez prądu przez 10–16 h. W 1. minutę padły karty, Bizum (BLIK) i bankomaty. Sklepy straciły dziesiątki mln EUR na psującym się towarze (<em>Asedas</em>).</p>
+          </article>
+
+          <article class="card card-accent">
+            <h2>Polska luka w aptekach (P1)</h2>
+            <p class="big-stat">0 kontroli</p>
+            <p>Przy awarii systemu P1 apteka wydaje lek na <strong>papierowe oświadczenie pod rygorem karnym</strong>. Zero ochrony przed wykupem darmowej insuliny 65+ (0 zł) w 5 aptekach.</p>
+          </article>
+
+          <article class="card card-ok">
+            <h2>Nasza dźwignia w Polsce</h2>
+            <p class="big-stat">13,5 mln</p>
+            <p>Polaków ma już <strong>mObywatela</strong>. Jedna aktualizacja przed kryzysem uzbraja obywateli i sklepy na zwykłych smartfonach — bez czekania na nowe terminale POS.</p>
+          </article>
+        </div>
+
+        <aside class="notes">
+          <p class="notes-title">Tekst mówcy (40 s)</p>
+          <p>„28 kwietnia 2025 roku ponad 50 milionów ludzi w Hiszpanii i Portugalii straciło prąd. W pierwszą minutę stanęły karty, BLIK-owy Bizum i bankomaty. W Polsce przy awarii systemu P1 dochodzi krytyczna luka w aptekach: pacjent podpisuje kartkę papieru i może wykupić darmową insulinę 65+ w pięciu aptekach naraz. Dlatego zbudowaliśmy mTarczę — offline-first moduł kryzysowy dla 13,5 miliona użytkowników mObywatela.”</p>
+        </aside>
+      </section>
+
+      <!-- SLAJD 2 -->
+      <section class="slide" data-slide="1" data-duration="45" aria-labelledby="s2-title" hidden>
+        <div class="slide-meta">
+          <span class="pill pill-accent">Slajd 2 / 5</span>
+          <span class="pill">0:40 – 1:25 (45 s)</span>
+          <span class="pill">Ograniczenia (CAP) &amp; Architektura</span>
+        </div>
+        <h1 id="s2-title">Świadome trade-offy: Dwa Portfele + Piggyback Gossip przy kasie</h1>
+        <p class="lead">
+          W sieci całkowicie odciętej od internetu nie da się mieć 0,00% oszustw przy 100% dostępności. Wybieramy ograniczenie szkód przy zerowym drenażu baterii w tle.
+        </p>
+
+        <div class="grid-2">
+          <article class="card">
+            <h2>Dlaczego Gossip TYLKO w sklepach (<code>VERTEX_ONLY</code>)?</h2>
+            <ul>
+              <li><strong>0% drenażu baterii w tle:</strong> losowe skanowanie BLE na ulicy zjada <strong>11% baterii w 10 h</strong> i jest blokowane przez <strong>iOS</strong>.</li>
+              <li><strong>Klienci jako kurierzy:</strong> płacąc przy kasie, telefon zabiera małą, podpisaną paczkę Protobuf ze sklepu A i przekazuje ją do sklepu B (max 4 przeskoki).</li>
+              <li><strong>Transport MVP vs Produkcja:</strong> w 24h prototypie PWA używamy statycznego QR (<strong>&le; 650 B</strong>); rdzeń <code>@mtarcza/core</code> operuje na surowych bajtach pod docelowe BLE/NFC.</li>
+            </ul>
+          </article>
+
+          <article class="card card-accent">
+            <h2>Dwa Portfele w jednej kopercie (ECDSA P-256)</h2>
+            <ul>
+              <li><strong>Portfel 1 — Pieniądze:</strong> 7-dniowy certyfikat jednego głównego telefonu na PESEL (limit <strong>80 zł/tx</strong>, <strong>300 zł/portfel</strong>) powiązany w Centrali z kontem bankowym.</li>
+              <li><strong>Portfel 2 — e‑Recepty 65+ (0 zł):</strong> w Gossipie lata wyłącznie <strong>8-bajtowy ślepy hash</strong> (<code>rx_nullifier</code>) — <strong>zero nazwy leku i PESEL-u</strong> (RODO art. 9).</li>
+              <li><strong>Po powrocie sieci:</strong> fundusz rozlicza paragony przyjęte offline, a podwójne wydanie trafia z dowodem 2 podpisów do windykacji.</li>
+            </ul>
+          </article>
+        </div>
+
+        <aside class="notes">
+          <p class="notes-title">Tekst mówcy (45 s)</p>
+          <p>„Zgodnie z twierdzeniem CAP w pełnym offline nie osiągniemy 0% fraudu przy 100% dostępności. Odrzuciliśmy skanowanie Bluetooth na ulicy, bo zjada baterię i iOS je blokuje. U nas wymiana dzieje się wyłącznie przy kasie. W 650-bajtowej ramce Protobuf mieszczą się Dwa Portfele: pieniędzy z limitem 80 zł na transakcję oraz e-Recept chroniony 8-bajtowym ślepym hashem bez wycieku nazwy leku. Zobaczmy to teraz w działającej aplikacji 100% offline.”</p>
+        </aside>
+      </section>
+
+      <!-- SLAJD 3 -->
+      <section class="slide" data-slide="2" data-duration="160" aria-labelledby="s3-title" hidden>
+        <div class="slide-meta">
+          <span class="pill pill-accent">Slajd 3 / 5 — GŁÓWNA CZĘŚĆ</span>
+          <span class="pill">1:25 – 4:05 (2 min 40 s)</span>
+          <span class="pill pill-ok">LIVE DEMO 100% OFFLINE</span>
+        </div>
+        <h1 id="s3-title">Live Demo: Płatność, klon e‑Recepty i atak Rollback bez sieci</h1>
+        <p class="lead">
+          Przełączamy telefony/okna w tryb offline (Service Worker) — na ekranie klikamy 4 scenariusze od kasy aż po Panel Sztabu.
+        </p>
+
+        <div class="grid-2">
+          <div class="demo-step">
+            <span class="step-num">1</span>
+            <div>
+              <strong>CUJ 1 — Zakup offline 45,00 PLN (35 s)</strong>
+              <p>Terminal (<em>Kłos</em>): <code>45 zł</code> → QR #1. Klient (<em>Uczciwy</em>, OLED <code>#000</code>): skanuje, widzi zweryfikowaną nazwę sklepu i kwotę, potwierdza → QR #2 → <strong>ZIELONY EKRAN</strong>.</p>
+            </div>
+          </div>
+
+          <div class="demo-step">
+            <span class="step-num">2</span>
+            <div>
+              <strong>CUJ 2 — Darmowa e‑Recepta + blokada klonu (50 s)</strong>
+              <p><em>Senior 65+</em> robi snapshot przed <em>Apteką Centrum</em> i odbiera <strong>Insulinę 0 zł</strong>. Kurier przechodzi do <em>Apteki Wola</em>. Po Rollbacku w <em>Aptece Wola</em>: <strong>CZERWONY ALARM <code>RX_ALREADY_DISPENSED</code></strong>.</p>
+            </div>
+          </div>
+
+          <div class="demo-step">
+            <span class="step-num">3</span>
+            <div>
+              <strong>CUJ 3 — Rollback pieniędzy zatrzymany przez Gossip (40 s)</strong>
+              <p><em>Oszust</em> płaci <code>80 zł</code> w <em>Kłosie</em>. Kurier przenosi Gossip do <em>Piekarni Róg</em>. Oszust cofa apkę i próbuje w <em>Piekarni Róg</em> → <strong>CZERWONY ALARM <code>FORK_DETECTED</code></strong>.</p>
+            </div>
+          </div>
+
+          <div class="demo-step">
+            <span class="step-num">4</span>
+            <div>
+              <strong>CUJ 4 — Powrót sieci &amp; Panel Sztabu (35 s)</strong>
+              <p>Synchronizacja terminali → na <code>/dashboard</code> widać alert z kontem <code>PL-DEMO-0003-FRAUD</code>, dowód 2 paragonów, zużycie dzielnic, przepływ <strong>Mokotów &rarr; Wola</strong> i <strong>zero</strong> nazwy „Insulina”.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="notes">
+          <p class="notes-title">Checklista klikania na żywo (2 min 40 s)</p>
+          <p>Upewnij się przed wejściem na scenę: terminale aktywowane 1 klikiem na <code>/terminal?demo=1</code>, certyfikaty pobrane dla <em>Senior 65+</em>, <em>Uczciwy Klient</em>, <em>Oszust</em> (ze snapshotem), tryb Offline włączony. Szczegóły awaryjne w <code>docs/DEMO_RUNBOOK.md</code>.</p>
+        </aside>
+      </section>
+
+      <!-- SLAJD 4 -->
+      <section class="slide" data-slide="3" data-duration="35" aria-labelledby="s4-title" hidden>
+        <div class="slide-meta">
+          <span class="pill pill-accent">Slajd 4 / 5</span>
+          <span class="pill">4:05 – 4:40 (35 s)</span>
+          <span class="pill">Wyniki symulacji (n=100, limit 300 zł)</span>
+        </div>
+        <h1 id="s4-title">Liczby: &minus;94,2% strat już przy kasie, bez drenowania baterii</h1>
+        <p class="lead">
+          Symulator Monte Carlo (2 000 klientów, 40 punktów) bada docelowy wariant natywnego mObywatela (800 B–4 KB BLE + 12 B rekord braków); prototyp PWA dowodzi kryptografii na QR &le; 650 B.
+        </p>
+
+        <div class="charts">
+          <figure>
+            <img
+              src="../../simulation/results_limit_300/analysis/chart_1_fraud_loss_comparison.png"
+              alt="Porównanie średniej straty na oszusta: Brak synchronizacji 2893 zł vs synchronizacja przy kasie 800 B 167 zł (redukcja 94,2 procent)."
+            />
+            <figcaption><strong>Redukcja strat o 94,2%:</strong> z 2 893 zł (<code>NO_SYNC</code>) do 167 zł przy paczce 800 B przy kasie i <strong>0 fałszywych blokad</strong>.</figcaption>
+          </figure>
+
+          <figure>
+            <img
+              src="../../simulation/results_limit_300/analysis/chart_2_ble_vs_vertex_tradeoff.png"
+              alt="Kompromis BLE na ulicy kontra tylko kasa: BLE 40 mA zmniejsza stratę do 18 zł, ale zużywa 11,15 procent baterii w 10 godzin i urywa 35,8 procent paczek."
+            />
+            <figcaption><strong>Dlaczego odrzuciliśmy BLE na ulicy:</strong> ciągłe BLE 40 mA kosztuje <strong>+11,1 p.p. baterii</strong> u każdego uczciwego klienta i urywa <strong>35,8%</strong> paczek.</figcaption>
+          </figure>
+        </div>
+
+        <aside class="notes">
+          <p class="notes-title">Tekst mówcy (35 s)</p>
+          <p>„Zweryfikowaliśmy model w symulacji Monte Carlo. Już mała paczka 800 bajtów przy kasie tnie straty z podwójnego wydania o 94,2%, przy zerze fałszywych blokad. Widać też powód odrzucenia mijanek BLE na ulicy: zjadają ponad 11% baterii każdego uczciwego użytkownika i gubią ponad jedną trzecią paczek. Uczciwie: symulacja modeluje docelowy transport BLE natywnego mObywatela z polem braków towarów, a nasze PWA udowodniło cały silnik na najtrudniejszym nośniku — statycznym QR.”</p>
+        </aside>
+      </section>
+
+      <!-- SLAJD 5 -->
+      <section class="slide" data-slide="4" data-duration="20" aria-labelledby="s5-title" hidden>
+        <div class="slide-meta">
+          <span class="pill pill-accent">Slajd 5 / 5</span>
+          <span class="pill">4:40 – 5:00 (20 s)</span>
+          <span class="pill">Wdrożenie &amp; Ewolucja</span>
+        </div>
+        <h1 id="s5-title">Realne wdrożenie: mObywatel + P1/CeZ + ewolucja z MVP</h1>
+        <p class="lead">
+          Nie mówimy „zero kosztów utrzymania” — podpinamy się pod istniejącą infrastrukturę państwa i banków, a w produkcji domykamy 4 świadome uproszczenia 24h MVP.
+        </p>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Obszar</th>
+                <th scope="col">Prototyp 24h (MVP w repo)</th>
+                <th scope="col">Wdrożenie produkcyjne (mObywatel / COI)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Transport przy kasie</strong></td>
+                <td>Statyczny QR Base64url (&le; 650 B) w PWA</td>
+                <td>BLE / NFC (1 tap, 4 KB+) + Base45 fallback</td>
+              </tr>
+              <tr>
+                <td><strong>Klucze sklepów i kasy</strong></td>
+                <td>Aktywacja kodem sztabu + katalog kluczy</td>
+                <td>Auto-rejestracja z P1/CeZ i KAS + <strong>130 B certyfikat sklepu w ramce</strong> (wiele kas, zero problemu „kury i jajka”)</td>
+              </tr>
+              <tr>
+                <td><strong>Bezpieczeństwo &amp; zmowa</strong></td>
+                <td>Flaga <code>FORK</code> podpisana przez terminal + fundusz MVP</td>
+                <td><code>CompactForkProof</code> (2 podpisy klienta) + <strong>brak wypłaty za self-fork</strong> + limity wolumenu per NIP</td>
+              </tr>
+              <tr>
+                <td><strong>Prywatność &amp; braki</strong></td>
+                <td>Zużycie z paragonów + przepływy 1-skokowe</td>
+                <td>Osobny paragon medyczny bez PESEL/konta + <code>StoreShortageRecord</code> w Gossipie + StrongBox / e-Dowód NFC</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card card-accent">
+          <p style="margin: 0;">
+            <strong>Finansowanie już istnieje:</strong> <em>Program Ochrony Ludności i Obrony Cywilnej 2027–2031</em> (<strong>102,4 mld PLN</strong>) oraz unijne dyrektywy <strong>CER / NIS2</strong>.
+          </p>
+        </div>
+
+        <aside class="notes">
+          <p class="notes-title">Tekst mówcy (20 s)</p>
+          <p>„W projektach PKI nie ma zerowych kosztów utrzymania — dlatego wpinamy się w istniejący ekosystem mObywatela, rejestr aptek P1 oraz mojeID. W produkcji zamieniamy QR na jeden dotyk BLE/NFC, zastępujemy globalny katalog 130-bajtowym certyfikatem sklepu i dodajemy kryptograficzny dowód forka. Finansowanie już istnieje w Programie Ochrony Ludności 2027–2031. Dziękujemy i zapraszamy do pytań.”</p>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <nav class="dots" aria-label="Wybór slajdu">
+        <button type="button" class="dot-btn" data-goto="0" aria-current="step">1. Problem</button>
+        <button type="button" class="dot-btn" data-goto="1">2. Architektura</button>
+        <button type="button" class="dot-btn" data-goto="2">3. Live Demo</button>
+        <button type="button" class="dot-btn" data-goto="3">4. Symulacja</button>
+        <button type="button" class="dot-btn" data-goto="4">5. Produkcja</button>
+      </nav>
+
+      <div class="controls">
+        <span class="muted" style="color: var(--muted); font-size: 0.9rem;">
+          Nawigacja: <kbd class="kbd">&larr;</kbd> <kbd class="kbd">&rarr;</kbd> · Notatki: <kbd class="kbd">N</kbd>
+        </span>
+        <button id="prevBtn" type="button">&larr; Poprzedni</button>
+        <button id="nextBtn" type="button" class="btn-primary">Następny &rarr;</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const dots = Array.from(document.querySelectorAll(".dot-btn"));
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const progressFill = document.getElementById("progressFill");
+      const notesToggle = document.getElementById("notesToggle");
+      const timerValue = document.getElementById("timerValue");
+      const timerToggle = document.getElementById("timerToggle");
+      const timerReset = document.getElementById("timerReset");
+
+      let current = 0;
+      let notesVisible = true;
+      let remainingSec = 300;
+      let timerId = null;
+
+      function formatClock(totalSec) {
+        const sign = totalSec < 0 ? "-" : "";
+        const abs = Math.abs(totalSec);
+        const m = String(Math.floor(abs / 60)).padStart(2, "0");
+        const s = String(abs % 60).padStart(2, "0");
+        return sign + m + ":" + s;
+      }
+
+      function renderTimer() {
+        timerValue.textContent = formatClock(remainingSec);
+        timerValue.classList.toggle("is-over", remainingSec <= 0);
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((el, idx) => {
+          el.hidden = idx !== current;
+        });
+        dots.forEach((btn, idx) => {
+          if (idx === current) btn.setAttribute("aria-current", "step");
+          else btn.removeAttribute("aria-current");
+        });
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        progressFill.style.width = ((current + 1) / slides.length) * 100 + "%";
+      }
+
+      function toggleNotes() {
+        notesVisible = !notesVisible;
+        notesToggle.setAttribute("aria-pressed", String(notesVisible));
+        document.querySelectorAll(".notes").forEach((el) => {
+          el.hidden = !notesVisible;
+        });
+      }
+
+      prevBtn.addEventListener("click", () => showSlide(current - 1));
+      nextBtn.addEventListener("click", () => showSlide(current + 1));
+      dots.forEach((btn) => {
+        btn.addEventListener("click", () => showSlide(Number(btn.dataset.goto)));
+      });
+      notesToggle.addEventListener("click", toggleNotes);
+
+      timerToggle.addEventListener("click", () => {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+          timerToggle.textContent = "Wznów";
+        } else {
+          timerToggle.textContent = "Pauza";
+          timerId = setInterval(() => {
+            remainingSec -= 1;
+            renderTimer();
+          }, 1000);
+        }
+      });
+
+      timerReset.addEventListener("click", () => {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        remainingSec = 300;
+        timerToggle.textContent = "Start";
+        renderTimer();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (e.key === "ArrowRight" || e.key === "PageDown") {
+          showSlide(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          showSlide(current - 1);
+        } else if (e.key.toLowerCase() === "n") {
+          toggleNotes();
+        }
+      });
+
+      showSlide(0);
+      renderTimer();
+    })();
+  </script>
+</body>
+</html>

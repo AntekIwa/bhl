@@ -33,13 +33,13 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
     try {
       // --- FAZA 1 (ONLINE): Certyfikaty + 409 Conflict na 2. telefonie ---
       await Promise.all([
-        phoneSenior.openRole("client"),
-        phoneHonest.openRole("client"),
-        phoneFraud.openRole("client"),
-        phoneFraudClone.openRole("client"),
-        termMokotow.openRole("terminal"),
-        termWola.openRole("terminal"),
-        dashboard.openRole("dashboard"),
+        phoneSenior.openRole("client", { demo: true }),
+        phoneHonest.openRole("client", { demo: true }),
+        phoneFraud.openRole("client", { demo: true }),
+        phoneFraudClone.openRole("client", { demo: true }),
+        termMokotow.openRole("terminal", { demo: true }),
+        termWola.openRole("terminal", { demo: true }),
+        dashboard.openRole("dashboard", { demo: true }),
       ]);
 
       await Promise.all([
@@ -48,7 +48,11 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
         phoneFraud.waitForServiceWorkerReady(),
         termMokotow.waitForServiceWorkerReady(),
         termWola.waitForServiceWorkerReady(),
+        dashboard.loginDashboard(),
       ]);
+
+      for (const id of [1, 2, 3]) await termMokotow.activateMerchantViaUi(runtime.apiUrl, id);
+      for (const id of [4, 6]) await termWola.activateMerchantViaUi(runtime.apiUrl, id);
 
       await phoneSenior.selectClientProfile("senior");
       await phoneSenior.issueClientCertificateOnline();
@@ -240,11 +244,12 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
     const phoneSenior = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "SeniorCancelRx");
     const termApteka = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "AptekaCancelRx");
     try {
-      await phoneSenior.openRole("client");
+      await phoneSenior.openRole("client", { demo: true });
       await phoneSenior.selectClientProfile("senior");
       await phoneSenior.issueClientCertificateOnline();
 
-      await termApteka.openRole("terminal");
+      await termApteka.openRole("terminal", { demo: true });
+      await termApteka.activateAllTerminalsViaDemo();
       await termApteka.selectMerchant(1); // Apteka Centrum
 
       await phoneSenior.setOffline(true);
@@ -276,11 +281,12 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
     const term = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestTerminal");
     const dashboard = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestDashboard", { desktop: true });
     try {
-      await phoneFraudHonest.openRole("client");
+      await phoneFraudHonest.openRole("client", { demo: true });
       await phoneFraudHonest.selectClientProfile("fraud");
       await phoneFraudHonest.issueClientCertificateOnline();
 
-      await term.openRole("terminal");
+      await term.openRole("terminal", { demo: true });
+      await term.activateAllTerminalsViaDemo();
       await phoneFraudHonest.setOffline(true);
       await term.setOffline(true);
 
@@ -310,7 +316,8 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
         await term.page.locator(".banner-success").waitFor({ state: "visible", timeout: 10_000 });
       }
 
-      await dashboard.openRole("dashboard");
+      await dashboard.openRole("dashboard", { demo: true });
+      await dashboard.loginDashboard();
       await dashboard.page.locator("text=Brak wykrytych nadużyć").waitFor({ state: "visible", timeout: 10_000 });
       const text = await dashboard.visibleText();
       expect(text).toContain("Brak wykrytych nadużyć");

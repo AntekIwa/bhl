@@ -86,9 +86,42 @@ export class SimulatedPhone {
     await this.context.close();
   }
 
-  async openRole(role: AppRole): Promise<void> {
-    await this.page.goto(`${this.baseUrl}${ROLE_PATH[role]}`, { waitUntil: "domcontentloaded" });
+  async openRole(role: AppRole, opts: { demo?: boolean } = {}): Promise<void> {
+    const suffix = opts.demo === undefined ? "" : opts.demo ? "?demo=1" : "?demo=0";
+    await this.page.goto(`${this.baseUrl}${ROLE_PATH[role]}${suffix}`, { waitUntil: "domcontentloaded" });
     await this.page.locator("header.topbar").waitFor({ state: "visible", timeout: 15_000 });
+  }
+
+  async loginDashboard(staffToken = "sztab-demo"): Promise<void> {
+    const input = this.page.locator("#staff-token");
+    if (await input.isVisible().catch(() => false)) {
+      await input.fill(staffToken);
+      await this.page.locator("form.dash-login button[type='submit']").click();
+      await this.page.locator("text=Terminale").waitFor({ state: "visible", timeout: 10_000 });
+    }
+  }
+
+  async activateAllTerminalsViaDemo(): Promise<void> {
+    const btn = this.page.locator("button:has-text('Aktywuj wszystkie punkty demo (1 klik)')");
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click();
+      await btn.waitFor({ state: "hidden", timeout: 15_000 });
+    }
+  }
+
+  async activateMerchantViaUi(apiUrl: string, merchantId: number, staffToken = "sztab-demo"): Promise<void> {
+    await this.selectMerchant(merchantId);
+    const input = this.page.locator("input.activation-input");
+    if (!(await input.isVisible().catch(() => false))) return;
+    const res = await fetch(`${apiUrl}/api/admin/merchants/${merchantId}/activation-code`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${staffToken}` },
+    });
+    if (!res.ok) throw new Error(`Activation code HTTP ${res.status}`);
+    const { activationCode } = (await res.json()) as { activationCode: string };
+    await input.fill(activationCode);
+    await this.page.locator("button:has-text('Aktywuj terminal')").click();
+    await this.page.locator("text=Stan lokalny terminala").waitFor({ state: "visible", timeout: 10_000 });
   }
 
   /** Czeka na aktywację Service Workera (wymagane przed pierwszym offline reload). */

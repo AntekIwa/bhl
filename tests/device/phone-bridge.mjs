@@ -18,7 +18,6 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   GOSSIP_BATCH_MAX_RAW_BYTES,
   ProductCategory,
   QR_FRAME_MAX_RAW_BYTES,
@@ -34,7 +33,6 @@ import {
   flowCountsToEdges,
   fromBase64Url,
   generateDeviceKeyPair,
-  importJwkKeyPair,
   merchantCreateRequest,
   merchantVerifyAndCommit,
   toBase64Url,
@@ -251,8 +249,9 @@ async function main() {
   // Uruchamiamy wbudowany serwer w podprocesie Node (zero zależności od tsx!)
   const { spawn } = await import("node:child_process");
   const chosenApiPort = API_PORT === 0 ? 3100 + Math.floor(Math.random() * 800) : API_PORT;
+  const STAFF_TOKEN = process.env.MTARCZA_STAFF_TOKEN?.trim() || "sztab-demo";
   const serverProc = spawn(process.execPath, [SERVER_DIST_ENTRY], {
-    env: { ...process.env, PORT: String(chosenApiPort), MTARCZA_DB: dbPath },
+    env: { ...process.env, PORT: String(chosenApiPort), MTARCZA_DB: dbPath, MTARCZA_STAFF_TOKEN: STAFF_TOKEN },
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -277,17 +276,34 @@ async function main() {
     throw new Error(`Serwer Centrali nie wystartował na ${apiBaseUrl}`);
   }
 
-  const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
   const terminals = new Map();
   for (const m of DEMO_MERCHANTS) {
-    const { privateKey } = await importJwkKeyPair(m.privateKeyJwk);
+    const codeRes = await fetch(`${apiBaseUrl}/api/admin/merchants/${m.merchantId}/activation-code`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${STAFF_TOKEN}` },
+    });
+    if (!codeRes.ok) throw new Error(`Nie udało się wydać kodu aktywacji dla ${m.merchantId}: HTTP ${codeRes.status}`);
+    const { activationCode } = await codeRes.json();
+
+    const kp = await generateDeviceKeyPair(false);
+    const pubkeyB64Url = toBase64Url(await exportRawPubKey(kp.publicKey));
+    const enrollRes = await fetch(`${apiBaseUrl}/api/merchants/enroll`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ merchantId: m.merchantId, activationCode, pubkeyB64Url }),
+    });
+    if (!enrollRes.ok) throw new Error(`Nie udało się aktywować punktu ${m.merchantId}: HTTP ${enrollRes.status}`);
+
     terminals.set(m.merchantId, {
       meta: m,
-      ctx: { merchantId: m.merchantId, districtId: m.districtId, privateKey },
+      ctx: { merchantId: m.merchantId, districtId: m.districtId, privateKey: kp.privateKey },
       state: createTerminalState(m.merchantId, m.districtId),
       log: [],
     });
   }
+  const dirRes = await fetch(`${apiBaseUrl}/api/merchants/directory`);
+  const dirData = await dirRes.json();
+  const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, dirData.merchants);
 
   const httpServer = http.createServer(async (req, res) => {
     try {
@@ -377,6 +393,7 @@ async function main() {
         for await (const c of req) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
         const headers = {};
         if (req.headers["content-type"]) headers["content-type"] = String(req.headers["content-type"]);
+        if (req.headers.authorization) headers.authorization = String(req.headers.authorization);
         const upstream = await fetch(`${apiBaseUrl}${url.pathname}${url.search}`, {
           method: req.method,
           headers,

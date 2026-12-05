@@ -104,6 +104,25 @@ export interface AdminMerchantsResponse {
   merchants: AdminMerchantStatus[];
 }
 
+export interface BatchActivationCodesRequest {
+  merchantIds?: number[];
+  /** Domyślnie true: generuj tylko dla punktów, które nie mają jeszcze aktywnego klucza. */
+  onlyUnenrolled?: boolean;
+}
+export interface BatchActivationCodesResponse {
+  codes: ActivationCodeResponse[];
+}
+
+export interface DemoResetRequest {
+  /** Domyślnie false: zachowuje aktywowane klucze terminali między próbami demo. */
+  resetMerchants?: boolean;
+}
+export interface DemoResetResponse {
+  ok: true;
+  resetMerchants: boolean;
+  resetAtSec: number;
+}
+
 // 4. POST /api/sync (body: raw bytes SignedEnvelope(PAYLOAD_SYNC_UPLOAD))
 export interface SyncResponse {
   acceptedReceipts: number;
@@ -183,6 +202,8 @@ export interface PendingClientTx {
   merchantNonceHex: string;
   amountGrosze: number;
   category: ProductCategory;
+  /** ID e-Recepty użytej w tej oczekującej transakcji (przywracane przy anulowaniu). */
+  prescriptionId?: string;
   txSeq: number;
   txHashHex: string;
   /** Pełny tekst QR #2 (`MT1:` + Base64url(QrFrame(receipt, old_gossip))). */

@@ -19,6 +19,7 @@ import {
   flowCountsToEdges,
   merchantCreateRequest,
   merchantVerifyAndCommit,
+  type BatchActivationCodesResponse,
   type CommitResult,
   type DemoMerchant,
   type MerchantType,
@@ -33,7 +34,7 @@ import { postSync } from "../lib/api";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
-import { isDemoMode } from "../lib/roles";
+import { STAFF_TOKEN_KEY, isDemoMode } from "../lib/roles";
 import {
   commitTerminalResult,
   listSettlements,
@@ -216,6 +217,40 @@ export function TerminalPage() {
       await load();
     });
 
+  const activateAllDemo = () =>
+    action.run(async () => {
+      let staffToken = sessionStorage.getItem(STAFF_TOKEN_KEY)?.trim() || "sztab-demo";
+      const fetchBatch = (tok: string) =>
+        fetch("/api/admin/merchants/activation-codes/batch", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${tok}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ onlyUnenrolled: true }),
+        });
+
+      let res = await fetchBatch(staffToken);
+      if (res.status === 401) {
+        const entered = window.prompt("Podaj kod dostępu do panelu Sztabu (MTARCZA_STAFF_TOKEN):", "");
+        if (!entered?.trim()) return;
+        staffToken = entered.trim();
+        res = await fetchBatch(staffToken);
+      }
+      if (!res.ok) {
+        throw new Error(`Nie udało się pobrać kodów aktywacyjnych (HTTP ${res.status})`);
+      }
+      sessionStorage.setItem(STAFF_TOKEN_KEY, staffToken);
+      const { codes } = (await res.json()) as BatchActivationCodesResponse;
+      for (const c of codes) {
+        if (activatedIds?.includes(c.merchantId)) continue;
+        const target = findDemoMerchant(c.merchantId);
+        if (target) await activateTerminal(target, c.activationCode);
+      }
+      setActivationCode("");
+      await load();
+    });
+
   const reset = () =>
     action.run(async () => {
       if (!window.confirm(`Wyczyścić cały stan i rejestr punktu „${merchant.name}”? (reset demo)`)) return;
@@ -289,6 +324,16 @@ export function TerminalPage() {
         <p className="muted small">
           ID {merchant.merchantId} · {merchant.districtName} · {merchant.merchantType}
         </p>
+        {demo && activatedIds !== null && activatedIds.length < DEMO_MERCHANTS.length && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-block"
+            disabled={!online || action.busy}
+            onClick={() => void activateAllDemo()}
+          >
+            {online ? "Aktywuj wszystkie punkty demo (1 klik)" : "Aktywacja wymaga sieci"}
+          </button>
+        )}
       </section>
 
       {action.error && <p className="banner banner-error">{action.error}</p>}

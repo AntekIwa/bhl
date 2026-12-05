@@ -8,7 +8,6 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   GOSSIP_BATCH_MAX_RAW_BYTES,
   PayloadType,
@@ -417,6 +416,7 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
   });
 
   it("GET /api/merchants/directory nie wycieka żadnych kluczy prywatnych ani danych obywateli", async () => {
+    await world.activateAllMerchants();
     const res = await world.app.inject({ method: "GET", url: "/api/merchants/directory" });
     expect(res.statusCode).toBe(200);
     const raw = res.body;
@@ -425,9 +425,7 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
     expect(body.merchants).toHaveLength(DEMO_MERCHANTS.length);
 
     expect(raw).not.toContain("privateKeyJwk");
-    for (const m of DEMO_MERCHANTS) {
-      expect(raw, `Wyciek prywatnego parametru d dla ${m.name}`).not.toContain(m.privateKeyJwk.d);
-    }
+    expect(raw).not.toMatch(/"d"\s*:/);
     for (const c of DEMO_CITIZENS) {
       expect(raw).not.toContain(c.peselHash);
       expect(raw).not.toContain(c.bankAccountId);
@@ -446,7 +444,15 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
     await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId });
 
     await world.syncAllTerminals();
-    const res = await world.app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
+
+    const unauth = await world.app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
+    expect(unauth.statusCode).toBe(401);
+
+    const res = await world.app.inject({
+      method: "GET",
+      url: "/api/dashboard/telemetry",
+      headers: world.staffHeaders(),
+    });
     expect(res.statusCode).toBe(200);
 
     expect(res.body, "Wyciek peselHash w telemetrii").not.toContain(senior.citizen.peselHash);

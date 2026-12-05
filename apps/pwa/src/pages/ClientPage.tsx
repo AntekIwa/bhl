@@ -401,7 +401,10 @@ export function ClientPage() {
         type="button"
         className="btn btn-primary btn-xl btn-block btn-pay"
         disabled={!wallet || expired || action.busy}
-        onClick={() => setView({ kind: "scan" })}
+        onClick={() => {
+          if (online) void tryRefreshMerchantDirectory();
+          setView({ kind: "scan" });
+        }}
       >
         {/* U+2011: łącznik niełamiący — przycisk nie łamie się jako „e-” / „Receptę” */}
         Zapłać / Realizuj e{"\u2011"}Receptę

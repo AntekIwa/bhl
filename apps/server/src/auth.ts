@@ -25,7 +25,7 @@ export function registerStaffAuth(app: FastifyInstance, staffToken: string): voi
       return reply
         .code(401)
         .header("www-authenticate", 'Bearer realm="mtarcza-sztab"')
-        .send({ error: "UNAUTHORIZED", message: "Wymagane logowanie sztabu" });
+        .send({ code: "UNAUTHORIZED", error: "UNAUTHORIZED", message: "Wymagane logowanie sztabu" });
     }
   });
 }

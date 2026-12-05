@@ -85,6 +85,7 @@ export async function startPwaProxyServer(apiBaseUrl: string, host = "127.0.0.1"
         const headers: Record<string, string> = {};
         if (req.headers["content-type"]) headers["content-type"] = String(req.headers["content-type"]);
         if (req.headers.accept) headers.accept = String(req.headers.accept);
+        if (req.headers.authorization) headers.authorization = String(req.headers.authorization);
 
         const upstream = await fetch(`${apiBaseUrl}${reqUrl.pathname}${reqUrl.search}`, {
           method: req.method,
@@ -151,7 +152,7 @@ export async function startE2eRuntime(): Promise<E2eRuntime> {
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), "mtarcza-e2e-"));
   const dbPath = path.join(tmpDir, "centrala.sqlite");
 
-  const { app } = await buildApp({ dbPath, logger: false });
+  const { app } = await buildApp({ dbPath, logger: false, staffToken: "sztab-demo" });
   await app.listen({ host: "127.0.0.1", port: 0 });
   const apiAddr = app.server.address() as AddressInfo;
   const apiUrl = `http://127.0.0.1:${apiAddr.port}`;

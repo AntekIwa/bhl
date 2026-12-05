@@ -21,7 +21,11 @@ import {
   normalizeActivationCode,
   type ActivationCodeResponse,
   type AdminMerchantsResponse,
+  type BatchActivationCodesRequest,
+  type BatchActivationCodesResponse,
   type DemoMerchant,
+  type DemoResetRequest,
+  type DemoResetResponse,
   type EnrollMerchantRequest,
   type EnrollMerchantResponse,
   type MerchantDirectoryEntry,
@@ -157,5 +161,61 @@ export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): v
         activationCodeExpiresAtSec: codes.get(m.merchantId) ?? null,
       })),
     };
+  });
+
+  app.post<{ Body: BatchActivationCodesRequest }>("/api/admin/merchants/activation-codes/batch", async (req, reply) => {
+    const { merchantIds, onlyUnenrolled = true } = (req.body ?? {}) as Partial<BatchActivationCodesRequest>;
+    const targets: DemoMerchant[] = [];
+    if (Array.isArray(merchantIds) && merchantIds.length > 0) {
+      for (const id of merchantIds) {
+        const meta = ctx.directory.get(Number(id));
+        if (!meta) return reply.code(404).send(errorBody(ErrorCode.MERCHANT_UNKNOWN, `Nieznany punkt ${id}`));
+        targets.push(meta);
+      }
+    } else {
+      targets.push(...ctx.directory.values());
+    }
+
+    const enrolledIds = new Set((allKeys.all() as unknown as KeyRow[]).map((r) => r.merchant_id));
+    const filtered = onlyUnenrolled ? targets.filter((m) => !enrolledIds.has(m.merchantId)) : targets;
+    const expiresAtSec = ctx.now() + ACTIVATION_CODE_TTL_SEC;
+    const codes: ActivationCodeResponse[] = inTransaction(db, () =>
+      filtered.map((meta) => {
+        const code = generateActivationCode();
+        upsertCode.run(meta.merchantId, hashCode(code).toString("hex"), expiresAtSec);
+        return { merchantId: meta.merchantId, activationCode: formatActivationCode(code), expiresAtSec };
+      }),
+    );
+    const res: BatchActivationCodesResponse = { codes };
+    return res;
+  });
+
+  app.post<{ Body: DemoResetRequest }>("/api/admin/demo/reset", async (req, reply) => {
+    if (process.env.NODE_ENV === "production") {
+      return reply.code(403).send(errorBody("FORBIDDEN", "Reset demo wyłączony w produkcji"));
+    }
+    const { resetMerchants = false } = (req.body ?? {}) as Partial<DemoResetRequest>;
+    const now = ctx.now();
+    inTransaction(db, () => {
+      db.exec(`
+        DELETE FROM settled_transactions;
+        DELETE FROM detected_forks;
+        DELETE FROM detected_rx_clones;
+        DELETE FROM sync_uploads;
+        DELETE FROM district_flows;
+        DELETE FROM active_leases;
+      `);
+      if (resetMerchants) {
+        db.exec(`
+          DELETE FROM merchant_keys;
+          DELETE FROM merchant_activation_codes;
+        `);
+      }
+    });
+    if (resetMerchants) {
+      await ctx.reloadTrust();
+    }
+    const res: DemoResetResponse = { ok: true, resetMerchants: Boolean(resetMerchants), resetAtSec: now };
+    return res;
   });
 }

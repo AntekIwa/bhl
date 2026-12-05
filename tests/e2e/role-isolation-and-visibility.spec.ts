@@ -19,11 +19,13 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
   it("1. Brak przeciekania interfejsu między rolami (Klient / Terminal / Sztab) oraz brak wycieku PESEL/bankAccountId w DOM", async () => {
     const phone = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "RoleInspector");
     try {
-      // --- Rola KLIENT (/) ---
-      await phone.openRole("client");
+      // --- Rola KLIENT (/) bez trybu demo ---
+      await phone.openRole("client", { demo: false });
       const clientText = await phone.visibleText();
 
-      // Widok klienta nie może pokazywać kontrolek Terminala ani Sztabu
+      // Widok klienta nie może pokazywać kontrolek Terminala ani Sztabu ani paska zakładek
+      expect(await phone.page.locator("nav.tabs").count()).toBe(0);
+      expect(await phone.page.locator("details.demo-panel").count()).toBe(0);
       expect(clientText).not.toContain("Punkt sprzedaży");
       expect(clientText).not.toContain("Rejestr rozliczeniowy");
       expect(clientText).not.toContain("Stan lokalny terminala");
@@ -31,11 +33,12 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
       expect(clientText).not.toContain("Sztab kryzysowy");
       expect(clientText).not.toContain("Rozliczenia sklepów");
       expect(clientText).not.toContain("Konto do windykacji");
+      expect(await phone.page.locator("button.btn-pay").isDisabled()).toBe(true);
 
-      // Panel demo musi być domyślnie zwinięty; przycisk Zapłać wyłączony przed pobraniem certyfikatu
+      // W trybie demo (?demo=1) panel demo jest domyślnie zwinięty
+      await phone.openRole("client", { demo: true });
       const demoOpen = await phone.page.locator("details.demo-panel").evaluate((el) => (el as HTMLDetailsElement).open);
       expect(demoOpen, "Panel demo powinien być domyślnie zwinięty").toBe(false);
-      expect(await phone.page.locator("button.btn-pay").isDisabled()).toBe(true);
 
       // Brak wycieku PESEL hash lub numeru konta bankowego na widoku klienta
       for (const c of DEMO_CITIZENS.slice(0, 3)) {
@@ -44,11 +47,10 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
       }
 
       // --- Rola TERMINAL (/terminal) ---
-      await phone.openRole("terminal");
+      await phone.openRole("terminal", { demo: false });
       const termText = await phone.visibleText();
 
       expect(termText).toContain("Punkt sprzedaży");
-      expect(termText).toContain("Rejestr rozliczeniowy");
       expect(termText).not.toContain("Saldo offline");
       expect(termText).not.toContain("Symuluj Rollback");
       expect(termText).not.toContain("Zapisz stan (snapshot)");
@@ -60,8 +62,9 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
       }
 
       // --- Rola SZTAB (/dashboard) ---
-      await phone.openRole("dashboard");
+      await phone.openRole("dashboard", { demo: false });
       await phone.page.locator("h1:has-text('Sztab kryzysowy')").waitFor({ state: "visible" });
+      await phone.loginDashboard();
       const dashText = await phone.visibleText();
 
       expect(dashText).toContain("Sztab kryzysowy");
@@ -82,7 +85,8 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
   it("2. Tryb e-Recepta (0 PLN) dostępny WYŁĄCZNIE dla aptek (#1 i #4), a ZABLOKOWANY w sklepach/piekarni/punkcie wody", async () => {
     const term = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "TerminalGating");
     try {
-      await term.openRole("terminal");
+      await term.openRole("terminal", { demo: true });
+      await term.activateAllTerminalsViaDemo();
 
       for (const m of DEMO_MERCHANTS) {
         await term.selectMerchant(m.merchantId);
@@ -103,7 +107,7 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
   it("3. Izolacja profili klienta (Senior 65+ ma e-Receptę Insulina, Uczciwy Klient i Oszust NIE widzą recepty Seniora)", async () => {
     const phone = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "ProfileIsolation");
     try {
-      await phone.openRole("client");
+      await phone.openRole("client", { demo: true });
 
       // Senior 65+ pobiera certyfikat -> widzi aktywną e-Receptę
       await phone.selectClientProfile("senior");
@@ -136,11 +140,12 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
     const client = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "IsoClient");
     const term = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "IsoTerminal");
     try {
-      await client.openRole("client");
-      await client.selectClientProfile("test01");
+      await client.openRole("client", { demo: true });
+      await client.selectClientProfile("client1");
       await client.issueClientCertificateOnline();
 
-      await term.openRole("terminal");
+      await term.openRole("terminal", { demo: true });
+      await term.activateAllTerminalsViaDemo();
       await term.selectMerchant(2); // Sklep Spożywczy Kłos
 
       // Transakcja w Kłosie
@@ -176,7 +181,7 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
   it("5. Specyfikacja OLED (#000000) i cele dotykowe >= 48 px na widoku mobilnym", async () => {
     const phone = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "OledCheck");
     try {
-      await phone.openRole("client");
+      await phone.openRole("client", { demo: true });
 
       const bgColor = await phone.page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(bgColor, "Tło aplikacji musi być czystą czernią OLED #000000").toBe("rgb(0, 0, 0)");
@@ -203,15 +208,16 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
     const phone = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "OfflineSwPhone");
     try {
       // 1. Ładujemy aplikację online i czekamy aż Service Worker przejmie kontrolę (precache)
-      await phone.openRole("client");
+      await phone.openRole("client", { demo: true });
       await phone.waitForServiceWorkerReady();
-      await phone.selectClientProfile("test02");
+      await phone.selectClientProfile("client2");
       await phone.issueClientCertificateOnline();
 
       // Zasilamy też cache Sztabu online, aby zweryfikować offline cache DashboardPage
-      await phone.openRole("dashboard");
+      await phone.openRole("dashboard", { demo: true });
+      await phone.loginDashboard();
       await phone.page.locator("text=Rozliczenia sklepów").waitFor({ state: "visible", timeout: 10_000 });
-      await phone.openRole("client");
+      await phone.openRole("client", { demo: true });
 
       // 2. Włączamy tryb samolotowy (offline!)
       await phone.setOffline(true);

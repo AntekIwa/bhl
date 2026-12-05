@@ -13,6 +13,7 @@ import {
   GENESIS_TX_HASH_HEX,
   GOSSIP_PAYLOAD_MAX_BYTES,
   MERCHANT_NONCE_BYTES,
+  QR_FRAME_MAX_RAW_BYTES,
   QR_PREFIX,
   RAW_PUBKEY_BYTES,
   RX_SALT_BYTES,
@@ -232,7 +233,10 @@ export async function merchantCreateRequest(
   );
 
   const store = CrdtGossipStore.fromJSON(state.crdt);
-  const batch = store.buildOutboundBatch(merchant.districtId, GOSSIP_PAYLOAD_MAX_BYTES);
+  // Budżet payloadu GossipBatch dobrany tak, by po opakowaniu (koperta + podpis ~76 B)
+  // zmieścił się razem ze zwykłym PaymentReceipt (~355 B) w budżecie QR_FRAME_MAX_RAW_BYTES (650 B).
+  const outboundBudget = Math.min(GOSSIP_PAYLOAD_MAX_BYTES, 205);
+  const batch = store.buildOutboundBatch(merchant.districtId, outboundBudget);
   const gossipRecordCount = (batch.wallet_records?.length ?? 0) + (batch.rx_records?.length ?? 0);
   const batchBytes = pb.GossipBatch.encode(batch).finish();
 
@@ -326,6 +330,14 @@ export async function clientParseRequest(
   const merchantEntry = trust.merchants.get(req.merchant_id)?.entry;
   if (!merchantEntry) {
     return { ok: false, error: ErrorCode.MERCHANT_UNKNOWN, detail: `Unknown merchant ${req.merchant_id}` };
+  }
+
+  if (req.category === ProductCategory.CATEGORY_PRESCRIPTION && merchantEntry.merchantType !== "PHARMACY") {
+    return {
+      ok: false,
+      error: ErrorCode.MALFORMED_FRAME,
+      detail: "Only PHARMACY merchants may request CATEGORY_PRESCRIPTION",
+    };
   }
 
   if (wallet.validUntilSec <= nowSec) {
@@ -440,8 +452,14 @@ export async function clientProcessRequestAndSign(
   );
 
   const oldGossipEnv = wallet.carriedGossipB64Url ? envelopeFromB64Url(wallet.carriedGossipB64Url) : null;
-  const frame: QrFrame = { primary: receiptEnv, gossip: oldGossipEnv };
-  const frameRawBytes = qrFrameRawSize(frame);
+  let frame: QrFrame = { primary: receiptEnv, gossip: oldGossipEnv };
+  let frameRawBytes = qrFrameRawSize(frame);
+  // Twardy bezpiecznik budżetu 650 B (np. gdy paragon niesie prescription_cert + duży gossip):
+  // w tej jednej ramce pomijamy old_gossip, żeby kod QR był zawsze skanowalny w półmroku.
+  if (oldGossipEnv !== null && frameRawBytes > QR_FRAME_MAX_RAW_BYTES) {
+    frame = { primary: receiptEnv, gossip: null };
+    frameRawBytes = qrFrameRawSize(frame);
+  }
   const qrText = encodeQrFrame(frame);
 
   const updatedPrescriptions =
@@ -462,6 +480,7 @@ export async function clientProcessRequestAndSign(
       merchantNonceHex: prompt.merchantNonceHex,
       amountGrosze: prompt.amountGrosze,
       category: prompt.category,
+      prescriptionId: opts.prescriptionId,
       txSeq: nextTxSeq,
       txHashHex,
       qrText,
@@ -477,15 +496,20 @@ export async function clientProcessRequestAndSign(
 
 /**
  * „Anuluj (wycofaj numer tx)”: czyści `pendingTx`, cofa cumulativeSpent o kwotę anulowanej tx,
- * ale NIE cofa txSeq (spalony numer — terminale akceptują skoki tx_seq > known_max_tx_seq).
+ * przywraca ewentualną e-Receptę na `dispensed: false`, ale NIE cofa txSeq (spalony numer —
+ * terminale akceptują skoki tx_seq > known_max_tx_seq).
  */
 export function clientCancelPending(wallet: ClientWalletState): ClientWalletState {
   if (!wallet.pendingTx) {
     return wallet;
   }
+  const cancelledRxId = wallet.pendingTx.prescriptionId;
   return {
     ...wallet,
     cumulativeSpentGrosze: Math.max(0, wallet.cumulativeSpentGrosze - wallet.pendingTx.amountGrosze),
+    prescriptions: cancelledRxId
+      ? wallet.prescriptions.map((p) => (p.prescriptionId === cancelledRxId ? { ...p, dispensed: false } : p))
+      : wallet.prescriptions,
     pendingTx: null,
   };
 }
@@ -584,15 +608,29 @@ export async function merchantVerifyAndCommit(
     };
   }
 
-  if (pending.category === ProductCategory.CATEGORY_PRESCRIPTION && !opened.rxNullifierHex) {
-    return {
-      ok: false,
-      error: ErrorCode.MALFORMED_FRAME,
-      detail: "Missing prescription_cert for CATEGORY_PRESCRIPTION",
-      nextState: state,
-    };
+  const selfEntry = trust.merchants.get(merchant.merchantId)?.entry;
+  const isPharmacy = !selfEntry || selfEntry.merchantType === "PHARMACY";
+
+  if (pending.category === ProductCategory.CATEGORY_PRESCRIPTION) {
+    if (!isPharmacy) {
+      return {
+        ok: false,
+        error: ErrorCode.MALFORMED_FRAME,
+        detail: "Only PHARMACY merchants may accept CATEGORY_PRESCRIPTION",
+        nextState: consumedState,
+      };
+    }
+    if (!opened.rxNullifierHex) {
+      return {
+        ok: false,
+        error: ErrorCode.MALFORMED_FRAME,
+        detail: "Missing prescription_cert for CATEGORY_PRESCRIPTION",
+        nextState: state,
+      };
+    }
   }
 
+  const acceptRx = pending.category === ProductCategory.CATEGORY_PRESCRIPTION && isPharmacy;
   const store = CrdtGossipStore.fromJSON(state.crdt);
   let gossipMerge: MergeResult | null = null;
   const nextFlowCounts = { ...state.flowCounts };
@@ -621,7 +659,7 @@ export async function merchantVerifyAndCommit(
       cumulativeSpentGrosze: opened.cumulativeSpentGrosze,
       maxTotalGrosze: opened.maxTotalGrosze,
       txHashHex: opened.txHashHex,
-      rxNullifierHex: opened.rxNullifierHex,
+      rxNullifierHex: acceptRx ? opened.rxNullifierHex : undefined,
     },
     nowMs,
   );
@@ -682,7 +720,7 @@ export async function merchantVerifyAndCommit(
     walletIdShortHex: opened.walletIdShortHex,
     amountGrosze: opened.amountGrosze,
     category: opened.category,
-    drugLabel: opened.drugLabel,
+    drugLabel: acceptRx ? opened.drugLabel : undefined,
     gossipMerge,
   };
 }
