@@ -1,6 +1,6 @@
 # Analiza wyników symulacji
 
-Powtórzeń Monte Carlo na wariant: **100–100** · seed 2026 · nadpisane N: None · czas symulacji: 1104.3 s
+Powtórzeń Monte Carlo na wariant: **100–100** · seed 2026 · nadpisane N: None · czas symulacji: 689.8 s
 
 Wartości: średnia (95% przedział ufności średniej). Redukcja straty liczona względem NO_SYNC na sparowanych powtórzeniach (wspólne liczby losowe), CI z bootstrapu.
 
@@ -24,20 +24,10 @@ Wartości: średnia (95% przedział ufności średniej). Redukcja straty liczona
 | S2 | Kasa + BLE 5 mA · 4 KB | 22 (18–25) | 0.040% | 2.5 | 100.0% | 98.2% (98.0%–98.5%) |
 | S2 | Kasa + BLE 40 mA · 4 KB | 4 (3–5) | 0.007% | 1.9 | 100.0% | 99.7% (99.6%–99.8%) |
 | S2 | Kasa + BLE 40 mA · pełny | 1 (1–2) | 0.002% | 1.7 | 100.0% | 99.9% (99.9%–99.9%) |
-| S3 | Brak synchronizacji | 340 (340–340) | 6.695% | 7.0 | 0.0% | – |
-| S3 | Kasa · QR 800 B | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.0%–6.6%) |
-| S3 | Kasa · QR 4 KB | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.0%–6.6%) |
-| S3 | Kasa · pełny stan | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.1%–6.5%) |
-| S3 | Kasa · delta | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.1%–6.7%) |
-| S3 | Kasa + BLE 5 mA · 4 KB | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.1%–6.6%) |
-| S3 | Kasa + BLE 40 mA · 4 KB | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.1%–6.5%) |
-| S3 | Kasa + BLE 40 mA · pełny | 324 (318–330) | 6.398% | 6.8 | 12.0% | 4.7% (3.1%–6.6%) |
 
 - **S1:** już najtańszy wariant (QR 800 B przy kasie) obcina stratę o **94.2%** (95% CI 93.9%–94.5%).
 
 - **S2:** już najtańszy wariant (QR 800 B przy kasie) obcina stratę o **94.3%** (95% CI 93.8%–94.8%).
-
-- **S3:** już najtańszy wariant (QR 800 B przy kasie) obcina stratę o **4.7%** (95% CI 3.1%–6.6%).
 - Fałszywe blokady uczciwych klientów we wszystkich przebiegach: **0**.
 
 ## Q2. Mijanki BLE na ulicy vs tylko przy kasie
@@ -54,11 +44,6 @@ Wartości: średnia (95% przedział ufności średniej). Redukcja straty liczona
 | S2 | Kasa + BLE 40 mA · 4 KB | 4 (3–5) | 30.2 | 49.6 | 11.15% | 35.8% |
 | S2 | Kasa · pełny stan | 30 (27–34) | 75.7 | 107.2 | 0.02% | 0.0% |
 | S2 | Kasa + BLE 40 mA · pełny | 1 (1–2) | 29.7 | 42.8 | 11.13% | 49.4% |
-| S3 | Kasa · QR 4 KB | 324 (318–330) | 0.5 | 181.7 | 0.01% | 0.0% |
-| S3 | Kasa + BLE 5 mA · 4 KB | 324 (318–330) | 0.5 | 175.3 | 1.40% | 27.0% |
-| S3 | Kasa + BLE 40 mA · 4 KB | 324 (318–330) | 0.5 | 172.6 | 11.12% | 31.0% |
-| S3 | Kasa · pełny stan | 324 (318–330) | 0.5 | 181.7 | 0.01% | 0.0% |
-| S3 | Kasa + BLE 40 mA · pełny | 324 (318–330) | 0.5 | 173.6 | 11.12% | 31.8% |
 
 - **S1:** BLE 40 mA oszczędza 141 zł na oszuście kosztem **+11.1 p.p. baterii** u *każdego* z ~2 000 uczciwych klientów.
 
@@ -72,31 +57,6 @@ Wartości: średnia (95% przedział ufności średniej). Redukcja straty liczona
 | Kasa · pełny stan | 158 (149–167) | 75.8 | 100.0% | 17 232 | 40 343 |
 
 - DELTA_SET_RECON zmniejsza średnią paczkę tylko o **16.4%** względem FULL_STATE — sprawdź w `sim.py`, względem czego liczona jest delta.
-
-## S4. Atak zalewu bufora: FIFO vs kolejka priorytetowa
-
-| wariant | strata/oszusta | złapani | t50 [min] |
-|---|---|---|---|
-| Brak synchronizacji | 2 083 (2 070–2 096) | 0.0% | – |
-| Kasa · QR 800 B | 79 (73–86) | 100.0% | 110.8 |
-| Kasa · QR 4 KB | 69 (63–75) | 100.0% | 81.1 |
-| Kasa · pełny stan | 66 (60–71) | 100.0% | 75.9 |
-| FIFO 800 B | 74 (68–80) | 100.0% | 97.0 |
-| FIFO 4 KB | 66 (60–71) | 100.0% | 76.3 |
-
-## Q4. Dwa portfele — sklonowana darmowa e-Recepta (S5)
-
-| wariant | strata/oszusta (wart. rynkowa) | udane wykupy klonów | złapani |
-|---|---|---|---|
-| Brak synchronizacji | 1 650 (1 650–1 650) | 11.0 | 0.0% |
-| Tylko pieniądze · 800 B | 1 650 (1 650–1 650) | 11.0 | 0.0% |
-| Tylko pieniądze · 4 KB | 1 650 (1 650–1 650) | 11.0 | 0.0% |
-| Dwa portfele · 800 B | 890 (858–921) | 5.9 | 99.6% |
-| Dwa portfele · 4 KB | 799 (771–826) | 5.3 | 100.0% |
-
-- **800B:** nullifier e-Recept obcina stratę o **46.1%** (95% CI 44.2%–48.1%) względem synchronizacji samych pieniędzy.
-
-- **4KB:** nullifier e-Recept obcina stratę o **51.6%** (95% CI 49.9%–53.3%) względem synchronizacji samych pieniędzy.
 
 ## Q5. Telemetria braków dla sztabu (% punktów w mieście, S1)
 
