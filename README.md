@@ -2,6 +2,70 @@
 
 Repozytorium projektowe na hackathon **BEST Hacking League 2026** (ścieżka Software).
 
+**mTarcza** — offline-first moduł kryzysowy mObywatela: płatności i realizacja darmowych e-Recept na zwykłych
+smartfonach podczas blackoutu (bez prądu i internetu), z ochroną przed podwójnym wydaniem przez
+*Piggyback Gossip* przenoszony przez telefony klientów między sklepami, oraz rozliczeniem i obrazem
+sytuacji dla sztabu kryzysowego po powrocie sieci. Szczegóły: [dokument projektowy](./docs/designs/mtarcza-offline-payments.md).
+
+## Architektura (monorepo TypeScript, npm workspaces)
+
+| Pakiet | Rola | Technologie |
+| --- | --- | --- |
+| [`packages/core`](./packages/core) (`@mtarcza/core`) | Izomorficzny rdzeń protokołu: koperty `SignedEnvelope`, handshake 2 kodów QR, silnik CRDT Gossip | Protobuf (`protobufjs`, statycznie generowany), Web Crypto ECDSA P-256, Vitest |
+| [`apps/pwa`](./apps/pwa) (`@mtarcza/pwa`) | PWA: **Klient** (`/`), **Terminal** sklepu/apteki (`/terminal`), **Sztab** (`/dashboard`) | React 19, Vite, `vite-plugin-pwa` (Service Worker), IndexedDB (`idb`), `qrcode`, `html5-qrcode` |
+| [`apps/server`](./apps/server) (`@mtarcza/server`) | Centrala: certyfikaty 7-dniowe, katalog kluczy, rozliczenie `POST /api/sync`, telemetria | Node.js 24+, Fastify 5, wbudowany `node:sqlite` (zero zależności natywnych) |
+
+Schemat wiadomości: [`proto/mtarcza.proto`](./proto/mtarcza.proto) (po zmianie: `npm run proto:gen`).
+
+```text
+  Telefon klienta (PWA)  <== QR #1 / QR #2 ==>  Telefon terminala (PWA)      [offline]
+          |   gossip z poprzedniego sklepu  ---->  scalanie CRDT, wykrycie forków
+                                                         |
+                                                         v  po powrocie sieci
+                                             Centrala (Fastify + node:sqlite)
+                                             rozliczenie, forki, klony e-Recept
+                                                         |
+                                                         v
+                                             Panel Sztabu (/dashboard)
+```
+
+### API Centrali
+
+| Endpoint | Opis |
+| --- | --- |
+| `POST /api/certificates/issue` | 7-dniowy certyfikat portfela (jeden telefon na PESEL; `409 ACTIVE_LEASE_CONFLICT` na drugim) + podpisane e-Recepty |
+| `POST /api/certificates/revoke` | Zwrot certyfikatu (handover na nowy telefon); mapowanie `wallet_id → PESEL` zostaje do rozliczeń |
+| `GET /api/merchants/directory` | Katalog kluczy publicznych 6 punktów demo |
+| `POST /api/sync` | Binarny `SignedEnvelope(PAYLOAD_SYNC_UPLOAD)` terminala → idempotentne rozliczenie, wykrycie forków `tx_seq` i klonów `rx_nullifier`, przepływy dzielnic |
+| `GET /api/dashboard/telemetry` | Rozliczenia, alerty z kontem do windykacji, zużycie per dzielnica i kategoria, przepływy ludności |
+
+**Polityka rozliczenia:** fundusz gwarancyjny wypłaca każdy ważny paragon; w grupie konfliktu (ten sam portfel
+i `tx_seq` albo ten sam `rx_nullifier`) wypłacany jest najwcześniejszy paragon według zegara sklepu, a pozostałe
+trafiają do audytu bez wypłaty. Dług ściągany jest z konta bankowego przypisanego do portfela w Centrali.
+
+## Uruchomienie
+
+Wymagany **Node.js >= 24** (wbudowany `node:sqlite` i Web Crypto).
+
+```bash
+npm install
+npm run build        # core -> server -> pwa (w tym Service Worker apps/pwa/dist/sw.js)
+npm test             # Vitest: @mtarcza/core + testy integracyjne Centrali
+npm run typecheck
+
+# Tryb deweloperski (2 terminale):
+npm run dev:server   # Centrala na http://localhost:3001 (baza: ./apps/server/mtarcza.sqlite, zmienna MTARCZA_DB)
+npm run dev:pwa      # PWA na http://localhost:5173 (proxy /api -> :3001)
+```
+
+Test offline jak w demo: `npm run build && npm run preview -w @mtarcza/pwa`, pobierz certyfikat w widoku Klienta,
+włącz tryb samolotowy (lub DevTools → Network → Offline) i odśwież stronę — aplikacja działa z Service Workera.
+Kamera na telefonie wymaga HTTPS (np. tunel HTTPS do `vite preview`); bez kamery kody QR można kopiować i wklejać jako tekst.
+
+**Scenariusze demo:** CUJ 1 (zakup 45 PLN), CUJ 2 (klon darmowej e-Recepty → `RX_ALREADY_DISPENSED`),
+CUJ 3 (Rollback oszusta → `FORK_DETECTED`), CUJ 4 (powrót sieci → Synchronizuj z Centralą → `/dashboard`) —
+opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-payments.md#verification-plan).
+
 ## Dokumentacja projektu
 
 - [Treść zadania, zasady i kryteria oceniania](./ZADANIE.md)
