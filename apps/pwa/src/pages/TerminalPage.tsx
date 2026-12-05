@@ -33,6 +33,7 @@ import { postSync } from "../lib/api";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
+import { isDemoMode, notifyRolesChanged } from "../lib/roles";
 import {
   commitTerminalResult,
   listSettlements,
@@ -83,6 +84,7 @@ export function TerminalPage() {
   const [activationCode, setActivationCode] = useState("");
   const action = useAction();
   const online = useOnline();
+  const [demo] = useState(isDemoMode);
 
   const { run } = action;
   const load = useCallback(
@@ -212,6 +214,7 @@ export function TerminalPage() {
       await activateTerminal(merchant, activationCode);
       setActivationCode("");
       await load();
+      notifyRolesChanged();
     });
 
   const reset = () =>
@@ -266,16 +269,22 @@ export function TerminalPage() {
         <label className="field">
           <span>Punkt sprzedaży</span>
           <select value={merchantId} onChange={(e) => setMerchantId(Number(e.target.value))}>
-            {DEMO_DISTRICTS.map((d) => (
-              <optgroup key={d.districtId} label={d.name}>
-                {DEMO_MERCHANTS.filter((m) => m.districtId === d.districtId).map((m) => (
-                  <option key={m.merchantId} value={m.merchantId}>
-                    {m.name}
-                    {activatedIds && !activatedIds.includes(m.merchantId) ? " (nieaktywny)" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            {[
+              { label: "Aktywne na tym telefonie", active: true },
+              { label: "Aktywuj nowy punkt", active: false },
+            ].map((group) => {
+              const items = DEMO_MERCHANTS.filter((m) => (activatedIds ?? []).includes(m.merchantId) === group.active);
+              return items.length === 0 ? null : (
+                <optgroup key={group.label} label={group.label}>
+                  {items.map((m) => (
+                    <option key={m.merchantId} value={m.merchantId}>
+                      {m.name} · {m.districtName}
+                      {group.active ? "" : " (nieaktywny)"}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
         </label>
         <p className="muted small">
@@ -505,9 +514,16 @@ export function TerminalPage() {
                 </tbody>
               </table>
             )}
-            <button type="button" className="btn btn-ghost btn-block" disabled={action.busy} onClick={() => void reset()}>
-              Reset punktu (demo)
-            </button>
+            {demo && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                disabled={action.busy}
+                onClick={() => void reset()}
+              >
+                Reset punktu (demo)
+              </button>
+            )}
           </section>
         </>
       )}

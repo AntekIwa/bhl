@@ -72,6 +72,11 @@ dla każdego punktu → na telefonie terminala `/terminal` → wybierz punkt →
 klienci pobierają certyfikaty: razem z nimi zabierają katalog aktywnych terminali. W kodzie i bundlu PWA nie ma kluczy
 prywatnych terminali (`npm run build` sprawdza to skryptem `apps/pwa/scripts/check-no-private-keys.mjs`).
 
+**Role w interfejsie:** zwykły obywatel widzi tylko swój portfel (bez zakładek i bez narzędzi demo). Zakładka
+*Terminal* pojawia się na telefonie z aktywowanym punktem, *Sztab* po zalogowaniu; kasjer i sztab wchodzą adresem
+`/terminal` i `/dashboard`. **Tryb prezentera:** otwórz raz `…/?demo=1` (wyłączenie: `…/?demo=0`) — wszystkie zakładki,
+przełączanie profili, Snapshot/Rollback i reset punktu. Na telefonach do pokazu CUJ 2–3 tryb demo jest potrzebny.
+
 **Scenariusze demo:** CUJ 1 (zakup 45 PLN), CUJ 2 (klon darmowej e-Recepty → `RX_ALREADY_DISPENSED`),
 CUJ 3 (Rollback oszusta → `FORK_DETECTED`), CUJ 4 (powrót sieci → Synchronizuj z Centralą → `/dashboard`) —
 opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-payments.md#verification-plan).

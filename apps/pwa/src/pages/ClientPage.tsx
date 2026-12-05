@@ -38,6 +38,7 @@ import {
 } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { getTrustAnchors, tryRefreshMerchantDirectory } from "../lib/trust";
+import { isDemoMode } from "../lib/roles";
 import {
   loadClientRecord,
   saveClientRecord,
@@ -55,6 +56,8 @@ type View =
 
 export function ClientPage() {
   const [profileId, setProfileId] = useLocalStorage<DemoProfileId>("mtarcza.client.profile", "senior");
+  /** Tryb prezentera (?demo=1): przełączanie profili, Snapshot/Rollback, dane debugowe. */
+  const [demo] = useState(isDemoMode);
   const [record, setRecord] = useState<ClientWalletRecord | null | undefined>(undefined);
   const [view, setView] = useState<View>({ kind: "home" });
   const [selectedRxId, setSelectedRxId] = useState<string | undefined>(undefined);
@@ -363,11 +366,24 @@ export function ClientPage() {
           )}
         </section>
       ) : (
-        <section className="card">
+        <section className="card stack">
           <p className="card-title">Brak aktywnego portfela offline</p>
           <p className="muted">
             Pobierz 7-dniowy certyfikat, póki działa internet. Potem zapłacisz bez sieci i prądu w sklepie.
           </p>
+          {!demo && (
+            <label className="field">
+              {/* W produkcji tożsamość potwierdza logowanie do mObywatela; tu wybór profilu testowego. */}
+              <span>Tożsamość (symulacja logowania mObywatelem)</span>
+              <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
+                {DEMO_CITIZENS.map((c) => (
+                  <option key={c.profileId} value={c.profileId}>
+                    {c.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             className="btn btn-primary btn-block"
@@ -408,71 +424,109 @@ export function ClientPage() {
         </section>
       )}
 
-      <details className="card demo-panel">
-        <summary>Panel demo</summary>
-        <div className="stack">
-          <label className="field">
-            <span>Profil obywatela</span>
-            <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
-              {DEMO_CITIZENS.map((c) => (
-                <option key={c.profileId} value={c.profileId}>
-                  {c.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="row">
-            <button type="button" className="btn btn-secondary" disabled={!online || action.busy} onClick={() => void issue()}>
-              {wallet ? "Odnów certyfikat" : "Pobierz certyfikat"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={!online || !wallet || action.busy}
-              onClick={() => void revoke()}
-            >
-              Zwróć certyfikat
-            </button>
-          </div>
-
-          <div className="row">
-            <button type="button" className="btn btn-secondary" disabled={!wallet || action.busy} onClick={() => void takeSnapshot()}>
-              Zapisz stan (snapshot)
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              disabled={!record?.rollbackSnapshot || action.busy}
-              onClick={() => void simulateRollback()}
-            >
-              Symuluj Rollback + usuń Gossip
-            </button>
-          </div>
-          {record?.rollbackSnapshot && (
+      {!demo && wallet && (
+        <details className="card">
+          <summary>Zarządzaj portfelem</summary>
+          <div className="stack">
             <p className="muted small">
-              Snapshot z {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString("pl-PL")}: tx_seq{" "}
-              {record.rollbackSnapshot.state.txSeq}, wydane{" "}
-              {formatPln(record.rollbackSnapshot.state.cumulativeSpentGrosze)}
+              Zmieniasz telefon? Zwróć certyfikat, póki działa internet. Dopiero wtedy pobierzesz go na nowym
+              urządzeniu.
             </p>
-          )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              disabled={!online || action.busy}
+              onClick={() => {
+                if (
+                  window.confirm("Zwrócić certyfikat? Na tym telefonie nie zapłacisz, dopóki nie pobierzesz nowego.")
+                ) {
+                  void revoke();
+                }
+              }}
+            >
+              Zwróć certyfikat (zmiana telefonu)
+            </button>
+          </div>
+        </details>
+      )}
 
-          {wallet && (
-            <dl className="debug-grid">
-              <dt>wallet_id_short</dt>
-              <dd>{wallet.walletIdShortHex}</dd>
-              <dt>tx_seq</dt>
-              <dd>{wallet.txSeq}</dd>
-              <dt>cumulative_spent</dt>
-              <dd>{formatPln(wallet.cumulativeSpentGrosze)}</dd>
-              <dt>prev_tx_hash</dt>
-              <dd>{wallet.prevTxHashHex}</dd>
-              <dt>Niesiony Gossip</dt>
-              <dd>{wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : "brak"}</dd>
-            </dl>
-          )}
-        </div>
-      </details>
+      {demo && (
+        <details className="card demo-panel">
+          <summary>Panel demo</summary>
+          <div className="stack">
+            <label className="field">
+              <span>Profil obywatela</span>
+              <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
+                {DEMO_CITIZENS.map((c) => (
+                  <option key={c.profileId} value={c.profileId}>
+                    {c.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="row">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!online || action.busy}
+                onClick={() => void issue()}
+              >
+                {wallet ? "Odnów certyfikat" : "Pobierz certyfikat"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!online || !wallet || action.busy}
+                onClick={() => void revoke()}
+              >
+                Zwróć certyfikat
+              </button>
+            </div>
+
+            <div className="row">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!wallet || action.busy}
+                onClick={() => void takeSnapshot()}
+              >
+                Zapisz stan (snapshot)
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={!record?.rollbackSnapshot || action.busy}
+                onClick={() => void simulateRollback()}
+              >
+                Symuluj Rollback + usuń Gossip
+              </button>
+            </div>
+            {record?.rollbackSnapshot && (
+              <p className="muted small">
+                Snapshot z {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString("pl-PL")}: tx_seq{" "}
+                {record.rollbackSnapshot.state.txSeq}, wydane{" "}
+                {formatPln(record.rollbackSnapshot.state.cumulativeSpentGrosze)}
+              </p>
+            )}
+
+            {wallet && (
+              <dl className="debug-grid">
+                <dt>wallet_id_short</dt>
+                <dd>{wallet.walletIdShortHex}</dd>
+                <dt>tx_seq</dt>
+                <dd>{wallet.txSeq}</dd>
+                <dt>cumulative_spent</dt>
+                <dd>{formatPln(wallet.cumulativeSpentGrosze)}</dd>
+                <dt>prev_tx_hash</dt>
+                <dd>{wallet.prevTxHashHex}</dd>
+                <dt>Niesiony Gossip</dt>
+                <dd>{wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : "brak"}</dd>
+              </dl>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

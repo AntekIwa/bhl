@@ -4,8 +4,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
+import { applyDemoFlagFromUrl } from "./lib/roles";
 import { requestPersistentStorage } from "./storage/db";
 import "./styles/theme.css";
+
+// ?demo=1 / ?demo=0 przed pierwszym renderem (tryb prezentera zapamiętany na urządzeniu).
+applyDemoFlagFromUrl();
 
 registerSW({
   immediate: true,

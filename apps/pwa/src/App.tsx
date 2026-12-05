@@ -1,14 +1,16 @@
 // Nawigacja między 3 rolami (moduł 16). Ścieżka URL = rola, więc każdą rolę można otworzyć
 // w osobnej karcie / na osobnym telefonie (np. /terminal na telefonie kasjera, /dashboard na rzutniku).
 // Offline działa dzięki navigateFallback Service Workera (każda ścieżka -> index.html).
-import { useEffect, useState } from "react";
+// Zakładki zależą od roli urządzenia (lib/roles.ts): zwykły obywatel widzi tylko portfel, bez paska zakładek.
+// /terminal i /dashboard działają zawsze z adresu (ekran aktywacji kasjera / logowanie sztabu).
+import { useCallback, useEffect, useState } from "react";
 import { NetworkBadge } from "./components/NetworkBadge";
 import { ClientPage } from "./pages/ClientPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { TerminalPage } from "./pages/TerminalPage";
 import { tryRefreshMerchantDirectory } from "./lib/trust";
-
-type Role = "client" | "terminal" | "dashboard";
+import { ROLES_CHANGED_EVENT, hasStaffSession, isDemoMode, visibleRoles, type Role } from "./lib/roles";
+import { listTerminalKeyIds } from "./storage/db";
 
 const ROUTES: Record<Role, { path: string; label: string }> = {
   client: { path: "/", label: "Klient" },
@@ -47,6 +49,30 @@ export function App() {
     };
   }, []);
 
+  const [demo] = useState(isDemoMode);
+  const [allowed, setAllowed] = useState<Role[]>(() =>
+    visibleRoles({ demo, staffSession: hasStaffSession(), activatedTerminals: 0 }),
+  );
+  const refreshRoles = useCallback(async () => {
+    let activatedTerminals = 0;
+    try {
+      activatedTerminals = (await listTerminalKeyIds()).length;
+    } catch {
+      /* IndexedDB niedostępne — tylko Klient */
+    }
+    setAllowed(visibleRoles({ demo, staffSession: hasStaffSession(), activatedTerminals }));
+  }, [demo]);
+
+  useEffect(() => {
+    void refreshRoles();
+    const onChange = () => void refreshRoles();
+    window.addEventListener(ROLES_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(ROLES_CHANGED_EVENT, onChange);
+  }, [refreshRoles]);
+
+  // Bieżąca rola jest zawsze na pasku (np. kasjer przed aktywacją na /terminal).
+  const tabs = (Object.keys(ROUTES) as Role[]).filter((r) => r === role || allowed.includes(r));
+
   function navigate(next: Role) {
     if (next === role) return;
     window.history.pushState(null, "", ROUTES[next].path);
@@ -66,24 +92,33 @@ export function App() {
             <span className="brand-sub">moduł kryzysowy mObywatela</span>
           </span>
         </div>
-        <NetworkBadge />
+        <div className="topbar-right">
+          {demo && (
+            <span className="demo-badge" title="Tryb prezentera: wyłącz adresem ?demo=0">
+              DEMO
+            </span>
+          )}
+          <NetworkBadge />
+        </div>
       </header>
-      <nav className="tabs" aria-label="Rola">
-        {(Object.keys(ROUTES) as Role[]).map((r) => (
-          <a
-            key={r}
-            href={ROUTES[r].path}
-            className={r === role ? "tab active" : "tab"}
-            aria-current={r === role ? "page" : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate(r);
-            }}
-          >
-            {ROUTES[r].label}
-          </a>
-        ))}
-      </nav>
+      {tabs.length > 1 && (
+        <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }} aria-label="Rola">
+          {tabs.map((r) => (
+            <a
+              key={r}
+              href={ROUTES[r].path}
+              className={r === role ? "tab active" : "tab"}
+              aria-current={r === role ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(r);
+              }}
+            >
+              {ROUTES[r].label}
+            </a>
+          ))}
+        </nav>
+      )}
       <main className="content">
         {role === "client" && <ClientPage />}
         {role === "terminal" && <TerminalPage />}
