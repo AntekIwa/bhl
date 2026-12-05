@@ -72,6 +72,38 @@ export interface MerchantDirectoryResponse {
   merchants: MerchantDirectoryEntry[];
 }
 
+// 3a. POST /api/merchants/enroll: aktywacja terminala jednorazowym kodem ze sztabu.
+// Terminal wysyła klucz publiczny pary wygenerowanej na urządzeniu (klucz prywatny nie opuszcza telefonu).
+export interface EnrollMerchantRequest {
+  merchantId: number;
+  activationCode: string;
+  pubkeyB64Url: string; // 65 B raw P-256
+}
+export interface EnrollMerchantResponse {
+  merchant: MerchantDirectoryEntry;
+  enrolledAtSec: number;
+}
+
+// 3b. Sztab (Authorization: Bearer): POST /api/admin/merchants/:id/activation-code, GET /api/admin/merchants
+export interface ActivationCodeResponse {
+  merchantId: number;
+  activationCode: string; // format XXXX-XXXX
+  expiresAtSec: number;
+}
+export interface AdminMerchantStatus {
+  merchantId: number;
+  name: string;
+  districtName: string;
+  merchantType: MerchantType;
+  /** null = terminal jeszcze nieaktywowany. */
+  enrolledAtSec: number | null;
+  /** Ważny, niewykorzystany kod aktywacyjny (sam kod nie jest zwracany ponownie). */
+  activationCodeExpiresAtSec: number | null;
+}
+export interface AdminMerchantsResponse {
+  merchants: AdminMerchantStatus[];
+}
+
 // 4. POST /api/sync (body: raw bytes SignedEnvelope(PAYLOAD_SYNC_UPLOAD))
 export interface SyncResponse {
   acceptedReceipts: number;

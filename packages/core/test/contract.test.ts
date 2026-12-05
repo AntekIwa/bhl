@@ -6,11 +6,11 @@ import {
   DEMO_CA_KEY_JWK,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   ProductCategory,
   pb,
 } from "../src/index.js";
+import { TEST_MERCHANTS, TEST_MERCHANT_DIRECTORY } from "./fixtures.js";
 import type { DemoKeyJwk } from "../src/seed.js";
 
 const subtle = globalThis.crypto.subtle;
@@ -42,10 +42,19 @@ describe("seed.ts", () => {
     expect(await signVerifyRoundtrip(DEMO_CA_KEY_JWK, raw)).toBe(true);
   });
 
-  it("6 punktów w 2 dzielnicach; klucze katalogu pasują do kluczy prywatnych", async () => {
+  it("6 punktów w 2 dzielnicach; seed nie zawiera kluczy terminali", () => {
     expect(DEMO_MERCHANTS.map((m) => m.merchantId)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(new Set(DEMO_MERCHANTS.map((m) => m.districtId))).toEqual(new Set([1, 2]));
     for (const m of DEMO_MERCHANTS) {
+      expect(m).not.toHaveProperty("privateKeyJwk");
+      expect(m).not.toHaveProperty("pubkeyB64Url");
+    }
+    // Fixture'y testowe opisują te same punkty.
+    expect(TEST_MERCHANTS.map(({ privateKeyJwk: _k, pubkeyB64Url: _p, ...meta }) => meta)).toEqual(DEMO_MERCHANTS);
+  });
+
+  it("fixture'y testowe: klucze katalogu pasują do kluczy prywatnych", async () => {
+    for (const m of TEST_MERCHANTS) {
       const raw = await rawPubFromJwk(m.privateKeyJwk);
       expect(b64u(raw), m.name).toBe(m.pubkeyB64Url);
       expect(await signVerifyRoundtrip(m.privateKeyJwk, raw), m.name).toBe(true);
@@ -53,14 +62,19 @@ describe("seed.ts", () => {
   });
 
   it("katalog publiczny nie zawiera kluczy prywatnych", () => {
-    for (const entry of DEMO_MERCHANT_DIRECTORY) {
+    for (const entry of TEST_MERCHANT_DIRECTORY) {
       expect(entry).not.toHaveProperty("privateKeyJwk");
     }
   });
 
   it("profile obywateli: senior ma darmową e-Receptę z 16 B solą", () => {
     expect(DEMO_CITIZENS.map((c) => c.profileId).slice(0, 3)).toEqual(["senior", "honest", "fraud"]);
-    expect(DEMO_CITIZENS.filter((c) => c.profileId.startsWith("test"))).toHaveLength(10);
+    expect(DEMO_CITIZENS.map((c) => c.profileId).slice(3)).toEqual([
+      "client1", "client2", "client3", "client4", "client5", "fraud1", "fraud2",
+    ]);
+    expect(DEMO_CITIZENS.filter((c) => c.prescriptions.length > 0).map((c) => c.profileId)).toEqual(["senior", "client1", "client2"]);
+    const rxIds = DEMO_CITIZENS.flatMap((c) => c.prescriptions.map((rx) => rx.prescriptionId));
+    expect(new Set(rxIds).size).toBe(rxIds.length);
     expect(new Set(DEMO_CITIZENS.map((c) => c.peselHash)).size).toBe(DEMO_CITIZENS.length);
     const rx = DEMO_CITIZENS[0]!.prescriptions[0]!;
     expect(rx.prescriptionId).toBe("RX-INS-2026-001");

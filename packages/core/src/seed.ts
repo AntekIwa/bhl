@@ -1,9 +1,9 @@
 // Deterministyczny seed demo (Etap 0) — współdzielony przez PWA (offline TerminalPage) i serwer Centrali.
 // Źródło: docs/designs/mtarcza-offline-payments.md — moduł 4 (seed.ts).
 //
-// UWAGA (świadomy kompromis MVP): klucze PRYWATNE CA i terminali demo są jawne i bundlowane w PWA,
-// żeby offline TerminalPage mógł podpisywać bez backendu. W produkcji: klucz terminala w sprzętowym
-// Keystore, klucz CA wyłącznie w HSM Centrali, a w bundlu tylko CA_PUBKEY_B64URL.
+// Klucze terminali NIE są w kodzie: każdy terminal generuje własną parę przy aktywacji (kod ze sztabu).
+// UWAGA (świadomy kompromis MVP): klucz PRYWATNY CA demo jest jawny w tym pliku (używa go tylko apps/server;
+// tree-shaking usuwa go z bundla PWA). W produkcji: klucz CA wyłącznie w HSM Centrali.
 // Wszystkie dane osobowe poniżej są fikcyjne.
 
 import type { MerchantDirectoryEntry } from "./types.js";
@@ -41,72 +41,21 @@ export const DEMO_DISTRICTS: readonly DemoDistrict[] = [
   { districtId: 2, name: "Wola" },
 ];
 
-export interface DemoMerchant extends MerchantDirectoryEntry {
-  /** Klucz prywatny terminala demo (offline TerminalPage + testy). */
-  privateKeyJwk: DemoKeyJwk;
-}
+/**
+ * Punkt sprzedaży demo: same metadane. Klucza prywatnego nie ma w kodzie: terminal generuje parę kluczy
+ * na urządzeniu (extractable: false) i rejestruje klucz publiczny w Centrali kodem aktywacyjnym ze sztabu.
+ * Klucz publiczny trafia do katalogu GET /api/merchants/directory.
+ */
+export type DemoMerchant = Omit<MerchantDirectoryEntry, "pubkeyB64Url">;
 
 export const DEMO_MERCHANTS: readonly DemoMerchant[] = [
-  {
-    merchantId: 1,
-    name: "Apteka Centrum",
-    merchantType: "PHARMACY",
-    districtId: 1,
-    districtName: "Mokotów",
-    pubkeyB64Url: "BHEmUiR2UMM3pZQXxU3ytDE2876CgzBU8voL_GLgiIZEwjLiIVz1QIZfsucHYVXEgIl069dmHsHtrT_Bl--YlyA",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "cSZSJHZQwzellBfFTfK0MTbzvoKDMFTy-gv8YuCIhkQ", y: "wjLiIVz1QIZfsucHYVXEgIl069dmHsHtrT_Bl--YlyA", d: "ExTzSiLVJusT81PRZKffVx6a7BfpWd2uy8Qq6WhLfGI" },
-  },
-  {
-    merchantId: 2,
-    name: "Sklep Spożywczy Kłos",
-    merchantType: "GROCERY",
-    districtId: 1,
-    districtName: "Mokotów",
-    pubkeyB64Url: "BDYcfSvcH0trWs_W3fyN7vVb1duHh2nmcEneww5EkHBbnsz1FL7R0ZLAQ9D1WgTXRS2l-GiOQosM98tkt4WCJpM",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "Nhx9K9wfS2taz9bd_I3u9VvV24eHaeZwSd7DDkSQcFs", y: "nsz1FL7R0ZLAQ9D1WgTXRS2l-GiOQosM98tkt4WCJpM", d: "6qHvrKg8jwBHmne124V2lzHHlTRSwt0_7yKJVM8E7nM" },
-  },
-  {
-    merchantId: 3,
-    name: "Piekarnia Róg",
-    merchantType: "BAKERY",
-    districtId: 1,
-    districtName: "Mokotów",
-    pubkeyB64Url: "BPUkwAgF4eBI_5LORoCn9HZ3vQ3weS16Y5uMZq9gPZfgDLfInuAoQ7Ylz7SonsoP_yJRr6HXHGm1lIOZ_1EHRh8",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "9STACAXh4Ej_ks5GgKf0dne9DfB5LXpjm4xmr2A9l-A", y: "DLfInuAoQ7Ylz7SonsoP_yJRr6HXHGm1lIOZ_1EHRh8", d: "jasxJb77ASDnUloBEsx9dDJChjipbRyJLwGhRiyGpL4" },
-  },
-  {
-    merchantId: 4,
-    name: "Apteka Wola",
-    merchantType: "PHARMACY",
-    districtId: 2,
-    districtName: "Wola",
-    pubkeyB64Url: "BMkG0bPkFmiFlYU95oF_9XU3oOeDP507iuVfR1h3WJ-1_7C0n6iCqiz7-cQWGTCQ_SrhB6w7BKxw6KMEHtb5ReM",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "yQbRs-QWaIWVhT3mgX_1dTeg54M_nTuK5V9HWHdYn7U", y: "_7C0n6iCqiz7-cQWGTCQ_SrhB6w7BKxw6KMEHtb5ReM", d: "565FLP52gXBwx_ZYywGcMiLMsuBJrduMPhTBDyNSFlo" },
-  },
-  {
-    merchantId: 5,
-    name: "Market Wola",
-    merchantType: "GROCERY",
-    districtId: 2,
-    districtName: "Wola",
-    pubkeyB64Url: "BLYwwbMgdPXPFVkvBlS_u8jVT3V_2FTNAu0i1hCCywzUw6MQIWdLy8ANg-XfAB-S0NaCDAxmmh5C7Qo0QFKLz5M",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "tjDBsyB09c8VWS8GVL-7yNVPdX_YVM0C7SLWEILLDNQ", y: "w6MQIWdLy8ANg-XfAB-S0NaCDAxmmh5C7Qo0QFKLz5M", d: "9A71lU5jcE2i-EgoaeEMICihLIZ1jd0MPc1wDXz50D8" },
-  },
-  {
-    merchantId: 6,
-    name: "Punkt Wody",
-    merchantType: "WATER_POINT",
-    districtId: 2,
-    districtName: "Wola",
-    pubkeyB64Url: "BE8eNjKeMC9wKKdcz9N87PSgmTkH_bK9gGW6TFFaIkpRp1bZS2ujFnHmgfjHh21AEodDgnlXdiI4SYH1gzv-scA",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "Tx42Mp4wL3Aop1zP03zs9KCZOQf9sr2AZbpMUVoiSlE", y: "p1bZS2ujFnHmgfjHh21AEodDgnlXdiI4SYH1gzv-scA", d: "3bc-W_GU5CLdXmcqPgbSP6dyWIWAsDrVq2k2CgF6bwA" },
-  },
+  { merchantId: 1, name: "Apteka Centrum", merchantType: "PHARMACY", districtId: 1, districtName: "Mokotów" },
+  { merchantId: 2, name: "Sklep Spożywczy Kłos", merchantType: "GROCERY", districtId: 1, districtName: "Mokotów" },
+  { merchantId: 3, name: "Piekarnia Róg", merchantType: "BAKERY", districtId: 1, districtName: "Mokotów" },
+  { merchantId: 4, name: "Apteka Wola", merchantType: "PHARMACY", districtId: 2, districtName: "Wola" },
+  { merchantId: 5, name: "Market Wola", merchantType: "GROCERY", districtId: 2, districtName: "Wola" },
+  { merchantId: 6, name: "Punkt Wody", merchantType: "WATER_POINT", districtId: 2, districtName: "Wola" },
 ];
-
-/** Publiczny katalog kluczy terminali (bez kluczy prywatnych) — treść GET /api/merchants/directory. */
-export const DEMO_MERCHANT_DIRECTORY: readonly MerchantDirectoryEntry[] = DEMO_MERCHANTS.map(
-  ({ privateKeyJwk: _privateKeyJwk, ...entry }) => entry,
-);
 
 export function findDemoMerchant(merchantId: number): DemoMerchant | undefined {
   return DEMO_MERCHANTS.find((m) => m.merchantId === merchantId);
@@ -124,7 +73,7 @@ export interface DemoPrescriptionSeed {
   priceGrosze: number;
 }
 
-export type DemoProfileId = "senior" | "honest" | "fraud" | `test${string}`;
+export type DemoProfileId = "senior" | "honest" | "fraud" | `client${number}` | `fraud${number}`;
 
 export interface DemoCitizen {
   profileId: DemoProfileId;
@@ -171,31 +120,42 @@ export const DEMO_CITIZENS: readonly DemoCitizen[] = [
   ...testCitizens(),
 ];
 
-/** 10 kont testowych (np. po jednym na telefon testera). PESEL-e fikcyjne: SHA-256 z "TEST-PESEL-NN". */
+/** Konta testowe (po jednym na telefon testera): 5 zwykłych klientów (Klient 1 i 2 z darmową e-Receptą)
+ *  i 2 oszustów. PESEL-e fikcyjne: SHA-256 z "TEST-KLIENT-NN" / "TEST-FRAUD-NN". */
 function testCitizens(): DemoCitizen[] {
-  const peselHashes = [
-    "bcd9f9e73c1c8e0858e57d72ae5f59cd6dabce6defff8217d2803a937e22c5e3",
-    "523bcbba32c28da800ad780da9199c9b7467eb73966526afae80afa007f8a7f5",
-    "b035d1ddfe8bbcc250eacbbcc729b712a0b3099aa19a0c11e73dd595b0f08c88",
-    "fafa6ab717ec7467df458467059f49e8ba1a343282c6045affd1ecccb5fd20eb",
-    "26507c21b16876850dda7d4643a048f4f6daa38d0a6a3c51d7afb66aaf712d08",
-    "af719ab93ef7e247dfe4e5291954033418a93fa301d8b6e882f53a34bd0192f1",
-    "49d55e5cb84b4b5221df66e8622f747d080dac399de81d26988b3470128c4bae",
-    "c104f36297ec89e199a3f9707c02d3efebbc0599dd257deaa39e8ac36c67ff23",
-    "b2fa0fec26a36d548e7020db16c729ffc5986ae860847ece6ae56444494db166",
-    "d4dfe756448fc354a58ca536a0cd7d52c80d96a6e9bd31c911538a7b93bb6fe6",
+  const clients = [
+    "9e72008fcebd31faf24d57b3b644ebb4b258d2edcd0d8ef797537c32bc089ab5",
+    "fbb7657beb299f72f32e1f90ec6151c4901d51d391fa7effacb816252778a42f",
+    "02c441114706477e5a3b0803000b6e39368156d8e522e731dc717a4aceb56eaf",
+    "17a30b20474694178f8123e049cd604e4bd7b4cddfe59a2138768636bdc7d9cb",
+    "a03aa72feff40aa7dc4d523af8f3e150eab5643365b1f0651ba938229a9b6834",
   ];
-  return peselHashes.map((peselHash, i) => {
-    const nn = String(i + 1).padStart(2, "0");
-    return {
-      profileId: `test${nn}`,
-      displayName: `Tester ${nn}`,
+  const clientPrescriptions: DemoPrescriptionSeed[][] = [
+    [{ prescriptionId: "RX-TEST-2026-001", saltB64Url: "L93Nd326T2eo9fIXTgqiTA", drugLabel: "Metformina 500 mg", priceGrosze: 0 }],
+    [{ prescriptionId: "RX-TEST-2026-002", saltB64Url: "Ehju2Fxyco6rX-dgQ9rKjw", drugLabel: "Salbutamol (inhalator)", priceGrosze: 0 }],
+  ];
+  const frauds = [
+    "25193fce433a662d015e85a110bff1a458f10acc82bafae25a2d7fef4dee3071",
+    "e1efaaff8148a39c2e9a26eb593dee96644bea753d5e74857d589c253783403d",
+  ];
+  return [
+    ...clients.map((peselHash, i): DemoCitizen => ({
+      profileId: `client${i + 1}`,
+      displayName: clientPrescriptions[i] ? `Klient ${i + 1} (e-Recepta)` : `Klient ${i + 1}`,
       peselHash,
-      bankAccountId: `PL-TEST-00${nn}`,
+      bankAccountId: `PL-TEST-KLIENT-0${i + 1}`,
+      tier: 1,
+      prescriptions: clientPrescriptions[i] ?? [],
+    })),
+    ...frauds.map((peselHash, i): DemoCitizen => ({
+      profileId: `fraud${i + 1}`,
+      displayName: `Oszust ${i + 1}`,
+      peselHash,
+      bankAccountId: `PL-TEST-FRAUD-0${i + 1}`,
       tier: 1,
       prescriptions: [],
-    };
-  });
+    })),
+  ];
 }
 
 export function findDemoCitizen(profileId: DemoProfileId): DemoCitizen | undefined {

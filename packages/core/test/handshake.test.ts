@@ -5,8 +5,6 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CA_KEY_JWK,
   DEMO_CITIZENS,
-  DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   GOSSIP_BATCH_MAX_RAW_BYTES,
   PayloadType,
@@ -36,13 +34,14 @@ import {
   pb,
   randomBytes,
 } from "../src/index.js";
+import { TEST_MERCHANTS, TEST_MERCHANT_DIRECTORY } from "./fixtures.js";
 import type { ClientContext, ClientWalletState, IssueCertResponse, MerchantContext } from "../src/index.js";
 
 const NOW_SEC = 1_796_500_000;
 const NOW_MS = NOW_SEC * 1000;
 
 async function setupMerchant(merchantId: number): Promise<MerchantContext> {
-  const m = DEMO_MERCHANTS.find((x) => x.merchantId === merchantId)!;
+  const m = TEST_MERCHANTS.find((x) => x.merchantId === merchantId)!;
   const { privateKey } = await importJwkKeyPair(m.privateKeyJwk);
   return { merchantId: m.merchantId, districtId: m.districtId, privateKey };
 }
@@ -51,7 +50,7 @@ async function issueWalletForProfile(
   profileId: "senior" | "honest" | "fraud",
   validUntilSec = NOW_SEC + 7 * 24 * 3600,
 ): Promise<{ wallet: ClientWalletState; client: ClientContext; issued: IssueCertResponse }> {
-  const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+  const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
   const caKeys = await importJwkKeyPair(DEMO_CA_KEY_JWK);
   const kp = await generateDeviceKeyPair(false);
   const pubRaw = await exportRawPubKey(kp.publicKey);
@@ -95,7 +94,7 @@ async function issueWalletForProfile(
 
 describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
   it("CUJ 1: zakup 45 PLN offline w dwóch rozłącznych sklepach (90 PLN łącznie), limity rozmiaru QR <= 650 B", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const klosCtx = await setupMerchant(2); // Sklep Spożywczy Kłos (Mokotów)
     const rógCtx = await setupMerchant(3); // Piekarnia Róg (Mokotów)
     let klosState = createTerminalState(2, 1);
@@ -158,7 +157,7 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
   });
 
   it("CUJ 2: darmowa e-Recepta 0 PLN w Aptece Centrum + blokada klonu przez Gossip w Aptece Wola bez wycieku drug_label", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const aptekaCentrum = await setupMerchant(1); // district 1 (Mokotów)
     const aptekaWola = await setupMerchant(4); // district 2 (Wola)
     let centrumState = createTerminalState(1, 1);
@@ -289,7 +288,7 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
   });
 
   it("CUJ 3: Rollback double-spend wykryty offline przez Gossip w drugim sklepie + weryfikacja SyncUpload", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const klos = await setupMerchant(2);
     const piekarnia = await setupMerchant(3);
     let klosState = createTerminalState(2, 1);
@@ -411,7 +410,7 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
   });
 
   it("idempotentny retry pending_tx oraz clientCancelPending (spalony tx_seq bez self-forka)", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const klos = await setupMerchant(2);
     let klosState = createTerminalState(2, 1);
 
@@ -466,7 +465,7 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
   });
 
   it("odrzuca replay (NONCE_MISMATCH), wygasły certyfikat, przekroczenie limitów i fałszywy klucz urządzenia; ignoruje błędny old_gossip", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const klos = await setupMerchant(2);
     let klosState = createTerminalState(2, 1);
 

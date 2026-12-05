@@ -76,6 +76,74 @@
   opacity: 0.5;
 }
 
+.dash-btn-small {
+  min-height: 40px;
+  padding: 4px 12px;
+  font-size: 0.9rem;
+}
+
+.dash-code {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-right: 8px;
+  border: 2px solid #ffd400;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.dash-ok {
+  color: #3ddc84;
+  font-weight: 700;
+}
+
+.dash-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dash-btn-secondary {
+  border-color: var(--dash-border);
+  color: var(--dash-muted);
+}
+
+.dash-login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 8vh auto 0;
+  padding: 24px;
+  background: var(--dash-surface);
+  border: 2px solid var(--dash-border);
+  border-radius: 16px;
+}
+
+.dash-login h1 {
+  margin: 0;
+}
+
+.dash-login label {
+  font-weight: 700;
+}
+
+.dash-login input {
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--dash-border);
+  background: var(--dash-bg);
+  color: var(--dash-text);
+  font: inherit;
+}
+
+.dash-login input:focus-visible {
+  outline: 3px solid #ffd400;
+  outline-offset: 2px;
+}
+
 .dash-banner {
   padding: 10px 14px;
   border: 2px solid #ffd400;

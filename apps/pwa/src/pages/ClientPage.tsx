@@ -37,7 +37,7 @@ import {
   qrTextRawBytes,
 } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
-import { getTrustAnchors } from "../lib/trust";
+import { getTrustAnchors, tryRefreshMerchantDirectory } from "../lib/trust";
 import {
   loadClientRecord,
   saveClientRecord,
@@ -113,6 +113,8 @@ export function ClientPage() {
         return;
       }
       await saveClientRecord({ ...rec, wallet: res.value, rollbackSnapshot: null });
+      // Jesteśmy online: zabierz na blackout aktualny katalog aktywowanych terminali.
+      await tryRefreshMerchantDirectory();
       await reload();
     });
 

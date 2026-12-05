@@ -6,6 +6,7 @@ import { NetworkBadge } from "./components/NetworkBadge";
 import { ClientPage } from "./pages/ClientPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { TerminalPage } from "./pages/TerminalPage";
+import { tryRefreshMerchantDirectory } from "./lib/trust";
 
 type Role = "client" | "terminal" | "dashboard";
 
@@ -27,6 +28,14 @@ function roleFromLocation(): Role {
 
 export function App() {
   const [role, setRole] = useState<Role>(roleFromLocation);
+
+  // Katalog kluczy aktywowanych terminali: pobierany, gdy jest sieć, i trzymany offline w IndexedDB.
+  useEffect(() => {
+    void tryRefreshMerchantDirectory();
+    const onOnline = () => void tryRefreshMerchantDirectory();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, []);
 
   useEffect(() => {
     const onPop = () => setRole(roleFromLocation());

@@ -5,7 +5,6 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   ProductCategory,
   buildSyncUpload,
@@ -17,7 +16,6 @@ import {
   exportRawPubKey,
   flowCountsToEdges,
   generateDeviceKeyPair,
-  importJwkKeyPair,
   merchantCreateRequest,
   merchantVerifyAndCommit,
   toBase64Url,
@@ -25,6 +23,9 @@ import {
   type ClientWalletState,
   type CommitResult,
   type DemoProfileId,
+  type ActivationCodeResponse,
+  type AdminMerchantsResponse,
+  type EnrollMerchantResponse,
   type IssueCertResponse,
   type MerchantContext,
   type MerchantDirectoryResponse,
@@ -36,15 +37,58 @@ import {
 import { buildApp } from "../src/app.js";
 
 const T0 = 1_796_500_000;
+const STAFF_TOKEN = "test-staff-token";
+const STAFF_AUTH = { authorization: `Bearer ${STAFF_TOKEN}` };
 let clock = T0;
 let app: FastifyInstance;
 let trust: TrustAnchors;
 
 beforeEach(async () => {
   clock = T0;
-  ({ app } = await buildApp({ dbPath: ":memory:", now: () => clock }));
-  trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+  ({ app } = await buildApp({ dbPath: ":memory:", now: () => clock, staffToken: STAFF_TOKEN }));
+  enrolled.clear();
+  await refreshTrust();
 });
+
+/** Klucze terminali aktywowanych w bieżącym teście (merchantId -> kontekst podpisu). */
+const enrolled = new Map<number, MerchantContext>();
+
+/** Jak telefon: kotwice zaufania z katalogu Centrali (tylko aktywowane terminale). */
+async function refreshTrust(): Promise<void> {
+  const res = await app.inject({ method: "GET", url: "/api/merchants/directory" });
+  trust = await buildTrustAnchors(CA_PUBKEY_B64URL, res.json<MerchantDirectoryResponse>().merchants);
+}
+
+async function issueActivationCode(merchantId: number): Promise<string> {
+  const res = await app.inject({
+    method: "POST",
+    url: `/api/admin/merchants/${merchantId}/activation-code`,
+    headers: STAFF_AUTH,
+  });
+  expect(res.statusCode, res.body).toBe(200);
+  return res.json<ActivationCodeResponse>().activationCode;
+}
+
+async function enroll(merchantId: number, activationCode: string, pubkeyB64Url: string) {
+  return app.inject({
+    method: "POST",
+    url: "/api/merchants/enroll",
+    payload: { merchantId, activationCode, pubkeyB64Url },
+  });
+}
+
+/** Aktywacja terminala jak na telefonie: para kluczy na urządzeniu + kod ze sztabu. */
+async function activateTerminal(merchantId: number): Promise<MerchantContext> {
+  const keys = await generateDeviceKeyPair();
+  const pub = toBase64Url(await exportRawPubKey(keys.publicKey));
+  const res = await enroll(merchantId, await issueActivationCode(merchantId), pub);
+  expect(res.statusCode, res.body).toBe(200);
+  const m = DEMO_MERCHANTS.find((x) => x.merchantId === merchantId)!;
+  const ctx = { merchantId, districtId: m.districtId, privateKey: keys.privateKey };
+  enrolled.set(merchantId, ctx);
+  await refreshTrust();
+  return ctx;
+}
 
 afterEach(async () => {
   await app.close();
@@ -91,14 +135,13 @@ class Terminal {
   receipts: string[] = [];
   /** tx_hash paragonów odrzuconych offline (FORK_REJECTED) — wysyłane w SyncUpload.rejected_tx_hashes. */
   rejected: string[] = [];
-  private constructor(readonly ctx: MerchantContext) {
+  constructor(readonly ctx: MerchantContext) {
     this.state = createTerminalState(ctx.merchantId, ctx.districtId);
   }
 
+  /** Nowy stan terminala; punkt aktywowany raz na test (ten sam klucz, jak jeden telefon w sklepie). */
   static async open(merchantId: number): Promise<Terminal> {
-    const m = DEMO_MERCHANTS.find((x) => x.merchantId === merchantId)!;
-    const { privateKey } = await importJwkKeyPair(m.privateKeyJwk);
-    return new Terminal({ merchantId, districtId: m.districtId, privateKey });
+    return new Terminal(enrolled.get(merchantId) ?? (await activateTerminal(merchantId)));
   }
 
   /** Pełna wymiana 2 kodów QR. Zwraca nowy stan portfela klienta i wynik terminala. */
@@ -149,7 +192,7 @@ async function sync(terminal: Terminal): Promise<SyncResponse> {
 }
 
 async function telemetry(): Promise<TelemetryDashboardResponse> {
-  const res = await app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
+  const res = await app.inject({ method: "GET", url: "/api/dashboard/telemetry", headers: STAFF_AUTH });
   expect(res.statusCode).toBe(200);
   return res.json<TelemetryDashboardResponse>();
 }
@@ -166,13 +209,75 @@ const settledOf = (t: TelemetryDashboardResponse, merchantId: number) =>
 
 // ---------------------------------------------------------------------------
 
-describe("GET /api/merchants/directory", () => {
-  it("zwraca 6 punktów w 2 dzielnicach i przypięty klucz CA", async () => {
-    const res = await app.inject({ method: "GET", url: "/api/merchants/directory" });
-    const body = res.json<MerchantDirectoryResponse>();
-    expect(body.caPubkeyB64Url).toBe(CA_PUBKEY_B64URL);
-    expect(body.merchants).toHaveLength(6);
+describe("Katalog i aktywacja terminali", () => {
+  const directory = async () =>
+    (await app.inject({ method: "GET", url: "/api/merchants/directory" })).json<MerchantDirectoryResponse>();
+  const newPubkey = async () => toBase64Url(await exportRawPubKey((await generateDeviceKeyPair()).publicKey));
+
+  it("katalog zawiera tylko aktywowane terminale i przypięty klucz CA", async () => {
+    const empty = await directory();
+    expect(empty.caPubkeyB64Url).toBe(CA_PUBKEY_B64URL);
+    expect(empty.merchants).toEqual([]);
+
+    await activateTerminal(2);
+    const body = await directory();
+    expect(body.merchants.map((m) => m.merchantId)).toEqual([2]);
+    expect(body.merchants[0]).toMatchObject({ name: "Sklep Spożywczy Kłos", districtName: "Mokotów" });
     expect(body.merchants[0]).not.toHaveProperty("privateKeyJwk");
+  });
+
+  it("kod jest jednorazowy, przypisany do punktu, wygasa i blokuje się po 5 błędach", async () => {
+    const code = await issueActivationCode(2);
+    expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    // Kod Kłosa nie aktywuje Piekarni Róg.
+    expect((await enroll(3, code, await newPubkey())).statusCode).toBe(403);
+    // Wielkość liter i myślnik bez znaczenia; drugi raz ten sam kod -> 403.
+    expect((await enroll(2, code.toLowerCase().replace("-", " "), await newPubkey())).statusCode).toBe(200);
+    expect((await enroll(2, code, await newPubkey())).json()).toMatchObject({ code: "INVALID_ACTIVATION_CODE" });
+
+    const expiring = await issueActivationCode(4);
+    clock += 24 * 3600;
+    expect((await enroll(4, expiring, await newPubkey())).statusCode).toBe(403);
+
+    const guessed = await issueActivationCode(5);
+    for (let i = 0; i < 5; i++) expect((await enroll(5, "AAAA-AAAA", await newPubkey())).statusCode).toBe(403);
+    expect((await enroll(5, guessed, await newPubkey())).statusCode).toBe(403);
+
+    expect((await enroll(9, guessed, await newPubkey())).statusCode).toBe(404);
+    expect((await enroll(6, await issueActivationCode(6), "nie-klucz")).statusCode).toBe(400);
+  });
+
+  it("wydawanie kodów i stan aktywacji tylko dla sztabu", async () => {
+    const noAuth = await app.inject({ method: "POST", url: "/api/admin/merchants/2/activation-code" });
+    expect(noAuth.statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/api/admin/merchants" })).statusCode).toBe(401);
+
+    await activateTerminal(1);
+    await issueActivationCode(6);
+    const res = await app.inject({ method: "GET", url: "/api/admin/merchants", headers: STAFF_AUTH });
+    const status = res.json<AdminMerchantsResponse>().merchants;
+    expect(status).toHaveLength(6);
+    expect(status.find((m) => m.merchantId === 1)).toMatchObject({ enrolledAtSec: clock, activationCodeExpiresAtSec: null });
+    expect(status.find((m) => m.merchantId === 6)).toMatchObject({ enrolledAtSec: null });
+    expect(status.find((m) => m.merchantId === 6)!.activationCodeExpiresAtSec).toBeGreaterThan(clock);
+  });
+
+  it("ponowna aktywacja podmienia klucz: stary telefon nie rozliczy już paczki", async () => {
+    const phone = await newDevice("honest");
+    const wallet = await issueWallet(phone);
+    const oldTerminal = await Terminal.open(2);
+    await oldTerminal.pay(wallet, phone, 1000);
+
+    enrolled.delete(2);
+    const res = await enroll(2, await issueActivationCode(2), await newPubkey());
+    expect(res.json<EnrollMerchantResponse>().merchant.merchantId).toBe(2);
+    expect((await postSync(await oldTerminal.syncBody())).statusCode).toBe(401);
+  });
+
+  it("terminal z kluczem spoza Centrali (np. wyciągniętym z aplikacji) nie rozliczy paczki", async () => {
+    const keys = await generateDeviceKeyPair();
+    const forged = new Terminal({ merchantId: 2, districtId: 1, privateKey: keys.privateKey });
+    expect((await postSync(await forged.syncBody())).statusCode).toBe(401);
   });
 });
 
@@ -413,5 +518,24 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
 
     const empty = await app.inject({ method: "POST", url: "/api/sync", payload: { a: 1 } });
     expect(empty.statusCode).toBe(415);
+  });
+
+  it("panel sztabu wymaga tokenu; endpointy klienta i terminala nie", async () => {
+    const get = (url: string, headers: Record<string, string> = {}) => app.inject({ method: "GET", url, headers });
+
+    const bad: Record<string, string>[] = [{}, { authorization: "Bearer zly-token" }, { authorization: STAFF_TOKEN }];
+    for (const headers of bad) {
+      const res = await get("/api/dashboard/telemetry", headers);
+      expect(res.statusCode).toBe(401);
+      expect(res.json()).toMatchObject({ error: "UNAUTHORIZED" });
+      expect(res.body).not.toContain("bankAccountId");
+    }
+    expect((await get("/api/dashboard/telemetry?x=1")).statusCode).toBe(401);
+    expect((await get("/api/admin/cokolwiek")).statusCode).toBe(401);
+    expect((await get("/api/dashboard/telemetry", STAFF_AUTH)).statusCode).toBe(200);
+
+    expect((await get("/api/health")).statusCode).toBe(200);
+    expect((await get("/api/merchants/directory")).statusCode).toBe(200);
+    expect(await issueWallet(await newDevice("honest"))).toBeDefined();
   });
 });

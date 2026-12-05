@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   CrdtGossipStore,
-  DEMO_MERCHANTS,
   ErrorCode,
   FLAG_FORK_DETECTED,
   GOSSIP_BATCH_MAX_RAW_BYTES,
@@ -15,6 +14,7 @@ import {
   pb,
   toHex,
 } from "../src/index.js";
+import { TEST_MERCHANTS } from "./fixtures.js";
 
 const hexId = (n: number) => n.toString(16).padStart(16, "0");
 
@@ -299,7 +299,7 @@ describe("CrdtGossipStore", () => {
     expect(batchBytes.length).toBeLessThanOrEqual(GOSSIP_PAYLOAD_MAX_BYTES);
 
     // Po podpisaniu koperty cały GossipEnvelope mieści się w GOSSIP_BATCH_MAX_RAW_BYTES = 400 B
-    const merchant = DEMO_MERCHANTS[0]!;
+    const merchant = TEST_MERCHANTS[0]!;
     const { privateKey } = await importJwkKeyPair(merchant.privateKeyJwk);
     const gossipEnv = await createSignedEnvelope(
       PayloadType.PAYLOAD_GOSSIP_BATCH,

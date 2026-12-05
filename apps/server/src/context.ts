@@ -1,13 +1,17 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { MerchantDirectoryEntry, TrustAnchors } from "@mtarcza/core";
+import type { DemoMerchant, TrustAnchors } from "@mtarcza/core";
 import type { CertificateAuthority } from "./crypto/ca.js";
 
 /** Wspólne zależności tras (wstrzykiwane — testy podmieniają bazę i zegar). */
 export interface AppContext {
   db: DatabaseSync;
   ca: CertificateAuthority;
+  /** Kotwice zaufania: CA + klucze AKTYWOWANYCH terminali. Podmieniane po każdej aktywacji (reloadTrust). */
   trust: TrustAnchors;
-  directory: ReadonlyMap<number, MerchantDirectoryEntry>;
+  /** Metadane wszystkich punktów (nazwa, dzielnica, typ) — także tych jeszcze nieaktywowanych. */
+  directory: ReadonlyMap<number, DemoMerchant>;
+  /** Przeładowuje `trust` z tabeli merchant_keys. */
+  reloadTrust: () => Promise<void>;
   /** Sekundy Unix. */
   now: () => number;
 }

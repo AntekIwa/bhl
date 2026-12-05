@@ -2,7 +2,13 @@
 // Czysty CSS (zero bibliotek wykresów). Ostatni odczyt jest cache'owany w localStorage,
 // więc panel otwiera się także offline (z oznaczeniem wieku danych).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ProductCategory, type TelemetryDashboardResponse } from "@mtarcza/core";
+import {
+  ProductCategory,
+  type ActivationCodeResponse,
+  type AdminMerchantsResponse,
+  type AdminMerchantStatus,
+  type TelemetryDashboardResponse,
+} from "@mtarcza/core";
 import "./DashboardPage.css";
 
 const CACHE_KEY = "mtarcza.dashboard.lastTelemetry";
@@ -33,7 +39,109 @@ function readCache(): Cached | null {
   }
 }
 
+/** Token sztabu tylko na czas sesji karty (rzutnik / laptop sztabu); zamknięcie karty = wylogowanie. */
+const TOKEN_KEY = "mtarcza.staff.token";
+
+function readToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+class UnauthorizedError extends Error {}
+
+async function staffFetch<T>(token: string, path: string, method: "GET" | "POST" = "GET"): Promise<T> {
+  const res = await fetch(path, { method, cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+const fetchTelemetry = (token: string) => staffFetch<TelemetryDashboardResponse>(token, "/api/dashboard/telemetry");
+
 export function DashboardPage() {
+  const [token, setToken] = useState<string | null>(readToken);
+  const [loginNotice, setLoginNotice] = useState<string | null>(null);
+
+  const login = (next: string, data: TelemetryDashboardResponse) => {
+    sessionStorage.setItem(TOKEN_KEY, next);
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ data, fetchedAtMs: Date.now() } satisfies Cached));
+    setLoginNotice(null);
+    setToken(next);
+  };
+  const logout = useCallback((notice: string | null = null) => {
+    // Obraz sytuacji zawiera konta bankowe: nie zostaje na urządzeniu po wylogowaniu.
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(CACHE_KEY);
+    setLoginNotice(notice);
+    setToken(null);
+  }, []);
+
+  if (!token) return <StaffLogin notice={loginNotice} onLogin={login} />;
+  return <Dashboard token={token} onLogout={logout} />;
+}
+
+function StaffLogin({
+  notice,
+  onLogin,
+}: {
+  notice: string | null;
+  onLogin: (token: string, data: TelemetryDashboardResponse) => void;
+}) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(notice);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const candidate = value.trim();
+    if (!candidate) return;
+    setBusy(true);
+    try {
+      onLogin(candidate, await fetchTelemetry(candidate));
+    } catch (err) {
+      setError(
+        err instanceof UnauthorizedError
+          ? "Nieprawidłowy kod dostępu"
+          : navigator.onLine
+            ? `Centrala niedostępna (${err instanceof Error ? err.message : String(err)})`
+            : "Logowanie wymaga połączenia z Centralą",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="dash">
+      <form className="dash-login" onSubmit={(e) => void submit(e)}>
+        <h1>Sztab kryzysowy</h1>
+        <p className="dash-muted">Panel tylko dla pracowników sztabu. Podaj kod dostępu otrzymany od operatora Centrali.</p>
+        <label htmlFor="staff-token">Kod dostępu</label>
+        <input
+          id="staff-token"
+          type="password"
+          autoComplete="current-password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoFocus
+        />
+        {error && (
+          <p className="dash-banner" role="alert">
+            ⚠ {error}
+          </p>
+        )}
+        <button type="submit" className="dash-btn" disabled={busy || !value.trim()}>
+          {busy ? "Sprawdzam…" : "Zaloguj"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: string | null) => void }) {
   const [cached, setCached] = useState<Cached | null>(readCache);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,13 +149,15 @@ export function DashboardPage() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/dashboard/telemetry", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const next: Cached = { data: (await res.json()) as TelemetryDashboardResponse, fetchedAtMs: Date.now() };
+      const next: Cached = { data: await fetchTelemetry(token), fetchedAtMs: Date.now() };
       localStorage.setItem(CACHE_KEY, JSON.stringify(next));
       setCached(next);
       setError(null);
     } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        onLogout("Sesja wygasła albo kod dostępu został zmieniony — zaloguj się ponownie");
+        return;
+      }
       setError(
         navigator.onLine
           ? `Centrala niedostępna (${err instanceof Error ? err.message : String(err)})`
@@ -56,7 +166,7 @@ export function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token, onLogout]);
 
   useEffect(() => {
     void refresh();
@@ -79,9 +189,14 @@ export function DashboardPage() {
               : "Brak danych — czekam na pierwszą synchronizację terminali"}
           </p>
         </div>
-        <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
-          {loading ? "Odświeżam…" : "Odśwież"}
-        </button>
+        <div className="dash-actions">
+          <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
+            {loading ? "Odświeżam…" : "Odśwież"}
+          </button>
+          <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
+            Wyloguj
+          </button>
+        </div>
       </header>
 
       {error && (
@@ -101,6 +216,7 @@ export function DashboardPage() {
           <Settlements data={data} />
         </>
       )}
+      <Terminals token={token} onUnauthorized={onLogout} />
     </div>
   );
 }
@@ -344,6 +460,120 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+const timeFmt = (sec: number) =>
+  new Date(sec * 1000).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Aktywacja terminali: sztab wydaje jednorazowy kod, kasjer wpisuje go w widoku Terminala. */
+function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (notice?: string | null) => void }) {
+  const [merchants, setMerchants] = useState<AdminMerchantStatus[] | null>(null);
+  const [codes, setCodes] = useState<Record<number, ActivationCodeResponse>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  const handle = useCallback(
+    (err: unknown) => {
+      if (err instanceof UnauthorizedError) onUnauthorized("Sesja wygasła — zaloguj się ponownie");
+      else setError(err instanceof Error ? err.message : String(err));
+    },
+    [onUnauthorized],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      setMerchants((await staffFetch<AdminMerchantsResponse>(token, "/api/admin/merchants")).merchants);
+      setError(null);
+    } catch (err) {
+      if (navigator.onLine || err instanceof UnauthorizedError) handle(err);
+    }
+  }, [token, handle]);
+
+  useEffect(() => {
+    void load();
+    const id = window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") void load();
+    }, REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, [load]);
+
+  const issueCode = async (m: AdminMerchantStatus) => {
+    if (
+      m.enrolledAtSec !== null &&
+      !window.confirm(
+        `Punkt „${m.name}” ma aktywny terminal. Nowa aktywacja odetnie obecny telefon (jego niezsynchronizowane paragony nie zostaną rozliczone). Kontynuować?`,
+      )
+    ) {
+      return;
+    }
+    try {
+      const code = await staffFetch<ActivationCodeResponse>(token, `/api/admin/merchants/${m.merchantId}/activation-code`, "POST");
+      setCodes((c) => ({ ...c, [m.merchantId]: code }));
+      await load();
+    } catch (err) {
+      handle(err);
+    }
+  };
+
+  return (
+    <section className="dash-card" aria-label="Terminale">
+      <h2>Terminale</h2>
+      <p className="dash-muted dash-small">
+        Punkt przyjmuje płatności dopiero po aktywacji terminala. Wygeneruj jednorazowy kod (ważny 24 h) i przekaż go
+        kasjerowi: wpisuje go w widoku Terminal, a telefon rejestruje w Centrali własny klucz podpisu. Klienci pobierają
+        listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.
+      </p>
+      {error && (
+        <p className="dash-banner" role="status">
+          ⚠ {error}
+        </p>
+      )}
+      {merchants && (
+        <table className="dash-table">
+          <thead>
+            <tr>
+              <th>Punkt</th>
+              <th>Dzielnica</th>
+              <th>Stan</th>
+              <th>Kod aktywacyjny</th>
+            </tr>
+          </thead>
+          <tbody>
+            {merchants.map((m) => {
+              const code = codes[m.merchantId];
+              const codeValid = code && m.activationCodeExpiresAtSec !== null;
+              return (
+                <tr key={m.merchantId} data-merchant-id={m.merchantId}>
+                  <td>{m.name}</td>
+                  <td>{m.districtName}</td>
+                  <td>
+                    {m.enrolledAtSec !== null ? (
+                      <span className="dash-ok">● aktywny od {timeFmt(m.enrolledAtSec)}</span>
+                    ) : (
+                      <span className="dash-muted">○ nieaktywny</span>
+                    )}
+                  </td>
+                  <td>
+                    {codeValid ? (
+                      <span className="dash-code" aria-label={`Kod aktywacyjny ${m.name}`}>
+                        {code.activationCode}
+                      </span>
+                    ) : m.activationCodeExpiresAtSec !== null ? (
+                      <span className="dash-muted dash-small">kod wydany, ważny do {timeFmt(m.activationCodeExpiresAtSec)} </span>
+                    ) : null}{" "}
+                    <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>
+                      {m.enrolledAtSec !== null ? "Nowy kod (zmiana telefonu)" : "Wygeneruj kod"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

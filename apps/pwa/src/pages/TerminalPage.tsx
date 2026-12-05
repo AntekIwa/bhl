@@ -3,8 +3,10 @@
 // Przepływ (Technical Plan §3, Kroki 1 i 3):
 //   formularz (kwota + kategoria / tryb e-Recepty) -> QR #1 -> skan QR #2 klienta
 //   -> ZIELONY ekran (dla apteki z nazwą leku) albo CZERWONY z kodem ErrorCode.
-// Stan każdego z 6 punktów demo jest odizolowany w IndexedDB (partycja po merchantId),
-// klucz prywatny terminala pochodzi z deterministycznego seed.ts.
+// Stan każdego z 6 punktów demo jest odizolowany w IndexedDB (partycja po merchantId).
+// Punkt trzeba raz aktywować online kodem ze sztabu: telefon generuje własną parę kluczy
+// (extractable: false), a Centrala rejestruje klucz publiczny. Bez aktywacji terminal nie podpisze
+// kodu QR ani paczki rozliczeniowej.
 import { useCallback, useEffect, useState } from "react";
 import {
   DEMO_DISTRICTS,
@@ -30,10 +32,11 @@ import { StatusScreen } from "../components/StatusScreen";
 import { postSync } from "../lib/api";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
-import { getMerchantContext, getTrustAnchors } from "../lib/trust";
+import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
 import {
   commitTerminalResult,
   listSettlements,
+  listTerminalKeyIds,
   loadTerminalState,
   markSynced,
   resetTerminal,
@@ -75,6 +78,9 @@ export function TerminalPage() {
   const [rxMode, setRxMode] = useState(false);
   const [scanKey, setScanKey] = useState(0);
   const [syncResult, setSyncResult] = useState<SyncResponse | null>(null);
+  /** ID punktów aktywowanych na tym urządzeniu; null = jeszcze nie wczytano. */
+  const [activatedIds, setActivatedIds] = useState<number[] | null>(null);
+  const [activationCode, setActivationCode] = useState("");
   const action = useAction();
   const online = useOnline();
 
@@ -83,6 +89,7 @@ export function TerminalPage() {
     () =>
       run(async () => {
         const m = findDemoMerchant(merchantId) ?? DEMO_MERCHANTS[0]!;
+        setActivatedIds(await listTerminalKeyIds());
         const stored = await loadTerminalState(m.merchantId);
         setState(stored ?? createTerminalState(m.merchantId, m.districtId));
         setLog(await listSettlements(m.merchantId));
@@ -96,6 +103,7 @@ export function TerminalPage() {
     setSyncResult(null);
     setRxMode(false);
     setAmountInput("");
+    setActivationCode("");
     setCategory(defaultCategory((findDemoMerchant(merchantId) ?? DEMO_MERCHANTS[0]!).merchantType));
     void load();
   }, [merchantId, load]);
@@ -197,6 +205,15 @@ export function TerminalPage() {
       setSyncResult(response);
     });
 
+  const activated = activatedIds?.includes(merchant.merchantId) ?? false;
+
+  const activate = () =>
+    action.run(async () => {
+      await activateTerminal(merchant, activationCode);
+      setActivationCode("");
+      await load();
+    });
+
   const reset = () =>
     action.run(async () => {
       if (!window.confirm(`Wyczyścić cały stan i rejestr punktu „${merchant.name}”? (reset demo)`)) return;
@@ -254,6 +271,7 @@ export function TerminalPage() {
                 {DEMO_MERCHANTS.filter((m) => m.districtId === d.districtId).map((m) => (
                   <option key={m.merchantId} value={m.merchantId}>
                     {m.name}
+                    {activatedIds && !activatedIds.includes(m.merchantId) ? " (nieaktywny)" : ""}
                   </option>
                 ))}
               </optgroup>
@@ -267,7 +285,37 @@ export function TerminalPage() {
 
       {action.error && <p className="banner banner-error">{action.error}</p>}
 
-      {view.kind === "form" && (
+      {activatedIds !== null && !activated && (
+        <section className="card stack" aria-label="Aktywacja terminala">
+          <p className="card-title">Aktywuj terminal punktu „{merchant.name}”</p>
+          <p className="muted">
+            Terminal przyjmuje płatności dopiero po aktywacji. Kod aktywacyjny wydaje sztab kryzysowy (panel Sztabu →
+            Terminale). Telefon wygeneruje własny klucz podpisu, który nigdy go nie opuści. Aktywacja wymaga sieci.
+          </p>
+          <label className="field">
+            <span>Kod aktywacyjny</span>
+            <input
+              className="activation-input"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="XXXX-XXXX"
+              value={activationCode}
+              onChange={(e) => setActivationCode(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-primary btn-xl btn-block"
+            disabled={!online || action.busy || activationCode.trim().length === 0}
+            onClick={() => void activate()}
+          >
+            {online ? "Aktywuj terminal" : "Aktywacja po powrocie sieci"}
+          </button>
+        </section>
+      )}
+
+      {activated && view.kind === "form" && (
         <section className="card stack">
           {isPharmacy && (
             <div className="segmented" role="group" aria-label="Rodzaj transakcji">
@@ -373,7 +421,7 @@ export function TerminalPage() {
         </section>
       )}
 
-      {view.kind === "form" && state && (
+      {activated && view.kind === "form" && state && (
         <>
           <section className="card stack">
             <p className="card-title">Stan lokalny terminala</p>

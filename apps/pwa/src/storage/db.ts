@@ -1,4 +1,4 @@
-// Trwały zapis IndexedDB (moduł 12). Baza `mtarcza-db` v1.
+// Trwały zapis IndexedDB (moduł 12). Baza `mtarcza-db` v2.
 //
 // Object stores:
 // - client_wallet            klucz = profileId (demo: kilka portfeli na jednym urządzeniu, np. Oszust + Uczciwy
@@ -6,11 +6,13 @@
 //                            przez structured clone — nigdy w snapshocie rollbacku.
 // - terminal_states          keyPath = merchantId (stan każdego z 6 punktów demo jest odizolowany).
 // - terminal_settlement_log  autoIncrement, indeks po merchantId — pełny rejestr rozliczeniowy, bez ewikcji.
-// - merchant_directory       keyPath = merchantId — pre-loaded katalog kluczy publicznych terminali.
+// - merchant_directory       keyPath = merchantId — katalog kluczy publicznych AKTYWOWANYCH terminali, pobierany
+//                            z Centrali (GET /api/merchants/directory) i cache'owany na czas blackoutu.
+// - terminal_keys            keyPath = merchantId — klucz prywatny terminala (CryptoKey, extractable: false),
+//                            wygenerowany na tym urządzeniu przy aktywacji kodem ze sztabu (v2).
 
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import {
-  DEMO_MERCHANT_DIRECTORY,
   type ClientRollbackSnapshot,
   type ClientWalletState,
   type MerchantDirectoryEntry,
@@ -28,6 +30,15 @@ export interface ClientWalletRecord {
   wallet: ClientWalletState | null;
   /** Demo ataku Rollback (CUJ 2 / CUJ 3). */
   rollbackSnapshot: ClientRollbackSnapshot | null;
+}
+
+export interface TerminalKeyRecord {
+  merchantId: number;
+  /** Klucz prywatny terminala (ECDSA P-256, extractable: false) — nigdy nie opuszcza urządzenia. */
+  privateKey: CryptoKey;
+  /** 65 B raw klucza publicznego w Base64url (zarejestrowany w Centrali). */
+  publicKeyRawB64Url: string;
+  enrolledAtSec: number;
 }
 
 interface MTarczaDB extends DBSchema {
@@ -48,23 +59,31 @@ interface MTarczaDB extends DBSchema {
     key: number;
     value: MerchantDirectoryEntry;
   };
+  terminal_keys: {
+    key: number;
+    value: TerminalKeyRecord;
+  };
 }
 
 const DB_NAME = "mtarcza-db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<MTarczaDB>> | null = null;
 
 export function getDb(): Promise<IDBPDatabase<MTarczaDB>> {
   dbPromise ??= openDB<MTarczaDB>(DB_NAME, DB_VERSION, {
-    upgrade(db, _oldVersion, _newVersion, tx) {
-      db.createObjectStore("client_wallet", { keyPath: "profileId" });
-      db.createObjectStore("terminal_states", { keyPath: "merchantId" });
-      const log = db.createObjectStore("terminal_settlement_log", { keyPath: "id", autoIncrement: true });
-      log.createIndex("by_merchant", "merchantId");
-      const dir = db.createObjectStore("merchant_directory", { keyPath: "merchantId" });
-      // Pre-loaded katalog: dostępny offline od pierwszego uruchomienia.
-      for (const entry of DEMO_MERCHANT_DIRECTORY) void dir.put({ ...entry });
+    upgrade(db, oldVersion, _newVersion, tx) {
+      if (oldVersion < 1) {
+        db.createObjectStore("client_wallet", { keyPath: "profileId" });
+        db.createObjectStore("terminal_states", { keyPath: "merchantId" });
+        const log = db.createObjectStore("terminal_settlement_log", { keyPath: "id", autoIncrement: true });
+        log.createIndex("by_merchant", "merchantId");
+        db.createObjectStore("merchant_directory", { keyPath: "merchantId" });
+      } else {
+        // v1 miała wbudowane klucze demo (wspólne dla wszystkich instalacji) — już nieważne.
+        void tx.objectStore("merchant_directory").clear();
+      }
+      if (oldVersion < 2) db.createObjectStore("terminal_keys", { keyPath: "merchantId" });
       void tx.done;
     },
   });
@@ -188,7 +207,33 @@ export async function resetTerminal(merchantId: number): Promise<void> {
 // Katalog kluczy terminali
 // ---------------------------------------------------------------------------
 
+/** Ostatni pobrany katalog (pusty, dopóki urządzenie ani razu nie połączyło się z Centralą). */
 export async function loadMerchantDirectory(): Promise<MerchantDirectoryEntry[]> {
-  const entries = await (await getDb()).getAll("merchant_directory");
-  return entries.length > 0 ? entries : [...DEMO_MERCHANT_DIRECTORY];
+  return (await getDb()).getAll("merchant_directory");
+}
+
+/** Zastępuje cały katalog świeżym z Centrali (aktywacje i podmiany kluczy terminali). */
+export async function saveMerchantDirectory(entries: readonly MerchantDirectoryEntry[]): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction("merchant_directory", "readwrite");
+  await tx.store.clear();
+  for (const entry of entries) await tx.store.put({ ...entry });
+  await tx.done;
+}
+
+// ---------------------------------------------------------------------------
+// Klucze aktywowanych terminali
+// ---------------------------------------------------------------------------
+
+export async function loadTerminalKey(merchantId: number): Promise<TerminalKeyRecord | undefined> {
+  return (await getDb()).get("terminal_keys", merchantId);
+}
+
+export async function saveTerminalKey(record: TerminalKeyRecord): Promise<void> {
+  await (await getDb()).put("terminal_keys", record);
+}
+
+/** ID punktów aktywowanych na tym urządzeniu. */
+export async function listTerminalKeyIds(): Promise<number[]> {
+  return (await (await getDb()).getAll("terminal_keys")).map((r) => r.merchantId).sort((a, b) => a - b);
 }

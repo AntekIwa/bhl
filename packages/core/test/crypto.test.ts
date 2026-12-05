@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   CA_PUBKEY_B64URL,
   DEMO_CA_KEY_JWK,
-  DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   PayloadType,
   ProductCategory,
@@ -34,6 +32,7 @@ import {
   toHex,
   verifyAndOpenEnvelope,
 } from "../src/index.js";
+import { TEST_MERCHANTS, TEST_MERCHANT_DIRECTORY } from "./fixtures.js";
 
 describe("proto utilities", () => {
   it("base64url i hex roundtrip oraz bytesEqual", () => {
@@ -60,7 +59,7 @@ describe("proto utilities", () => {
   });
 
   it("encodeQrFrame / decodeQrFrame roundtrip z prefiksem MT1:", async () => {
-    const merchant = DEMO_MERCHANTS[0]!;
+    const merchant = TEST_MERCHANTS[0]!;
     const { privateKey } = await importJwkKeyPair(merchant.privateKeyJwk);
     const reqBytes = pb.PaymentRequest.encode({
       merchant_id: merchant.merchantId,
@@ -115,8 +114,8 @@ describe("crypto ECDSA P-256 i SignedEnvelope", () => {
   });
 
   it("odrzuca tamper 1 bajtu w payload (INVALID_SIGNATURE) i separację domenową PayloadType", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
-    const merchant = DEMO_MERCHANTS[1]!;
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
+    const merchant = TEST_MERCHANTS[1]!;
     const { privateKey } = await importJwkKeyPair(merchant.privateKeyJwk);
 
     const payload = pb.PaymentRequest.encode({
@@ -160,7 +159,7 @@ describe("crypto ECDSA P-256 i SignedEnvelope", () => {
   });
 
   it("blokuje podszycie się pod CA i nieznanego merchanta", async () => {
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, TEST_MERCHANT_DIRECTORY);
     const attacker = await generateDeviceKeyPair(false);
     const caKeys = await importJwkKeyPair(DEMO_CA_KEY_JWK);
 

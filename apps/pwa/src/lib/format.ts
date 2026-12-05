@@ -54,7 +54,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, { title: string; hint: string }> 
   },
   [ErrorCode.MERCHANT_UNKNOWN]: {
     title: "Nieznany punkt",
-    hint: "Tego sklepu nie ma w katalogu zaufanych terminali.",
+    hint: "Tego terminala nie ma w katalogu zaufanych punktów na tym telefonie. Połącz się z siecią, żeby pobrać aktualny katalog (terminal mógł zostać aktywowany niedawno), albo nie płać w tym punkcie.",
   },
   [ErrorCode.NONCE_MISMATCH]: {
     title: "Kod nie pasuje do tej transakcji",

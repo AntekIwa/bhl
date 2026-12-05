@@ -81,6 +81,22 @@ CREATE TABLE IF NOT EXISTS sync_uploads (
   received_at_sec INTEGER NOT NULL
 );
 
+-- Klucz publiczny terminala zarejestrowany przy aktywacji (jeden aktywny klucz na punkt).
+-- Ponowna aktywacja punktu podmienia klucz: poprzedni telefon traci prawo podpisu i rozliczenia.
+CREATE TABLE IF NOT EXISTS merchant_keys (
+  merchant_id INTEGER PRIMARY KEY,
+  pubkey_b64url TEXT NOT NULL,
+  enrolled_at_sec INTEGER NOT NULL
+);
+
+-- Jednorazowy kod aktywacyjny wydany przez sztab (przechowywany wyłącznie jako SHA-256).
+CREATE TABLE IF NOT EXISTS merchant_activation_codes (
+  merchant_id INTEGER PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at_sec INTEGER NOT NULL,
+  failed_attempts INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS district_flows (
   from_district INTEGER NOT NULL,
   to_district INTEGER NOT NULL,

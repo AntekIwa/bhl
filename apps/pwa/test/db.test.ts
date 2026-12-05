@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  DEMO_MERCHANT_DIRECTORY,
+  DEMO_MERCHANTS,
   ProductCategory,
   type ClientRollbackSnapshot,
   type ClientWalletState,
@@ -35,6 +35,9 @@ function createMemoryIdb() {
       },
       delete: async (key: unknown) => {
         map.delete(key);
+      },
+      clear: async () => {
+        map.clear();
       },
       getAll: async () => Array.from(map.values(), (v) => structuredClone(v)),
       createIndex: (idxName: string, keyPath: string) => {
@@ -121,16 +124,29 @@ describe("storage/db.ts", () => {
     vi.unstubAllGlobals();
   });
 
-  it("upgrade inicjuje 4 object stores i pre-loaduje katalog 6 terminali demo", async () => {
+  it("upgrade inicjuje 5 object stores; katalog terminali startuje pusty (bez kluczy w bundlu)", async () => {
     const dbMod = await import("../src/storage/db");
-    const dir = await dbMod.loadMerchantDirectory();
+    expect(await dbMod.loadMerchantDirectory()).toEqual([]);
     expect(openDbMock).toHaveBeenCalledTimes(1);
-    expect(dir.map((m) => m.merchantId).sort((a, b) => a - b)).toEqual(
-      DEMO_MERCHANT_DIRECTORY.map((m) => m.merchantId).sort((a, b) => a - b),
-    );
+    expect(openDbMock.mock.calls[0]![1]).toBe(2);
     // Drugie wywołanie korzysta z cache dbPromise
     await dbMod.loadMerchantDirectory();
     expect(openDbMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("saveMerchantDirectory zastępuje cały katalog; klucze terminali per punkt", async () => {
+    const dbMod = await import("../src/storage/db");
+    const entry = (i: number) => ({ ...DEMO_MERCHANTS[i]!, pubkeyB64Url: `PUB${i}` });
+    await dbMod.saveMerchantDirectory([entry(0), entry(1)]);
+    await dbMod.saveMerchantDirectory([entry(2)]);
+    expect((await dbMod.loadMerchantDirectory()).map((m) => m.merchantId)).toEqual([3]);
+
+    const key = { type: "private", extractable: false } as unknown as CryptoKey;
+    await dbMod.saveTerminalKey({ merchantId: 5, privateKey: key, publicKeyRawB64Url: "P5", enrolledAtSec: 1 });
+    await dbMod.saveTerminalKey({ merchantId: 2, privateKey: key, publicKeyRawB64Url: "P2", enrolledAtSec: 2 });
+    expect(await dbMod.listTerminalKeyIds()).toEqual([2, 5]);
+    expect((await dbMod.loadTerminalKey(2))?.publicKeyRawB64Url).toBe("P2");
+    expect(await dbMod.loadTerminalKey(1)).toBeUndefined();
   });
 
   it("zarządza rekordem klienta: saveClientWallet i saveRollbackSnapshot nie nadpisują klucza prywatnego", async () => {

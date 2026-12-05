@@ -2,8 +2,11 @@
 // Ścieżki względne: Vite proxy /api -> http://localhost:3001 (dev i preview).
 import {
   ErrorCode,
+  type EnrollMerchantRequest,
+  type EnrollMerchantResponse,
   type IssueCertRequest,
   type IssueCertResponse,
+  type MerchantDirectoryResponse,
   type RevokeCertRequest,
   type RevokeCertResponse,
   type SyncResponse,
@@ -65,4 +68,14 @@ export function postSync(body: Uint8Array): Promise<SyncResponse> {
     headers: { "content-type": "application/octet-stream" },
     body: new Uint8Array(body),
   });
+}
+
+/** Katalog kluczy aktywowanych terminali (cache'owany w IndexedDB na czas blackoutu). */
+export function fetchMerchantDirectory(): Promise<MerchantDirectoryResponse> {
+  return request("/api/merchants/directory", { cache: "no-store" });
+}
+
+/** Aktywacja terminala jednorazowym kodem ze sztabu. */
+export function enrollMerchant(req: EnrollMerchantRequest): Promise<EnrollMerchantResponse> {
+  return request("/api/merchants/enroll", json(req));
 }
