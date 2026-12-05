@@ -1,0 +1,126 @@
+// Skaner kodów QR (html5-qrcode) z fallbackiem wklejania tekstu `MT1:...`.
+//
+// Strażniki:
+// - React <StrictMode> montuje efekt dwa razy: stop() wolno wołać dopiero po zakończeniu start(),
+//   więc cleanup czeka na startPromise i sprawdza scanner.isScanning.
+// - Kamera jest zamykana natychmiast po pierwszym poprawnym odczycie (oszczędzanie baterii).
+// - Kody bez prefiksu QR_PREFIX są ignorowane (skaner czyta dalej).
+import { useEffect, useId, useRef, useState } from "react";
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
+import { QR_PREFIX } from "@mtarcza/core";
+
+/** Ostatnie zatrzymanie kamery: nowy start czeka, aż poprzednia instancja zwolni kamerę (StrictMode / remount). */
+let lastStop: Promise<void> = Promise.resolve();
+
+export interface QrScannerProps {
+  /** Wywoływane dokładnie raz, z tekstem zaczynającym się od `MT1:`. */
+  onScan: (text: string) => void;
+  /** Podpowiedź nad podglądem kamery. */
+  hint?: string;
+}
+
+export function QrScanner({ onScan, hint }: QrScannerProps) {
+  const elementId = `qr-reader-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
+  const deliveredRef = useRef(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
+
+  function deliver(text: string) {
+    if (deliveredRef.current) return;
+    deliveredRef.current = true;
+    onScanRef.current(text);
+  }
+
+  useEffect(() => {
+    let isMounted = true;
+    let stopPromise: Promise<void> | null = null;
+    const scanner = new Html5Qrcode(elementId, {
+      verbose: false,
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      useBarCodeDetectorIfSupported: true,
+    });
+
+    // Idempotentne: każde wywołanie zwraca tę samą obietnicę faktycznego zamknięcia kamery.
+    const stopSafely = (): Promise<void> => {
+      stopPromise ??= startPromise.then(async () => {
+        try {
+          if (scanner.isScanning) await scanner.stop();
+          scanner.clear();
+        } catch {
+          /* kamera już zamknięta */
+        }
+      });
+      return stopPromise;
+    };
+
+    const onDecoded = (decodedText: string) => {
+      if (!isMounted || stopPromise || !decodedText.startsWith(QR_PREFIX)) return;
+      void stopSafely().then(() => {
+        if (isMounted) deliver(decodedText);
+      });
+    };
+
+    const startPromise: Promise<unknown> = lastStop
+      .then(() => {
+        if (!isMounted) return null;
+        return scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 12,
+            // Duże, gęste kody (~880 znaków): skanujemy prawie cały kadr.
+            qrbox: (w, h) => {
+              const side = Math.floor(Math.min(w, h) * 0.9);
+              return { width: side, height: side };
+            },
+          },
+          onDecoded,
+          undefined,
+        );
+      })
+      .catch((err: unknown) => {
+        if (isMounted) {
+          setCameraError(
+            err instanceof Error ? err.message : typeof err === "string" ? err : "Brak dostępu do kamery",
+          );
+        }
+      });
+
+    return () => {
+      isMounted = false;
+      lastStop = stopSafely();
+    };
+  }, [elementId]);
+
+  function submitPasted() {
+    const text = pasted.trim();
+    if (text.startsWith(QR_PREFIX)) deliver(text);
+  }
+
+  const pastedValid = pasted.trim().startsWith(QR_PREFIX);
+
+  return (
+    <div className="qr-scanner">
+      {hint && <p className="qr-caption">{hint}</p>}
+      <div id={elementId} className="qr-reader" />
+      {cameraError && (
+        <p className="text-warning">
+          Kamera niedostępna ({cameraError}). Na telefonie wymagane jest HTTPS. Możesz wkleić kod poniżej.
+        </p>
+      )}
+      <details className="qr-fallback" open={cameraError !== null}>
+        <summary>Wklej kod jako tekst</summary>
+        <textarea
+          rows={4}
+          placeholder={`${QR_PREFIX}...`}
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+        />
+        <button type="button" className="btn btn-secondary" disabled={!pastedValid} onClick={submitPasted}>
+          Użyj wklejonego kodu
+        </button>
+      </details>
+    </div>
+  );
+}
