@@ -1,14 +1,16 @@
-/* Panel Sztabu — samowystarczalne style (działa także bez theme.css), motyw OLED #000.
+/* Panel Sztabu — ten sam minimalistyczny motyw kryzysowy co reszta aplikacji (#000, jeden kolor sygnałowy).
+   Sekcje bez pudełek: odstęp + cienka linia. Krytyczne = czerwony tekst + ikona + etykieta, nigdy sam kolor.
    Paleta kategorii: sloty 1–4 referencyjnej palety (dark), zwalidowane na #000000:
    CVD ΔE >= 11.1, normal-vision ΔE >= 21.1, kontrast >= 3:1. Tekst zawsze w kolorach tekstu, nie serii. */
 
 .dash {
   --dash-bg: #000000;
-  --dash-surface: #0b0b0b;
-  --dash-border: #5a5a5a;
-  --dash-grid: #2a2a2a;
+  --dash-line: #3d3d3d;
+  --dash-grid: #262626;
+  --dash-edge: #8c8c8c;
   --dash-text: #ffffff;
-  --dash-muted: #c8c8c8;
+  --dash-muted: #b3b3b3;
+  --dash-signal: #ff8f1f;
   --dash-critical: #b00020;
   --dash-critical-text: #ff8a80;
   --dash-good: #00c853;
@@ -21,18 +23,21 @@
   background: var(--dash-bg);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  gap: 40px;
+  font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .dash h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .dash h2 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .dash p {
@@ -42,9 +47,13 @@
 .dash-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
   flex-wrap: wrap;
+}
+
+.dash-head p {
+  margin-top: 4px;
 }
 
 .dash-muted {
@@ -53,50 +62,41 @@
 
 .dash-small {
   font-size: 0.85rem;
-  margin-bottom: 10px !important;
+  margin-bottom: 16px !important;
 }
 
 .dash-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
 }
 
 .dash-btn {
   min-height: 48px;
   padding: 8px 20px;
-  border-radius: 10px;
-  border: 2px solid var(--dash-text);
-  background: transparent;
-  color: var(--dash-text);
+  border-radius: 12px;
+  border: 1.5px solid var(--dash-signal);
+  background: var(--dash-signal);
+  color: #000000;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .dash-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .dash-btn-small {
   min-height: 40px;
-  padding: 4px 12px;
+  padding: 4px 14px;
   font-size: 0.9rem;
 }
 
-.dash-code {
-  display: inline-block;
-  padding: 4px 10px;
-  margin-right: 8px;
-  border: 2px solid #ffd400;
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1.3rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.dash-ok {
-  color: #3ddc84;
-  font-weight: 700;
+.dash-btn-secondary {
+  background: transparent;
+  border-color: var(--dash-edge);
+  color: var(--dash-text);
 }
 
 .dash-actions {
@@ -104,85 +104,104 @@
   gap: 8px;
 }
 
-.dash-btn-secondary {
-  border-color: var(--dash-border);
-  color: var(--dash-muted);
+.dash-code {
+  display: inline-block;
+  padding: 2px 10px;
+  margin-right: 8px;
+  border-radius: 8px;
+  background: var(--dash-text);
+  color: #000000;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
 }
+
+.dash-ok {
+  color: var(--dash-good);
+  font-weight: 700;
+}
+
+/* --- Logowanie ------------------------------------------------------------------ */
 
 .dash-login {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 420px;
-  margin: 8vh auto 0;
-  padding: 24px;
-  background: var(--dash-surface);
-  border: 2px solid var(--dash-border);
-  border-radius: 16px;
+  gap: 14px;
+  width: 100%;
+  max-width: 400px;
+  margin: 10vh auto 0;
 }
 
 .dash-login h1 {
-  margin: 0;
+  margin-bottom: 4px;
 }
 
 .dash-login label {
-  font-weight: 700;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--dash-muted);
 }
 
 .dash-login input {
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 2px solid var(--dash-border);
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--dash-edge);
   background: var(--dash-bg);
   color: var(--dash-text);
   font: inherit;
 }
 
 .dash-login input:focus-visible {
-  outline: 3px solid #ffd400;
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--dash-signal);
+  box-shadow: 0 0 0 1.5px var(--dash-signal);
+}
+
+.dash-login .dash-btn {
+  min-height: 56px;
 }
 
 .dash-banner {
-  padding: 10px 14px;
-  border: 2px solid #ffd400;
-  border-radius: 10px;
+  padding: 4px 0 4px 14px;
+  border-left: 3px solid #ffd166;
 }
 
+/* --- Sekcje ----------------------------------------------------------------------- */
+
 .dash-card {
-  background: var(--dash-surface);
-  border: 2px solid var(--dash-border);
-  border-radius: 14px;
-  padding: 16px;
   min-width: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--dash-line);
 }
 
 .dash-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
+  gap: 40px 48px;
 }
 
-/* --- KPI -------------------------------------------------------------------- */
+/* --- KPI: same liczby, bez ramek ---------------------------------------------------- */
 
 .dash-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px 32px;
 }
 
 .dash-kpi {
   display: grid;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 2px solid var(--dash-border);
-  border-radius: 14px;
+  align-content: start;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 3px solid var(--dash-line);
 }
 
 .dash-kpi-value {
-  font-size: 1.8rem;
-  font-weight: 800;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -192,51 +211,45 @@
 }
 
 .dash-kpi-critical {
-  border-color: var(--dash-critical-text);
+  border-left-color: var(--dash-critical-text);
 }
 
 .dash-kpi-critical .dash-kpi-value {
   color: var(--dash-critical-text);
 }
 
-/* --- Alerty (status: ikona + etykieta, nigdy sam kolor) --------------------- */
-
-.dash-ok {
-  color: var(--dash-good);
-  font-weight: 700;
-}
+/* --- Alerty (status: ikona + etykieta, nigdy sam kolor) ------------------------------- */
 
 .dash-alerts {
   list-style: none;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .dash-alert {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border-left: 6px solid var(--dash-critical-text);
-  background: #160003;
-  border-radius: 8px;
+  gap: 6px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--dash-critical-text);
+  border-radius: 0 12px 12px 0;
+  background: #1a0005;
 }
 
 .dash-alert-title {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.05rem;
 }
 
 .dash-status {
   display: inline-block;
-  margin-right: 6px;
+  margin-right: 8px;
   padding: 1px 8px;
   border-radius: 6px;
   background: var(--dash-critical);
   color: #ffffff;
   font-size: 0.8rem;
-  letter-spacing: 0.04em;
 }
 
 .dash-attempts {
@@ -261,15 +274,15 @@
   margin-top: 4px !important;
 }
 
-/* --- Wykres słupkowy --------------------------------------------------------- */
+/* --- Wykres słupkowy ------------------------------------------------------------------ */
 
 .dash-legend {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 6px 18px;
   font-size: 0.9rem;
 }
 
@@ -291,11 +304,11 @@
 .dash-s4 { background: var(--dash-s4); }
 
 .dash-group + .dash-group {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 .dash-group-title {
-  font-weight: 800;
+  font-weight: 700;
   margin-bottom: 4px !important;
 }
 
@@ -310,7 +323,7 @@
 }
 
 .dash-bar-row.is-hover {
-  background: #161616;
+  background: #171717;
 }
 
 .dash-bar-label {
@@ -321,7 +334,7 @@
 .dash-bar-track {
   position: relative;
   height: 14px;
-  border-left: 1px solid var(--dash-grid); /* oś bazowa */
+  border-left: 1px solid var(--dash-edge); /* oś bazowa */
 }
 
 .dash-bar {
@@ -337,7 +350,7 @@
   white-space: nowrap;
 }
 
-/* --- Tabele ------------------------------------------------------------------- */
+/* --- Tabele --------------------------------------------------------------------------- */
 
 .dash-table {
   width: 100%;
@@ -349,14 +362,20 @@
 .dash-table th,
 .dash-table td {
   text-align: left;
-  padding: 8px 6px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--dash-grid);
+}
+
+.dash-table th:first-child,
+.dash-table td:first-child {
+  padding-left: 0;
 }
 
 .dash-table th {
   color: var(--dash-muted);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 0.85rem;
+  border-bottom-color: var(--dash-line);
 }
 
 .dash-num {
@@ -375,4 +394,11 @@
   border-radius: 0 4px 4px 0;
   background: var(--dash-muted);
   vertical-align: middle;
+}
+
+/* Akcje w wierszach tabeli: obrys, żeby kolor sygnałowy nie powtarzał się sześć razy w kolumnie. */
+.dash-table .dash-btn {
+  background: transparent;
+  border-color: var(--dash-edge);
+  color: var(--dash-text);
 }

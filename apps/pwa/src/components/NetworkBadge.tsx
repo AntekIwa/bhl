@@ -5,7 +5,7 @@ export function NetworkBadge() {
   return (
     <span className={`net-badge ${online ? "net-online" : "net-offline"}`} aria-live="polite">
       <span className="net-dot" aria-hidden="true" />
-      {online ? "ONLINE" : "OFFLINE"}
+      {online ? "Online" : "Offline"}
     </span>
   );
 }

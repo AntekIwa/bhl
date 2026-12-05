@@ -9,3 +9,6 @@ dev-dist/
 *.sqlite-shm
 .env
 test-results/
+
+# Cloudflare Tunnel (scripts/tunnel.sh): PID-y, logi, baza, token
+.tunnel/

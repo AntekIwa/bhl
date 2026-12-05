@@ -51,6 +51,6 @@ describe("Komponenty UI (SSR smoke tests)", () => {
   it("NetworkBadge renderuje stan ONLINE z atrybutem aria-live", () => {
     const html = renderToStaticMarkup(<NetworkBadge />);
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain("ONLINE");
+    expect(html).toContain(">Online<");
   });
 });
