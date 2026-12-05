@@ -14,12 +14,18 @@
   "scripts": {
     "build": "npm run build -w @mtarcza/core && npm run build -w @mtarcza/server && npm run build -w @mtarcza/pwa",
     "typecheck": "npm run typecheck -w @mtarcza/core && npm run typecheck -w @mtarcza/server && npm run typecheck -w @mtarcza/pwa",
-    "test": "npm run test -w @mtarcza/core && npm run test -w @mtarcza/server",
+    "test": "npm run test -w @mtarcza/core && npm run test -w @mtarcza/server && npm run test -w @mtarcza/pwa",
+    "test:pwa": "npm run test -w @mtarcza/pwa",
+    "test:spec": "vitest run --config tests/vitest.spec.config.ts",
+    "test:e2e": "vitest run --config tests/vitest.e2e.config.ts",
+    "test:device": "node tests/device/phone-bridge.mjs",
+    "test:framework": "node scripts/verify-all.mjs",
     "proto:gen": "pbjs -t static-module -w es6 --es6 --force-number --keep-case --no-delimited --no-service --dependency protobufjs/minimal.js -o packages/core/src/generated/mtarcza.js proto/mtarcza.proto && pbts -o packages/core/src/generated/mtarcza.d.ts packages/core/src/generated/mtarcza.js && node scripts/proto-postprocess.mjs",
     "dev:server": "npm run dev -w @mtarcza/server",
     "dev:pwa": "npm run dev -w @mtarcza/pwa"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "protobufjs-cli": "^1.3.3",
     "typescript": "~5.9.3"
   }
