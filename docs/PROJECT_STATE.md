@@ -1,7 +1,7 @@
 # Stan Projektu (Single Source of Truth)
 
 > **Zespół:** 3 osoby (podział ról do ustalenia po wynikach symulacji / przed kodowaniem MVP).
-> **Ostatnia aktualizacja:** 2026-12-05, 18:10
+> **Ostatnia aktualizacja:** 2026-12-05, 19:53
 
 ---
 
@@ -27,6 +27,10 @@
 | **Topologia synchronizacji** | **Wierzchołki (`VERTEX_ONLY`)** — porównane w symulacji z `NO_SYNC` i `STREET_BLE` | 0% zużycia baterii w tle, gwarantowany czas kontaktu przy kasie, zgodność z iOS/Android. |
 | **Model danych** | **CRDT Compaction + Dwa Portfele** (`WalletStateRecord` + `RxNullifierRecord`) | Stały rozmiar per osoba/recepta; ochrona przed klonowaniem darmowych leków 65+ przy 0% wycieku danych wrażliwych. |
 | **Ochrona przed „słupami”** | **Powiązanie portfela pieniężnego z bankiem (mojeID)** + osobny niski bon socjalny | Czysty mObywatel bez banku jest podatny na słupów (osoby niewypłacalne). |
+| **Wiele telefonów (Multi-device)** | **Jeden główny telefon z 7-dniową blokadą zmiany (Lease)** | Zmiana dopiero po zwrocie certyfikatu online lub wygaśnięciu; blokuje atak z trybem samolotowym. |
+| **Zasięg propagacji Gossip** | **Dwa badane warianty: Lokalny (≤ 4 przeskoki) i Hybryda (≤ 4 zwykłe, globalne FORK/recepty)** | Model w pełni globalny odrzucony; wybór finałowy po wynikach symulacji. |
+| **Platforma MVP i transport** | **PWA (React + TypeScript)** stylizowana na mObywatela + QR z oddzieloną warstwą transportu | Najniższe ryzyko czasowe, pełnoekranowy UX, gotowe pod ewentualny Capacitor/BLE. |
+| **Backend Centrali** | **Node.js + TypeScript + SQLite** | Wspólny kod Protobuf i kryptografii z PWA; prawdziwa synchronizacja między fizycznymi telefonami. |
 | **Papierowe QR (0% baterii)** | **Odrzucone z MVP** (w wizji produkcyjnej: pasywny chip NFC e-Dowodu) | Luka nieuczciwego sprzedawcy przy PIN-ie na cudzym terminalu. |
 
 ---
@@ -41,6 +45,7 @@
 
 ## 4. Mapa dokumentacji (gotowa do przekazania innym agentom)
 
+- **[designs/design_draft.md](./designs/design_draft.md)** — **EGM Design Document (Draft)** — Overview, Problem, Goals, Non-Goals, Open Questions, CUJs.
 - **[SIMULATION_SPEC.md](./SIMULATION_SPEC.md)** — **Główny plik handoffowy dla agenta symulacyjnego** (parametry, algorytmy, scenariusze, metryki, 4 wykresy PNG).
 - **[PRESENTATION_STRUCTURE.md](./PRESENTATION_STRUCTURE.md)** — Szkielet 5-minutowego pitchu (Problem → Ograniczenie → Trade-off → Wyniki).
 - **[EVIDENCE_AND_DATA.md](./EVIDENCE_AND_DATA.md)** — Wszystkie zweryfikowane badania (DTN, Throwboxes, BLE bateria, EBC/EBA, Szwecja VII 2026, Hiszpania 2025, mObywatel).
