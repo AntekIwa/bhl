@@ -124,7 +124,7 @@ export interface DemoPrescriptionSeed {
   priceGrosze: number;
 }
 
-export type DemoProfileId = "senior" | "honest" | "fraud";
+export type DemoProfileId = "senior" | "honest" | "fraud" | `test${string}`;
 
 export interface DemoCitizen {
   profileId: DemoProfileId;
@@ -168,7 +168,35 @@ export const DEMO_CITIZENS: readonly DemoCitizen[] = [
     tier: 1,
     prescriptions: [],
   },
+  ...testCitizens(),
 ];
+
+/** 10 kont testowych (np. po jednym na telefon testera). PESEL-e fikcyjne: SHA-256 z "TEST-PESEL-NN". */
+function testCitizens(): DemoCitizen[] {
+  const peselHashes = [
+    "bcd9f9e73c1c8e0858e57d72ae5f59cd6dabce6defff8217d2803a937e22c5e3",
+    "523bcbba32c28da800ad780da9199c9b7467eb73966526afae80afa007f8a7f5",
+    "b035d1ddfe8bbcc250eacbbcc729b712a0b3099aa19a0c11e73dd595b0f08c88",
+    "fafa6ab717ec7467df458467059f49e8ba1a343282c6045affd1ecccb5fd20eb",
+    "26507c21b16876850dda7d4643a048f4f6daa38d0a6a3c51d7afb66aaf712d08",
+    "af719ab93ef7e247dfe4e5291954033418a93fa301d8b6e882f53a34bd0192f1",
+    "49d55e5cb84b4b5221df66e8622f747d080dac399de81d26988b3470128c4bae",
+    "c104f36297ec89e199a3f9707c02d3efebbc0599dd257deaa39e8ac36c67ff23",
+    "b2fa0fec26a36d548e7020db16c729ffc5986ae860847ece6ae56444494db166",
+    "d4dfe756448fc354a58ca536a0cd7d52c80d96a6e9bd31c911538a7b93bb6fe6",
+  ];
+  return peselHashes.map((peselHash, i) => {
+    const nn = String(i + 1).padStart(2, "0");
+    return {
+      profileId: `test${nn}`,
+      displayName: `Tester ${nn}`,
+      peselHash,
+      bankAccountId: `PL-TEST-00${nn}`,
+      tier: 1,
+      prescriptions: [],
+    };
+  });
+}
 
 export function findDemoCitizen(profileId: DemoProfileId): DemoCitizen | undefined {
   return DEMO_CITIZENS.find((c) => c.profileId === profileId);

@@ -59,7 +59,9 @@ describe("seed.ts", () => {
   });
 
   it("profile obywateli: senior ma darmową e-Receptę z 16 B solą", () => {
-    expect(DEMO_CITIZENS.map((c) => c.profileId)).toEqual(["senior", "honest", "fraud"]);
+    expect(DEMO_CITIZENS.map((c) => c.profileId).slice(0, 3)).toEqual(["senior", "honest", "fraud"]);
+    expect(DEMO_CITIZENS.filter((c) => c.profileId.startsWith("test"))).toHaveLength(10);
+    expect(new Set(DEMO_CITIZENS.map((c) => c.peselHash)).size).toBe(DEMO_CITIZENS.length);
     const rx = DEMO_CITIZENS[0]!.prescriptions[0]!;
     expect(rx.prescriptionId).toBe("RX-INS-2026-001");
     expect(rx.priceGrosze).toBe(0);
