@@ -1,0 +1,117 @@
+// mTarcza — zamrożony schemat Protobuf (Etap 0).
+// Źródło prawdy: docs/designs/mtarcza-offline-payments.md, Technical Plan §2.
+// Po każdej zmianie: `npm run proto:gen` (regeneruje packages/core/src/generated/).
+syntax = "proto3";
+package mtarcza.v1;
+
+enum ProductCategory {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_WATER = 1;
+  CATEGORY_FOOD = 2;
+  CATEGORY_MEDICINE = 3;
+  CATEGORY_PRESCRIPTION = 4;
+}
+
+enum PayloadType {
+  PAYLOAD_UNSPECIFIED = 0;
+  PAYLOAD_WALLET_CERT = 1;
+  PAYLOAD_RX_CERT = 2;
+  PAYLOAD_GOSSIP_BATCH = 3;
+  PAYLOAD_PAYMENT_REQUEST = 4;
+  PAYLOAD_PAYMENT_RECEIPT = 5;
+  PAYLOAD_SYNC_UPLOAD = 6;
+}
+
+// Koperta kryptograficzna z separacją domenową (podpis na: "MTARCZA_V1:" || payload_type || payload)
+message SignedEnvelope {
+  PayloadType payload_type = 1;
+  uint32 signer_id = 2;         // 0 = CA (weryfikuj wyłącznie wobec przypiętego ca_pubkey) lub klient; >0 = merchant_id z katalogu
+  bytes signer_pubkey = 3;      // Puste dla CA i terminali z katalogu; 65 B raw P-256 dla klienta
+  bytes payload = 4;            // Dokładne surowe bajty zakodowanej wiadomości
+  bytes signature = 5;          // 64 B ECDSA P-256 (r || s)
+}
+
+// 7-dniowy certyfikat portfela klienta wydawany online przez Centralę (podpisany przez CA)
+message WalletCertificate {
+  bytes wallet_id = 1;          // 16 B losowy UUID (RODO-safe; mapowany na PESEL tylko w Centrali)
+  bytes client_pubkey = 2;      // 65 B raw P-256 klucz urządzenia
+  uint32 max_total_grosze = 3;  // 30000 (300 PLN)
+  uint32 max_tx_grosze = 4;     // 8000 (80 PLN)
+  uint64 valid_until_sec = 5;   // Unix timestamp wygaśnięcia (7 dni)
+  uint32 tier = 6;              // 1 = Bankowy, 2 = Bon socjalny
+}
+
+// Podpisana przez CA/P1 e-Recepta przechowywana w telefonie pacjenta i weryfikowana offline w aptece
+message PrescriptionCertificate {
+  string prescription_id = 1;   // Unikalne ID e-Recepty
+  bytes salt = 2;               // 16 B losowa sól zaszyta przez wystawcę (deterministyczny rx_nullifier)
+  string drug_label = 3;        // Etykieta leku dla farmaceuty (NIE trafia do Gossipu!)
+  uint64 valid_until_sec = 4;   // Ważność e-Recepty
+}
+
+// Portfel 1 (Pieniądze): zagregowany stan CRDT jednego portfela (~28 B)
+message WalletStateRecord {
+  bytes wallet_id_short = 1;    // 8 B SHA256(wallet_id)[0..8]
+  uint32 max_tx_seq = 2;        // Najwyższy widziany numer sekwencyjny
+  uint32 total_spent = 3;       // Najwyższa widziana suma cumulative_spent_grosze
+  uint32 flags = 4;             // Bit 0: FLAG_FORK_DETECTED (1)
+  uint32 hop_count = 5;         // 0 u źródła, +1 przy odbiorze, max 4
+  bytes last_tx_hash = 6;       // 8 B SHA256(receiptEnvelope.payload)[0..8]
+}
+
+// Portfel 2 (e-Recepty): 8-bajtowy ślepy hash zużytej recepty (zero danych medycznych)
+message RxNullifierRecord {
+  bytes rx_nullifier = 1;       // 8 B SHA256(UTF8(prescription_id) || salt)[0..8]
+  uint32 hop_count = 2;         // 0 u źródła, +1 przy odbiorze, max 4
+}
+
+// Podpisywana osobno przez terminal paczka Gossip (zawsze <= 400 B raw)
+message GossipBatch {
+  uint32 source_district = 1;   // ID dzielnicy terminala podpisującego paczkę (do 1-skokowej telemetrii)
+  repeated WalletStateRecord wallet_records = 2;
+  repeated RxNullifierRecord rx_records = 3;
+}
+
+// KROK 1 (Terminal -> Klient, pole primary w QR #1)
+message PaymentRequest {
+  uint32 merchant_id = 1;
+  bytes merchant_nonce = 2;     // 8 B losowy nonce (jednorazowy, ochrona przed Replay Attack)
+  uint32 amount_grosze = 3;     // 0 dla darmowej e-Recepty 65+
+  ProductCategory category = 4;
+  uint64 merchant_timestamp_sec = 5; // Zegar sklepu (audyt w Centrali)
+}
+
+// KROK 2 (Klient -> Terminal, pole primary w QR #2 — czyste rozliczenie bez gossipu!)
+message PaymentReceipt {
+  SignedEnvelope wallet_cert = 1;          // SignedEnvelope(PAYLOAD_WALLET_CERT) podpisany przez CA
+  uint32 merchant_id = 2;
+  bytes merchant_nonce = 3;                // Wiąże podpis dokładnie z żądaniem QR #1
+  uint32 amount_grosze = 4;
+  uint32 cumulative_spent_grosze = 5;      // Łączne wydatki klienta po tej tx (naprawia max(total_spent) w CRDT!)
+  ProductCategory category = 6;
+  uint32 tx_seq = 7;                       // Monotoniczny licznik (1, 2, 3...; skoki dozwolone po anulowaniu)
+  bytes prev_tx_hash = 8;                  // 8 B (genesis dla tx_seq=1: 8 bajtów zerowych)
+  SignedEnvelope prescription_cert = 9;    // Opcjonalny SignedEnvelope(PAYLOAD_RX_CERT) przy e-Recepcie
+  uint64 merchant_timestamp_sec = 10;      // Echo znacznika czasu z PaymentRequest
+}
+
+// Zewnętrzna ramka transportowa QR #1 i QR #2 (całość <= 650 B raw -> <= ~880 znaków Base64url)
+message QrFrame {
+  SignedEnvelope primary = 1;              // PaymentRequest (QR #1) lub PaymentReceipt (QR #2)
+  SignedEnvelope gossip = 2;               // Opcjonalny SignedEnvelope(PAYLOAD_GOSSIP_BATCH) podpisany przez terminal
+}
+
+// 1-skokowe zliczenie fizycznego przejścia klienta między dzielnicami
+message DistrictFlowEdge {
+  uint32 from_district = 1;
+  uint32 to_district = 2;
+  uint32 crossing_count = 3;
+}
+
+// Synchronizacja z Centralą po odzyskaniu sieci (POST /api/sync — opakowane w SignedEnvelope terminala!)
+message SyncUpload {
+  uint32 merchant_id = 1;
+  uint32 district_id = 2;
+  repeated SignedEnvelope receipts = 3;    // Pełny rejestr rozliczeniowy (zaakceptowane + odrzucone forki do audytu)
+  repeated DistrictFlowEdge flows = 4;     // Anonimowe 1-skokowe przejścia dzielnic zliczone z carried_gossip
+}

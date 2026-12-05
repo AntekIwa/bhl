@@ -1,0 +1,25 @@
+{
+  "name": "@mtarcza/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Centrala mTarczy: certyfikaty 7-dniowe, katalog kluczy, POST /api/sync, telemetria sztabu (Fastify + node:sqlite).",
+  "scripts": {
+    "dev": "tsx watch --conditions=development src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsup src/index.ts --format esm --target node24 --sourcemap --clean",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@mtarcza/core": "*",
+    "fastify": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.7"
+  }
+}

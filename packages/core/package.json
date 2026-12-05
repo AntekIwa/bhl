@@ -1,0 +1,32 @@
+{
+  "name": "@mtarcza/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Izomorficzny rdzeń protokołu mTarcza: Protobuf, Web Crypto P-256, CRDT Gossip, handshake QR.",
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "protobufjs": "^7.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsup": "^8.5.1",
+    "vitest": "^3.2.7"
+  }
+}

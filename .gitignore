@@ -1,1 +1,10 @@
 .venv/
+
+# mTarcza monorepo (Node / TypeScript)
+node_modules/
+dist/
+dev-dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
