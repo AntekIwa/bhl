@@ -33,7 +33,7 @@ import { postSync } from "../lib/api";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
-import { isDemoMode, notifyRolesChanged } from "../lib/roles";
+import { isDemoMode } from "../lib/roles";
 import {
   commitTerminalResult,
   listSettlements,
@@ -214,7 +214,6 @@ export function TerminalPage() {
       await activateTerminal(merchant, activationCode);
       setActivationCode("");
       await load();
-      notifyRolesChanged();
     });
 
   const reset = () =>

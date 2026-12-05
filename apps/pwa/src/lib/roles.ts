@@ -1,8 +1,7 @@
 // Widoczność ról w interfejsie. To NIE jest granica bezpieczeństwa: tę wyznacza Centrala (token sztabu,
-// klucze aktywowanych terminali). Tu chodzi o to, żeby zwykły obywatel widział tylko swój portfel.
-//   Klient   — zawsze
-//   Terminal — urządzenie z co najmniej jednym aktywowanym punktem
-//   Sztab    — zalogowana sesja sztabu w tej karcie
+// klucze aktywowanych terminali). Tu chodzi o to, żeby każda rola widziała tylko swój ekran:
+// klient, kasjer i sztab nie mają linków do pozostałych ról — każdą otwiera się wyłącznie jej adresem
+// (/, /terminal, /dashboard).
 // Tryb demo (prezenter): wszystkie zakładki + panel ataków; włączany adresem ?demo=1, wyłączany ?demo=0.
 
 export type Role = "client" | "terminal" | "dashboard";
@@ -10,21 +9,10 @@ export type Role = "client" | "terminal" | "dashboard";
 const DEMO_KEY = "mtarcza.demo";
 /** Token sztabu na czas sesji karty (DashboardPage). */
 export const STAFF_TOKEN_KEY = "mtarcza.staff.token";
-/** Zdarzenie: zmieniła się aktywacja terminala lub sesja sztabu. */
-export const ROLES_CHANGED_EVENT = "mtarcza:roles-changed";
 
-export interface RoleContext {
-  demo: boolean;
-  staffSession: boolean;
-  activatedTerminals: number;
-}
-
-export function visibleRoles({ demo, staffSession, activatedTerminals }: RoleContext): Role[] {
-  if (demo) return ["client", "terminal", "dashboard"];
-  const roles: Role[] = ["client"];
-  if (activatedTerminals > 0) roles.push("terminal");
-  if (staffSession) roles.push("dashboard");
-  return roles;
+/** Zakładki na pasku: w trybie demo wszystkie role, poza nim tylko bieżąca (pasek jest wtedy ukryty). */
+export function visibleRoles(demo: boolean, current: Role): Role[] {
+  return demo ? ["client", "terminal", "dashboard"] : [current];
 }
 
 /** Czyta ?demo=1 / ?demo=0, zapamiętuje wybór na urządzeniu i usuwa parametr z paska adresu. */
@@ -44,16 +32,4 @@ export function isDemoMode(): boolean {
   } catch {
     return false;
   }
-}
-
-export function hasStaffSession(): boolean {
-  try {
-    return sessionStorage.getItem(STAFF_TOKEN_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
-export function notifyRolesChanged(): void {
-  window.dispatchEvent(new Event(ROLES_CHANGED_EVENT));
 }

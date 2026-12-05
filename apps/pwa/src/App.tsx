@@ -1,16 +1,15 @@
 // Nawigacja między 3 rolami (moduł 16). Ścieżka URL = rola, więc każdą rolę można otworzyć
 // w osobnej karcie / na osobnym telefonie (np. /terminal na telefonie kasjera, /dashboard na rzutniku).
 // Offline działa dzięki navigateFallback Service Workera (każda ścieżka -> index.html).
-// Zakładki zależą od roli urządzenia (lib/roles.ts): zwykły obywatel widzi tylko portfel, bez paska zakładek.
-// /terminal i /dashboard działają zawsze z adresu (ekran aktywacji kasjera / logowanie sztabu).
-import { useCallback, useEffect, useState } from "react";
+// Poza trybem demo nie ma paska zakładek (lib/roles.ts): klient, terminal i sztab nie linkują do siebie
+// nawzajem — każdą rolę otwiera się wyłącznie jej adresem.
+import { useEffect, useState } from "react";
 import { NetworkBadge } from "./components/NetworkBadge";
 import { ClientPage } from "./pages/ClientPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { TerminalPage } from "./pages/TerminalPage";
 import { tryRefreshMerchantDirectory } from "./lib/trust";
-import { ROLES_CHANGED_EVENT, hasStaffSession, isDemoMode, visibleRoles, type Role } from "./lib/roles";
-import { listTerminalKeyIds } from "./storage/db";
+import { isDemoMode, visibleRoles, type Role } from "./lib/roles";
 
 const ROUTES: Record<Role, { path: string; label: string }> = {
   client: { path: "/", label: "Klient" },
@@ -50,28 +49,7 @@ export function App() {
   }, []);
 
   const [demo] = useState(isDemoMode);
-  const [allowed, setAllowed] = useState<Role[]>(() =>
-    visibleRoles({ demo, staffSession: hasStaffSession(), activatedTerminals: 0 }),
-  );
-  const refreshRoles = useCallback(async () => {
-    let activatedTerminals = 0;
-    try {
-      activatedTerminals = (await listTerminalKeyIds()).length;
-    } catch {
-      /* IndexedDB niedostępne — tylko Klient */
-    }
-    setAllowed(visibleRoles({ demo, staffSession: hasStaffSession(), activatedTerminals }));
-  }, [demo]);
-
-  useEffect(() => {
-    void refreshRoles();
-    const onChange = () => void refreshRoles();
-    window.addEventListener(ROLES_CHANGED_EVENT, onChange);
-    return () => window.removeEventListener(ROLES_CHANGED_EVENT, onChange);
-  }, [refreshRoles]);
-
-  // Bieżąca rola jest zawsze na pasku (np. kasjer przed aktywacją na /terminal).
-  const tabs = (Object.keys(ROUTES) as Role[]).filter((r) => r === role || allowed.includes(r));
+  const tabs = visibleRoles(demo, role);
 
   function navigate(next: Role) {
     if (next === role) return;

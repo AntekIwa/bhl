@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  ROLES_CHANGED_EVENT,
-  STAFF_TOKEN_KEY,
-  applyDemoFlagFromUrl,
-  hasStaffSession,
-  isDemoMode,
-  notifyRolesChanged,
-  visibleRoles,
-} from "../src/lib/roles";
+import { applyDemoFlagFromUrl, isDemoMode, visibleRoles } from "../src/lib/roles";
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -28,12 +20,10 @@ describe("lib/roles.ts", () => {
   const replaceState = vi.fn((_state: unknown, _title: string, url: string) => {
     href = new URL(url, href).href;
   });
-  const dispatchEvent = vi.fn();
 
   beforeEach(() => {
     href = "https://mtarcza.example/";
     replaceState.mockClear();
-    dispatchEvent.mockClear();
     vi.stubGlobal("localStorage", memoryStorage());
     vi.stubGlobal("sessionStorage", memoryStorage());
     vi.stubGlobal("window", {
@@ -41,7 +31,6 @@ describe("lib/roles.ts", () => {
         return { href };
       },
       history: { state: null, replaceState },
-      dispatchEvent,
     });
   });
 
@@ -49,26 +38,14 @@ describe("lib/roles.ts", () => {
     vi.unstubAllGlobals();
   });
 
-  it("zwykły obywatel widzi tylko Klienta", () => {
-    expect(visibleRoles({ demo: false, staffSession: false, activatedTerminals: 0 })).toEqual(["client"]);
-  });
-
-  it("Terminal tylko z aktywowanym punktem, Sztab tylko z sesją sztabu", () => {
-    expect(visibleRoles({ demo: false, staffSession: false, activatedTerminals: 2 })).toEqual(["client", "terminal"]);
-    expect(visibleRoles({ demo: false, staffSession: true, activatedTerminals: 0 })).toEqual(["client", "dashboard"]);
-    expect(visibleRoles({ demo: false, staffSession: true, activatedTerminals: 1 })).toEqual([
-      "client",
-      "terminal",
-      "dashboard",
-    ]);
+  it("poza trybem demo każda rola widzi tylko siebie (bez linków do pozostałych)", () => {
+    expect(visibleRoles(false, "client")).toEqual(["client"]);
+    expect(visibleRoles(false, "terminal")).toEqual(["terminal"]);
+    expect(visibleRoles(false, "dashboard")).toEqual(["dashboard"]);
   });
 
   it("tryb demo pokazuje wszystkie role", () => {
-    expect(visibleRoles({ demo: true, staffSession: false, activatedTerminals: 0 })).toEqual([
-      "client",
-      "terminal",
-      "dashboard",
-    ]);
+    expect(visibleRoles(true, "terminal")).toEqual(["client", "terminal", "dashboard"]);
   });
 
   it("?demo=1 włącza tryb demo na stałe i znika z adresu; ?demo=0 wyłącza", () => {
@@ -88,17 +65,5 @@ describe("lib/roles.ts", () => {
     applyDemoFlagFromUrl();
     expect(isDemoMode()).toBe(false);
     expect(href).toBe("https://mtarcza.example/");
-  });
-
-  it("sesja sztabu = token w sessionStorage; zmiana ról jest rozgłaszana", () => {
-    expect(hasStaffSession()).toBe(false);
-    sessionStorage.setItem(STAFF_TOKEN_KEY, "sztab-demo");
-    expect(hasStaffSession()).toBe(true);
-
-    vi.stubGlobal("Event", class {
-      constructor(readonly type: string) {}
-    });
-    notifyRolesChanged();
-    expect(dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: ROLES_CHANGED_EVENT }));
   });
 });

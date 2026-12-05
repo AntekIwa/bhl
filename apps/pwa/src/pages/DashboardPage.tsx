@@ -9,7 +9,7 @@ import {
   type AdminMerchantStatus,
   type TelemetryDashboardResponse,
 } from "@mtarcza/core";
-import { STAFF_TOKEN_KEY, notifyRolesChanged } from "../lib/roles";
+import { STAFF_TOKEN_KEY } from "../lib/roles";
 import "./DashboardPage.css";
 
 const CACHE_KEY = "mtarcza.dashboard.lastTelemetry";
@@ -71,7 +71,6 @@ export function DashboardPage() {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ data, fetchedAtMs: Date.now() } satisfies Cached));
     setLoginNotice(null);
     setToken(next);
-    notifyRolesChanged();
   };
   const logout = useCallback((notice: string | null = null) => {
     // Obraz sytuacji zawiera konta bankowe: nie zostaje na urządzeniu po wylogowaniu.
@@ -79,7 +78,6 @@ export function DashboardPage() {
     localStorage.removeItem(CACHE_KEY);
     setLoginNotice(notice);
     setToken(null);
-    notifyRolesChanged();
   }, []);
 
   if (!token) return <StaffLogin notice={loginNotice} onLogin={login} />;
