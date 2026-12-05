@@ -5,6 +5,7 @@ Repozytorium projektowe na hackathon **BEST Hacking League 2026** (ścieżka Sof
 ## Dokumentacja projektu
 
 - [Treść zadania, zasady i kryteria oceniania](./ZADANIE.md)
+- [Dokument projektowy EGM (Design Draft)](./docs/designs/design_draft.md)
 - [Aktualny stan projektu (Single Source of Truth)](./docs/PROJECT_STATE.md)
 - [Architektura i protokół (Protobuf, CRDT, Gossip)](./docs/ARCHITECTURE_AND_PROTOCOL.md)
 - [Bezpieczeństwo, model zagrożeń i trade-offy](./docs/SECURITY_AND_TRADEOFFS.md)
