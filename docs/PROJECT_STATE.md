@@ -45,7 +45,7 @@
 
 ## 4. Mapa dokumentacji (gotowa do przekazania innym agentom)
 
-- **[designs/design_draft.md](./designs/design_draft.md)** — **EGM Design Document (Draft)** — Overview, Problem, Goals, Non-Goals, Open Questions, CUJs.
+- **[designs/mtarcza-offline-payments.md](./designs/mtarcza-offline-payments.md)** — **Zatwierdzony Design Document po pełnym przeglądzie EGM (Etapy 5–9)** — zweryfikowany protokół Protobuf (`QrFrame`), natywne 65 B klucze P-256, Node 24 `node:sqlite`, 3-pakietowy plan (19 modułów) gotowy do implementacji.
 - **[SIMULATION_SPEC.md](./SIMULATION_SPEC.md)** — **Główny plik handoffowy dla agenta symulacyjnego** (parametry, algorytmy, scenariusze, metryki, 4 wykresy PNG).
 - **[PRESENTATION_STRUCTURE.md](./PRESENTATION_STRUCTURE.md)** — Szkielet 5-minutowego pitchu (Problem → Ograniczenie → Trade-off → Wyniki).
 - **[EVIDENCE_AND_DATA.md](./EVIDENCE_AND_DATA.md)** — Wszystkie zweryfikowane badania (DTN, Throwboxes, BLE bateria, EBC/EBA, Szwecja VII 2026, Hiszpania 2025, mObywatel).
