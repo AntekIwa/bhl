@@ -364,7 +364,7 @@ def chart_2(runs, out, n_note):
         hbars(ax, runs, "S1", vs, m, t, u, nd, colors=cols)
     for ax in axes[:, 1]:
         ax.set_yticklabels([])
-    fig.suptitle("S1 · mijanki BLE na ulicy: mały zysk, duży koszt baterii", x=0.01, ha="left",
+    fig.suptitle("S1 · mijanki BLE na ulicy: niższe straty kosztem baterii wszystkich klientów", x=0.01, ha="left",
                  fontsize=14, fontweight="bold", color=TEXT)
     fig.tight_layout()
     save(fig, out, "chart_2_ble_vs_vertex_tradeoff.png", n_note)
@@ -410,7 +410,7 @@ def chart_4(runs, out, n_note):
     b.set_ylim(0, 105)
     b.set_ylabel("% punktów w mieście widocznych dla sztabu")
     b.set_title("(B) S1 · telemetria braków przez 1 punkt ze Starlinkiem", loc="left")
-    b.legend(loc="upper left", fontsize=9)
+    b.legend(loc="lower right", fontsize=9)
     fig.tight_layout()
     save(fig, out, "chart_4_dual_wallet_rx_and_telemetry.png", n_note)
 
