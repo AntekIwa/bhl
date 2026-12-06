@@ -93,6 +93,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, { title: string; hint: string }> 
     title: "Portfel aktywny na innym telefonie",
     hint: "Najpierw zwróć certyfikat na poprzednim urządzeniu (lub odczekaj 7 dni).",
   },
+  [ErrorCode.HANDOVER_LIMIT_EXCEEDED]: {
+    title: "Limit zmian telefonu",
+    hint: "Telefon można zmienić raz, dopóki poprzedni certyfikat jest ważny (do 7 dni). Spróbuj po jego wygaśnięciu lub zgłoś się do punktu obsługi.",
+  },
   [ErrorCode.MALFORMED_FRAME]: {
     title: "Nieczytelny kod",
     hint: "To nie jest kod mTarczy. Zeskanuj ponownie.",
@@ -135,6 +139,10 @@ export const ERROR_MESSAGES_EN: Record<ErrorCode, { title: string; hint: string 
   [ErrorCode.ACTIVE_LEASE_CONFLICT]: {
     title: "Wallet active on another phone",
     hint: "Return the certificate on the previous device first (or wait 7 days).",
+  },
+  [ErrorCode.HANDOVER_LIMIT_EXCEEDED]: {
+    title: "Phone change limit reached",
+    hint: "You can change phones once while the previous certificate is still valid (up to 7 days). Try again after it expires or visit a service point.",
   },
   [ErrorCode.MALFORMED_FRAME]: {
     title: "Unreadable code",

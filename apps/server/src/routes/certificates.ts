@@ -1,9 +1,10 @@
 // POST /api/certificates/issue i /revoke — 7-dniowy certyfikat jednego głównego telefonu na PESEL.
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   DEFAULT_LEASE_SECONDS,
   DEMO_CITIZENS,
   ErrorCode,
+  MAX_DEVICES_WITH_VALID_CERT,
   RAW_PUBKEY_BYTES,
   TIER_SOCIAL,
   WALLET_ID_BYTES,
@@ -49,9 +50,39 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
     "UPDATE active_leases SET revoked_at_sec = ? WHERE wallet_id = ? AND pesel_hash = ? AND revoked_at_sec IS NULL",
   );
 
+  // Urządzenia z certyfikatem wciąż ważnym offline — także unieważnionym, bo terminale bez sieci o tym nie wiedzą.
+  const validDevices = db.prepare(
+    `SELECT device_pubkey_b64, MAX(valid_until_sec) AS valid_until_sec FROM active_leases
+     WHERE pesel_hash = ? AND valid_until_sec > ? GROUP BY device_pubkey_b64`,
+  );
+
   /** Aktywny = nieunieważniony i niewygasły na innym urządzeniu -> konflikt dzierżawy. */
   const conflicts = (lease: LeaseRow | undefined, pubkeyB64: string, now: number) =>
     lease !== undefined && lease.valid_until_sec > now && lease.device_pubkey_b64 !== pubkeyB64;
+
+  /**
+   * Limit zmian telefonu: jeśli wydanie dla NOWEGO urządzenia przekroczyłoby MAX_DEVICES_WITH_VALID_CERT,
+   * zwraca chwilę (s Unix), w której zwolni się miejsce (wygaśnie najwcześniej kończący się certyfikat innego
+   * urządzenia); inaczej null. Odnowienie na tym samym urządzeniu nie jest zmianą telefonu.
+   */
+  const handoverBlockedUntil = (peselHash: string, pubkeyB64: string, now: number): number | null => {
+    const rows = validDevices.all(peselHash, now) as unknown as Array<{ device_pubkey_b64: string; valid_until_sec: number }>;
+    if (rows.some((r) => r.device_pubkey_b64 === pubkeyB64)) return null;
+    if (rows.length + 1 <= MAX_DEVICES_WITH_VALID_CERT) return null;
+    return Math.min(...rows.map((r) => Number(r.valid_until_sec)));
+  };
+
+  const handoverLimitReply = (reply: FastifyReply, retryAtSec: number, now: number) =>
+    reply
+      .code(429)
+      .header("retry-after", String(Math.max(1, retryAtSec - now)))
+      .send({
+        ...errorBody(
+          ErrorCode.HANDOVER_LIMIT_EXCEEDED,
+          "Limit zmian telefonu wyczerpany: poprzedni certyfikat jest wciąż ważny offline. Spróbuj po jego wygaśnięciu.",
+        ),
+        retryAtSec,
+      });
 
   app.post<{ Body: IssueCertRequest }>("/api/certificates/issue", async (req, reply) => {
     const { peselHash, clientPubkeyB64Url, tier } = req.body ?? ({} as IssueCertRequest);
@@ -79,6 +110,8 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
         .code(409)
         .send(errorBody(ErrorCode.ACTIVE_LEASE_CONFLICT, "Aktywny certyfikat na innym urządzeniu — najpierw go zwróć"));
     }
+    const blockedUntil = handoverBlockedUntil(peselHash, clientPubkeyB64Url, now);
+    if (blockedUntil !== null) return handoverLimitReply(reply, blockedUntil, now);
 
     // Tier z bazy Centrali (weryfikacja bankowa); klient może jedynie zejść do bonu socjalnego.
     const effectiveTier = tier === TIER_SOCIAL ? TIER_SOCIAL : citizen.tier;
@@ -99,15 +132,18 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
     );
 
     // Ponowne sprawdzenie w transakcji: między await-ami mogło przyjść równoległe żądanie.
-    const conflict = inTransaction(db, () => {
+    const outcome = inTransaction(db, (): { kind: "ok" | "conflict" } | { kind: "handover"; until: number } => {
       const lease = findActiveLease.get(peselHash) as LeaseRow | undefined;
-      if (conflicts(lease, clientPubkeyB64Url, now)) return true;
+      if (conflicts(lease, clientPubkeyB64Url, now)) return { kind: "conflict" };
+      const until = handoverBlockedUntil(peselHash, clientPubkeyB64Url, now);
+      if (until !== null) return { kind: "handover", until };
       // Odnowienie na tym samym telefonie albo wygasły certyfikat: stary wiersz zostaje (unieważniony).
       if (lease) revokeLease.run(now, lease.wallet_id);
       insertLease.run(walletIdHex, walletIdShortHex, peselHash, clientPubkeyB64Url, validUntilSec);
-      return false;
+      return { kind: "ok" };
     });
-    if (conflict) {
+    if (outcome.kind === "handover") return handoverLimitReply(reply, outcome.until, now);
+    if (outcome.kind === "conflict") {
       return reply
         .code(409)
         .send(errorBody(ErrorCode.ACTIVE_LEASE_CONFLICT, "Aktywny certyfikat na innym urządzeniu — najpierw go zwróć"));

@@ -15,8 +15,14 @@ export function registerStaffAuth(app: FastifyInstance, staffToken: string): voi
   const expected = digest(staffToken);
 
   app.addHook("onRequest", async (req, reply) => {
-    const path = req.url.split("?", 1)[0]!;
-    if (!PROTECTED_PREFIXES.some((p) => path.startsWith(p))) return;
+    // Decyzję podejmujemy na podstawie WZORCA trasy dopasowanej przez router (np. "/api/admin/merchants/:merchantId/..."),
+    // a nie surowego req.url: router dekoduje %xx przed dopasowaniem, więc "/api/%61dmin/..." trafia do trasy admina,
+    // choć tekstowo nie zaczyna się od "/api/admin/". Surowa ścieżka zostaje jako dodatkowy warunek, żeby nieistniejące
+    // ścieżki pod prefiksami sztabu nadal dawały 401 (nie zdradzają, które trasy istnieją).
+    const routePattern = req.routeOptions.url ?? "";
+    const rawPath = req.url.split("?", 1)[0]!;
+    const isProtected = (p: string) => PROTECTED_PREFIXES.some((prefix) => p.startsWith(prefix));
+    if (!isProtected(routePattern) && !isProtected(rawPath)) return;
 
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";

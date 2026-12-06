@@ -18,6 +18,8 @@ export interface BuildAppOptions {
   logger?: boolean;
   /** Token sztabu dla /api/dashboard/* i /api/admin/* (nagłówek Authorization: Bearer). */
   staffToken: string;
+  /** Wywoływane dla każdej rejestrowanej trasy (testy: sprawdzenie, że wszystkie trasy sztabu są chronione). */
+  onRoute?: (route: { method: string; url: string }) => void;
 }
 
 export async function buildApp(opts: BuildAppOptions): Promise<{ app: FastifyInstance; ctx: AppContext }> {
@@ -44,6 +46,12 @@ export async function buildApp(opts: BuildAppOptions): Promise<{ app: FastifyIns
     done(null, body);
   });
 
+  if (opts.onRoute) {
+    const report = opts.onRoute;
+    app.addHook("onRoute", (r) => {
+      for (const method of [r.method].flat()) report({ method, url: r.url });
+    });
+  }
   registerStaffAuth(app, opts.staffToken);
   app.get("/api/health", async () => ({ ok: true, nowSec: ctx.now() }));
   registerCertificateRoutes(app, ctx);

@@ -4,6 +4,14 @@
 /** 7-dniowy certyfikat portfela (lease jednego głównego telefonu). */
 export const DEFAULT_LEASE_SECONDS = 604_800;
 
+/**
+ * Ile różnych telefonów może jednocześnie mieć WAŻNY offline certyfikat jednego PESEL-u (także unieważniony —
+ * terminale offline nie znają unieważnień): główny + jedna zmiana telefonu. Miejsce zwalnia się, gdy stary
+ * certyfikat wygaśnie, czyli w praktyce: jedna zmiana telefonu na DEFAULT_LEASE_SECONDS (7 dni).
+ * Ogranicza wyłudzenie przez zmianę telefonu do 2× limitu portfela.
+ */
+export const MAX_DEVICES_WITH_VALID_CERT = 2;
+
 /** Tier 1 (Bankowy): limit całego portfela offline — 300 PLN. */
 export const BANK_TIER_LIMIT_GROSZE = 30_000;
 /** Tier 1 (Bankowy): limit pojedynczej transakcji — 80 PLN. */
