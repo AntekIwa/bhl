@@ -299,7 +299,7 @@ export function TerminalPage() {
 
   return (
     <div className="stack">
-      <section className="card terminal-head">
+      <section className="card terminal-head stack">
         <label className="field">
           <span>Punkt sprzedaży</span>
           <select value={merchantId} onChange={(e) => setMerchantId(Number(e.target.value))}>

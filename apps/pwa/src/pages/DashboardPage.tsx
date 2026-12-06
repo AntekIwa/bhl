@@ -145,7 +145,7 @@ function StaffLogin({
         />
         {error && (
           <p className="dash-banner" role="alert">
-            ⚠ {error}
+            <span aria-hidden="true">⚠</span> {error}
           </p>
         )}
         <button type="submit" className="dash-btn" disabled={busy || !value.trim()}>
@@ -241,7 +241,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
 
       {error && (
         <p className="dash-banner" role="status">
-          ⚠ {error}
+          <span aria-hidden="true">⚠</span> {error}
         </p>
       )}
 
@@ -324,7 +324,7 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
           return (
             <li key={`fork-${first.walletId}`} className="dash-alert">
               <p className="dash-alert-title">
-                <span className="dash-status">⛔ KRYTYCZNE</span> Podwójne wydanie — {first.displayName}
+                <span className="dash-status"><span aria-hidden="true">⛔</span> KRYTYCZNE</span> Podwójne wydanie — {first.displayName}
               </p>
               <p>
                 Konto do windykacji: <strong className="dash-mono">{first.bankAccountId}</strong> · portfel{" "}
@@ -349,7 +349,7 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
         {data.rxClones.map((c) => (
           <li key={`rx-${c.rxNullifierHex}`} className="dash-alert">
             <p className="dash-alert-title">
-              <span className="dash-status">⛔ KRYTYCZNE</span> Sklonowana e-Recepta
+              <span className="dash-status"><span aria-hidden="true">⛔</span> KRYTYCZNE</span> Sklonowana e-Recepta
             </p>
             <p>
               Najpierw <strong>{c.merchantA}</strong>, potem ponownie w <strong>{c.merchantB}</strong> · ślepy hash{" "}
@@ -588,7 +588,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
         listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.
       </p>
       {hasInactive && (
-        <p style={{ marginBottom: "0.75rem" }}>
+        <p className="dash-batch-row">
           <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueBatchCodes()}>
             Wygeneruj kody dla wszystkich nieaktywnych
           </button>
@@ -596,7 +596,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
       )}
       {error && (
         <p className="dash-banner" role="status">
-          ⚠ {error}
+          <span aria-hidden="true">⚠</span> {error}
         </p>
       )}
       {merchants && (

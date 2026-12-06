@@ -359,7 +359,7 @@ export function ClientPage() {
             <ul className="rx-list">
               {wallet.prescriptions.map((rx) => (
                 <li key={rx.prescriptionId} className={rx.dispensed ? "muted" : ""}>
-                  💊 {rx.drugLabel} — 0 PLN {rx.dispensed ? "(zrealizowana)" : "(aktywna)"}
+                  <span aria-hidden="true">💊</span> {rx.drugLabel} — 0 PLN {rx.dispensed ? "(zrealizowana)" : "(aktywna)"}
                 </li>
               ))}
             </ul>

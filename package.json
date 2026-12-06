@@ -21,6 +21,7 @@
     "test:device": "node tests/device/phone-bridge.mjs",
     "test:framework": "node scripts/verify-all.mjs",
     "test:backend-fast": "node scripts/backend-watch-check.mjs",
+    "test:frontend-fast": "node scripts/frontend-watch-check.mjs",
     "proto:gen": "pbjs -t static-module -w es6 --es6 --force-number --keep-case --no-delimited --no-service --dependency protobufjs/minimal.js -o packages/core/src/generated/mtarcza.js proto/mtarcza.proto && pbts -o packages/core/src/generated/mtarcza.d.ts packages/core/src/generated/mtarcza.js && node scripts/proto-postprocess.mjs",
     "dev:server": "npm run dev -w @mtarcza/server",
     "dev:pwa": "npm run dev -w @mtarcza/pwa"

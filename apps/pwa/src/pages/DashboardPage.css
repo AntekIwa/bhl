@@ -80,6 +80,11 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dash-btn:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 .dash-btn:disabled {
@@ -101,7 +106,12 @@
 
 .dash-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.dash-batch-row {
+  margin-bottom: 12px;
 }
 
 .dash-code {
@@ -159,6 +169,13 @@
   box-shadow: 0 0 0 1.5px var(--dash-signal);
 }
 
+@media (forced-colors: active) {
+  .dash-login input:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .dash-login .dash-btn {
   min-height: 56px;
 }
@@ -180,14 +197,27 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 40px 48px;
+  align-items: stretch;
 }
 
 /* --- KPI: same liczby, bez ramek ---------------------------------------------------- */
 
 .dash-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px 32px;
+}
+
+@media (max-width: 900px) {
+  .dash-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .dash-kpis {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dash-kpi {
@@ -401,4 +431,10 @@
   background: transparent;
   border-color: var(--dash-edge);
   color: var(--dash-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash * {
+    transition: none !important;
+  }
 }

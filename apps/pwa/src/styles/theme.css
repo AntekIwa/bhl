@@ -43,6 +43,7 @@ body {
   margin: 0;
   background: var(--bg);
   min-height: 100dvh;
+  overflow-x: clip;
 }
 
 :focus-visible {
@@ -286,6 +287,11 @@ details.card[open] > summary {
   line-height: 1.2;
   cursor: pointer;
   touch-action: manipulation;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -355,11 +361,13 @@ details.card[open] > summary {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chip:active {
   border-color: var(--signal);
   color: var(--signal);
+  transform: scale(0.97);
 }
 
 .segmented {
@@ -381,6 +389,11 @@ details.card[open] > summary {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.segmented button:active {
+  transform: scale(0.97);
 }
 
 .segmented button.active {
@@ -419,6 +432,15 @@ textarea:focus-visible {
   outline: none;
   border-color: var(--signal);
   box-shadow: 0 0 0 1.5px var(--signal);
+}
+
+@media (forced-colors: active) {
+  .field select:focus-visible,
+  .field input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .amount-input {
