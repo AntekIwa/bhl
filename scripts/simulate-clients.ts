@@ -139,7 +139,13 @@ const STEP_SEC = Number(opt["step-sec"]);
 const SYNC_EVERY = Number(opt["sync-every"]);
 const DELAY_MS = Number(opt["delay-ms"]);
 
-const DRUGS = ["Insulina 100 j.m.", "Metformina 500 mg", "Salbutamol (inhalator)", "Lewotyroksyna 50 µg", "Bisoprolol 5 mg"];
+const DRUGS = [
+  "Insulina 100 j.m.",
+  "Metformina 500 mg",
+  "Salbutamol (inhalator)",
+  "Lewotyroksyna 50 µg",
+  "Bisoprolol 5 mg",
+];
 
 // Deterministyczny generator (mulberry32), żeby przebiegi dało się powtórzyć.
 let rngState = Number(opt.seed) >>> 0;
@@ -365,8 +371,7 @@ async function prepare(): Promise<{ phones: SimPhone[]; terminals: Map<number, S
       client,
       wallet: w.value,
       snapshot: s.role === "honest" ? null : structuredClone(w.value),
-      actionsLeft:
-        s.role === "honest" ? TX_PER_CLIENT : s.role === "fraud" ? ATTACKS_PER_FRAUD : CLONES_PER_CLONER + 1,
+      actionsLeft: s.role === "honest" ? TX_PER_CLIENT : s.role === "fraud" ? ATTACKS_PER_FRAUD : CLONES_PER_CLONER + 1,
       lastMerchant: null,
       attacks: [],
     });
@@ -378,7 +383,12 @@ async function prepare(): Promise<{ phones: SimPhone[]; terminals: Map<number, S
 // ---------------------------------------------------------------------------
 // Jedna wymiana dwóch kodów QR (offline)
 // ---------------------------------------------------------------------------
-async function transact(phone: SimPhone, term: SimTerminal, amountGrosze: number, prescriptionId?: string): Promise<"ok" | string> {
+async function transact(
+  phone: SimPhone,
+  term: SimTerminal,
+  amountGrosze: number,
+  prescriptionId?: string,
+): Promise<"ok" | string> {
   clockSec += STEP_SEC;
   const category = prescriptionId ? ProductCategory.CATEGORY_PRESCRIPTION : categoryFor(term.meta);
   const req = await merchantCreateRequest(term.ctx, term.state, { amountGrosze, category }, clockSec, clockSec * 1000);
@@ -389,7 +399,13 @@ async function transact(phone: SimPhone, term: SimTerminal, amountGrosze: number
     bump(stats.clientRefused, prompt.error);
     return prompt.error;
   }
-  const signed = await clientProcessRequestAndSign(phone.wallet, prompt.value, phone.client, { prescriptionId }, clockSec * 1000);
+  const signed = await clientProcessRequestAndSign(
+    phone.wallet,
+    prompt.value,
+    phone.client,
+    { prescriptionId },
+    clockSec * 1000,
+  );
   phone.wallet = signed.nextWallet;
 
   const commit = await merchantVerifyAndCommit(term.ctx, term.state, signed.qrText, trust, clockSec, clockSec * 1000);
@@ -520,7 +536,9 @@ async function run(): Promise<void> {
 
   console.log("\n=== Wynik symulacji ===");
   console.log(`Czas symulowany: ${Math.round((clockSec - startSec) / 60)} min, transakcji: ${txCount}`);
-  console.log(`Przyjęte offline: ${stats.accepted} (${zl(stats.acceptedGrosze)}), e-Recepty uczciwych pacjentów: ${stats.rxHonest}`);
+  console.log(
+    `Przyjęte offline: ${stats.accepted} (${zl(stats.acceptedGrosze)}), e-Recepty uczciwych pacjentów: ${stats.rxHonest}`,
+  );
   console.log(`Odrzucone przez terminal: ${JSON.stringify(Object.fromEntries(stats.rejected))}`);
   console.log(`Odmowa po stronie klienta: ${JSON.stringify(Object.fromEntries(stats.clientRefused))}`);
   console.log(
@@ -540,10 +558,14 @@ async function run(): Promise<void> {
     `Panel Sztabu: ${tel.detectedForks.length} alertów podwójnego wydania, ${tel.rxClones.length} klonów e-Recept; ` +
       `złapani oszuści: ${caughtFrauds.size}/${N_FRAUDS}, wykryte sklonowane recepty: ${tel.rxClones.length}/${N_RX_CLONERS}`,
   );
-  console.log(`Przepływy dzielnic: ${tel.districtFlows.length} par, łącznie ${tel.districtFlows.reduce((s, f) => s + f.crossingCount, 0)} przejść`);
+  console.log(
+    `Przepływy dzielnic: ${tel.districtFlows.length} par, łącznie ${tel.districtFlows.reduce((s, f) => s + f.crossingCount, 0)} przejść`,
+  );
   if (opt.save) saveRun(path.resolve(opt.save), tel, phones);
   console.log("\nPamiętaj: terminale fizycznych telefonów trzeba aktywować ponownie.");
-  console.log("Sprzątanie: „Reset demo”, potem --cleanup; na instancji z tunelu (produkcja, reset = 403) przywróć kopię bazy z początku przebiegu.");
+  console.log(
+    "Sprzątanie: „Reset demo”, potem --cleanup; na instancji z tunelu (produkcja, reset = 403) przywróć kopię bazy z początku przebiegu.",
+  );
 }
 
 /** Ile ataków przechodzi, zanim pierwszy terminal zablokuje atakującego (kula śnieżna flagi FORK). */
@@ -556,7 +578,9 @@ function attackerStats(phones: SimPhone[], role: Role) {
   return {
     atakujacy: attackers.length,
     zablokowaniOfflineChociazRaz: firstBlock.filter((i) => i >= 0).length,
-    srednioUdanychAtakowPrzedPierwszaBlokada: Number((attackers.length ? sum(passedBefore) / attackers.length : 0).toFixed(1)),
+    srednioUdanychAtakowPrzedPierwszaBlokada: Number(
+      (attackers.length ? sum(passedBefore) / attackers.length : 0).toFixed(1),
+    ),
     poPierwszejBlokadzieZablokowano: sum(after.map((a) => a.filter((x) => !x).length)),
     poPierwszejBlokadziePrzeszlo: sum(after.map((a) => a.filter(Boolean).length)),
   };
@@ -564,7 +588,10 @@ function attackerStats(phones: SimPhone[], role: Role) {
 
 function attackerSummary(phones: SimPhone[]): string[] {
   const out: string[] = [];
-  for (const [role, name] of [["fraud", "Oszuści"], ["cloner", "Klonerzy recept"]] as const) {
+  for (const [role, name] of [
+    ["fraud", "Oszuści"],
+    ["cloner", "Klonerzy recept"],
+  ] as const) {
     const s = attackerStats(phones, role);
     if (s.atakujacy === 0) continue;
     out.push(
@@ -621,12 +648,9 @@ function saveRun(file: string, tel: TelemetryDashboardResponse, phones: SimPhone
     parametry_json TEXT NOT NULL,
     wyniki_json TEXT NOT NULL
   )`);
-  db.prepare("INSERT INTO symulacja_przebieg (zapisano, scenariusz, parametry_json, wyniki_json) VALUES (?, ?, ?, ?)").run(
-    new Date().toISOString(),
-    opt.scenario!,
-    JSON.stringify(params),
-    JSON.stringify(results),
-  );
+  db.prepare(
+    "INSERT INTO symulacja_przebieg (zapisano, scenariusz, parametry_json, wyniki_json) VALUES (?, ?, ?, ?)",
+  ).run(new Date().toISOString(), opt.scenario!, JSON.stringify(params), JSON.stringify(results));
   db.close();
   console.log(`Zapisano przebieg: ${file} (baza Centrali + tabela symulacja_przebieg)`);
 }

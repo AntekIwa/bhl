@@ -27,7 +27,9 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
     const phoneFraudClone = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Phone_Fraud_2ndDevice");
     const termMokotow = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Terminal_Mokotow");
     const termWola = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Terminal_Wola");
-    const dashboard = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Screen_Dashboard", { desktop: true });
+    const dashboard = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Screen_Dashboard", {
+      desktop: true,
+    });
 
     const allPhones = [phoneSenior, phoneHonest, phoneFraud, phoneFraudClone, termMokotow, termWola, dashboard];
 

@@ -166,7 +166,13 @@ class Terminal {
 
     const prompt = await clientParseRequest(wallet, req.qrText, trust, clock);
     if (!prompt.ok) throw new Error(`clientParseRequest: ${prompt.error}`);
-    const signed = await clientProcessRequestAndSign(wallet, prompt.value, device.client, { prescriptionId }, clock * 1000);
+    const signed = await clientProcessRequestAndSign(
+      wallet,
+      prompt.value,
+      device.client,
+      { prescriptionId },
+      clock * 1000,
+    );
 
     const result = await merchantVerifyAndCommit(this.ctx, this.state, signed.qrText, trust, clock, clock * 1000);
     this.state = result.nextState;
@@ -265,7 +271,10 @@ describe("Katalog i aktywacja terminali", () => {
     const res = await app.inject({ method: "GET", url: "/api/admin/merchants", headers: STAFF_AUTH });
     const status = res.json<AdminMerchantsResponse>().merchants;
     expect(status).toHaveLength(DEMO_MERCHANTS.length);
-    expect(status.find((m) => m.merchantId === 1)).toMatchObject({ enrolledAtSec: clock, activationCodeExpiresAtSec: null });
+    expect(status.find((m) => m.merchantId === 1)).toMatchObject({
+      enrolledAtSec: clock,
+      activationCodeExpiresAtSec: null,
+    });
     expect(status.find((m) => m.merchantId === 6)).toMatchObject({ enrolledAtSec: null });
     expect(status.find((m) => m.merchantId === 6)!.activationCodeExpiresAtSec).toBeGreaterThan(clock);
   });
@@ -386,7 +395,11 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
 
   describe("odnowienie na tym samym telefonie nie tworzy nowego portfela", () => {
     const revokeWallet = (profileId: DemoProfileId, walletId: string) =>
-      app.inject({ method: "POST", url: "/api/certificates/revoke", payload: { peselHash: citizen(profileId).peselHash, walletId } });
+      app.inject({
+        method: "POST",
+        url: "/api/certificates/revoke",
+        payload: { peselHash: citizen(profileId).peselHash, walletId },
+      });
 
     it("odnowienie: ten sam wallet_id, przedłużona ważność; nowy portfel dopiero po wygaśnięciu", async () => {
       const phone = await newDevice("honest");
@@ -432,7 +445,11 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
 
       const t = await telemetry();
       expect(t.detectedForks).toHaveLength(1);
-      expect(t.detectedForks[0]).toMatchObject({ walletId: oldCertWallet.walletId, conflictingSeq: 1, displayName: "Oszust" });
+      expect(t.detectedForks[0]).toMatchObject({
+        walletId: oldCertWallet.walletId,
+        conflictingSeq: 1,
+        displayName: "Oszust",
+      });
     });
 
     it("klient przenosi stan wydatków przy odnowieniu (bez fałszywego forka)", async () => {
@@ -442,7 +459,13 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
       wallet = (await klos.pay(wallet, phone, 3000)).wallet;
 
       const res = await issueRaw(phone);
-      const renewed = await createClientWalletState("honest", res.json<IssueCertResponse>(), phone.client, trust, wallet);
+      const renewed = await createClientWalletState(
+        "honest",
+        res.json<IssueCertResponse>(),
+        phone.client,
+        trust,
+        wallet,
+      );
       if (!renewed.ok) throw new Error(renewed.error);
       expect(renewed.value).toMatchObject({ walletId: wallet.walletId, txSeq: 1, cumulativeSpentGrosze: 3000 });
       expect(renewed.value.prevTxHashHex).toBe(wallet.prevTxHashHex);
@@ -517,17 +540,35 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     });
     // Fundusz gwarancyjny: oba sklepy przyjęły paragon offline w dobrej wierze -> oba dostają wypłatę,
     // a kwoty z konfliktu są oznaczone do windykacji od oszusta.
-    expect(settledOf(t, 2)).toMatchObject({ txCount: 2, totalGrosze: 9500, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
-    expect(settledOf(t, 6)).toMatchObject({ txCount: 1, totalGrosze: 8000, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
+    expect(settledOf(t, 2)).toMatchObject({
+      txCount: 2,
+      totalGrosze: 9500,
+      fundGuaranteedGrosze: 8000,
+      rejectedTxCount: 0,
+    });
+    expect(settledOf(t, 6)).toMatchObject({
+      txCount: 1,
+      totalGrosze: 8000,
+      fundGuaranteedGrosze: 8000,
+      rejectedTxCount: 0,
+    });
     expect(settledOf(t, 5)).toMatchObject({ txCount: 1, totalGrosze: 2000, fundGuaranteedGrosze: 0 });
     expect(t.detectedForks[0]!.amountGrosze).toBe(8000);
 
     expect(t.districtFlows).toEqual([{ fromDistrict: "Mokotów", toDistrict: "Wola", crossingCount: 1 }]);
     expect(t.districtConsumption).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ districtName: "Mokotów", category: ProductCategory.CATEGORY_FOOD, totalGrosze: 8000 }),
+        expect.objectContaining({
+          districtName: "Mokotów",
+          category: ProductCategory.CATEGORY_FOOD,
+          totalGrosze: 8000,
+        }),
         expect.objectContaining({ districtName: "Wola", category: ProductCategory.CATEGORY_WATER, totalGrosze: 8000 }),
-        expect.objectContaining({ districtName: "Mokotów", category: ProductCategory.CATEGORY_WATER, totalGrosze: 1500 }),
+        expect.objectContaining({
+          districtName: "Mokotów",
+          category: ProductCategory.CATEGORY_WATER,
+          totalGrosze: 1500,
+        }),
         expect.objectContaining({ districtName: "Wola", category: ProductCategory.CATEGORY_FOOD, totalGrosze: 2000 }),
       ]),
     );
@@ -559,7 +600,12 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     expect(t.detectedForks).toHaveLength(1);
     expect(t.detectedForks[0]).toMatchObject({ displayName: "Oszust", conflictingSeq: 1 });
     expect(settledOf(t, 2)).toMatchObject({ totalGrosze: 9000, fundGuaranteedGrosze: 8000, rejectedTxCount: 0 });
-    expect(settledOf(t, 3)).toMatchObject({ txCount: 1, totalGrosze: 500, fundGuaranteedGrosze: 0, rejectedTxCount: 1 });
+    expect(settledOf(t, 3)).toMatchObject({
+      txCount: 1,
+      totalGrosze: 500,
+      fundGuaranteedGrosze: 0,
+      rejectedTxCount: 1,
+    });
   });
 
   it("CUJ 2: klon e-Recepty wydany w dwóch aptekach offline -> 1 klon (bez dublowania jako fork), oba wydania w zużyciu", async () => {
@@ -582,7 +628,11 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
 
     const t = await telemetry();
     expect(t.rxClones).toEqual([
-      { rxNullifierHex: expect.stringMatching(/^[0-9a-f]{16}$/), merchantA: "Apteka Centrum", merchantB: "Apteka Wola" },
+      {
+        rxNullifierHex: expect.stringMatching(/^[0-9a-f]{16}$/),
+        merchantA: "Apteka Centrum",
+        merchantB: "Apteka Wola",
+      },
     ]);
     expect(t.detectedForks).toHaveLength(0); // ta sama e-Recepta = klon, nie „podwójne wydanie pieniędzy”
     // Lek fizycznie wydano dwa razy — zużycie dla sztabu liczy oba wydania.
@@ -824,7 +874,9 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
 
   it("batch activation codes i demo reset działają tylko ze sztabem (401 bez tokenu, 403 w produkcji)", async () => {
     // Bez tokenu -> 401
-    expect((await app.inject({ method: "POST", url: "/api/admin/merchants/activation-codes/batch" })).statusCode).toBe(401);
+    expect((await app.inject({ method: "POST", url: "/api/admin/merchants/activation-codes/batch" })).statusCode).toBe(
+      401,
+    );
     expect((await app.inject({ method: "POST", url: "/api/admin/demo/reset" })).statusCode).toBe(401);
 
     // Aktywuj punkt 1, potem batch dla nieaktywnych -> powinno wygenerować 5 kodów (2..6)
@@ -837,7 +889,9 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     });
     expect(batchRes.statusCode).toBe(200);
     const batch = batchRes.json<BatchActivationCodesResponse>();
-    expect(batch.codes.map((c) => c.merchantId)).toEqual(DEMO_MERCHANTS.map((m) => m.merchantId).filter((id) => id !== 1));
+    expect(batch.codes.map((c) => c.merchantId)).toEqual(
+      DEMO_MERCHANTS.map((m) => m.merchantId).filter((id) => id !== 1),
+    );
 
     // Użyj kodu z batcha do aktywacji punktu 2 i zrób transakcję
     const keys2 = await generateDeviceKeyPair();

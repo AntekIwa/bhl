@@ -345,7 +345,8 @@ async function main() {
     `| Etap | Status | Zakres / Testy | Czas |`,
     `| --- | --- | ---: | ---: |`,
     ...stages.map(
-      (s) => `| \`${s.id}\` | ${s.ok ? "PASS" : "**FAIL**"} | ${s.tests ?? "—"} | ${(s.durationMs / 1000).toFixed(2)} s |`,
+      (s) =>
+        `| \`${s.id}\` | ${s.ok ? "PASS" : "**FAIL**"} | ${s.tests ?? "—"} | ${(s.durationMs / 1000).toFixed(2)} s |`,
     ),
     ``,
   ];

@@ -12,7 +12,11 @@ function subscribeOnline(cb: () => void) {
 
 /** Stan sieci przeglądarki (navigator.onLine). */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
 }
 
 /** Wartość w localStorage (wybór profilu / punktu przeżywa odświeżenie strony offline). */
@@ -37,7 +41,7 @@ export function useAction(): {
 } {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async <T,>(fn: () => Promise<T>) => {
+  const run = useCallback(async <T>(fn: () => Promise<T>) => {
     setBusy(true);
     setError(null);
     try {

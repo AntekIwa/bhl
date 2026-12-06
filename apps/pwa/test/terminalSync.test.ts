@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { shouldAutoSync, type AutoSyncConditions } from "../src/lib/terminalSync";
 
-const ready: AutoSyncConditions = { activated: true, online: true, idle: true, unsyncedReceipts: 2, pendingFlowEdges: 0 };
+const ready: AutoSyncConditions = {
+  activated: true,
+  online: true,
+  idle: true,
+  unsyncedReceipts: 2,
+  pendingFlowEdges: 0,
+};
 
 describe("lib/terminalSync.ts — automatyczna synchronizacja", () => {
   it("wysyła, gdy aktywny terminal jest online, bezczynny i ma niewysłane dane", () => {

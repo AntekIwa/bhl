@@ -82,9 +82,11 @@ describe("api.ts", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ code: ErrorCode.FORK_DETECTED, message: "Zły podpis" }), { status: 400 }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ code: ErrorCode.FORK_DETECTED, message: "Zły podpis" }), { status: 400 }),
+        ),
     );
     await expect(postSync(new Uint8Array([1]))).rejects.toEqual(
       expect.objectContaining({

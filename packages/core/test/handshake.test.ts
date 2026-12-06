@@ -125,7 +125,14 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
     expect(w1.txSeq).toBe(1);
     expect(w1.cumulativeSpentGrosze).toBe(4500);
 
-    const commit1 = await merchantVerifyAndCommit(klosCtx, klosState, signed1.qrText, trust, NOW_SEC + 2, NOW_MS + 2000);
+    const commit1 = await merchantVerifyAndCommit(
+      klosCtx,
+      klosState,
+      signed1.qrText,
+      trust,
+      NOW_SEC + 2,
+      NOW_MS + 2000,
+    );
     expect(commit1.ok).toBe(true);
     if (!commit1.ok) return;
     klosState = commit1.nextState;
@@ -148,7 +155,14 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
     const signed2 = await clientProcessRequestAndSign(w1, prompt2.value, client, {}, NOW_MS + 61_000);
     expect(signed2.frameRawBytes).toBeLessThanOrEqual(QR_FRAME_MAX_RAW_BYTES);
 
-    const commit2 = await merchantVerifyAndCommit(rógCtx, rógState, signed2.qrText, trust, NOW_SEC + 62, NOW_MS + 62_000);
+    const commit2 = await merchantVerifyAndCommit(
+      rógCtx,
+      rógState,
+      signed2.qrText,
+      trust,
+      NOW_SEC + 62,
+      NOW_MS + 62_000,
+    );
     expect(commit2.ok).toBe(true);
     if (!commit2.ok) return;
     expect(commit2.nextState.crdt.wallets.find((w) => w.walletIdShortHex === w1.walletIdShortHex)?.totalSpent).toBe(
@@ -506,7 +520,14 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
     const pValid = await clientParseRequest(wallet, overTotalReq.qrText, trust, NOW_SEC + 1);
     if (!pValid.ok) throw new Error(pValid.error);
     const sValid = await clientProcessRequestAndSign(wallet, pValid.value, client, {}, NOW_MS + 1000);
-    const expiredCommit = await merchantVerifyAndCommit(klos, klosState, sValid.qrText, trust, expiredTime, NOW_MS + 2000);
+    const expiredCommit = await merchantVerifyAndCommit(
+      klos,
+      klosState,
+      sValid.qrText,
+      trust,
+      expiredTime,
+      NOW_MS + 2000,
+    );
     expect(expiredCommit.ok).toBe(false);
     if (!expiredCommit.ok) {
       expect(expiredCommit.error).toBe(ErrorCode.EXPIRED_CERTIFICATE);
@@ -521,7 +542,14 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
       NOW_MS + 20_000,
     );
     klosState = freshReq.nextState;
-    const replayCommit = await merchantVerifyAndCommit(klos, klosState, sValid.qrText, trust, NOW_SEC + 21, NOW_MS + 21_000);
+    const replayCommit = await merchantVerifyAndCommit(
+      klos,
+      klosState,
+      sValid.qrText,
+      trust,
+      NOW_SEC + 21,
+      NOW_MS + 21_000,
+    );
     expect(replayCommit.ok).toBe(false);
     if (!replayCommit.ok) {
       expect(replayCommit.error).toBe(ErrorCode.NONCE_MISMATCH);

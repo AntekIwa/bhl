@@ -38,8 +38,7 @@ const CA_KEY_NAME = "ca";
  */
 export async function loadCertificateAuthority(db: DatabaseSync): Promise<CertificateAuthority> {
   const row = db.prepare("SELECT jwk_json FROM system_keys WHERE key_name = ?").get(CA_KEY_NAME) as
-    | { jwk_json: string }
-    | undefined;
+    { jwk_json: string } | undefined;
   if (!row) {
     db.prepare("INSERT INTO system_keys (key_name, jwk_json) VALUES (?, ?)").run(
       CA_KEY_NAME,

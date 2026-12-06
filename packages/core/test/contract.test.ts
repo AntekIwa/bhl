@@ -74,9 +74,19 @@ describe("seed.ts", () => {
   it("profile obywateli: senior ma darmową e-Receptę z 16 B solą", () => {
     expect(DEMO_CITIZENS.map((c) => c.profileId).slice(0, 3)).toEqual(["senior", "honest", "fraud"]);
     expect(DEMO_CITIZENS.map((c) => c.profileId).slice(3)).toEqual([
-      "client1", "client2", "client3", "client4", "client5", "fraud1", "fraud2",
+      "client1",
+      "client2",
+      "client3",
+      "client4",
+      "client5",
+      "fraud1",
+      "fraud2",
     ]);
-    expect(DEMO_CITIZENS.filter((c) => c.prescriptions.length > 0).map((c) => c.profileId)).toEqual(["senior", "client1", "client2"]);
+    expect(DEMO_CITIZENS.filter((c) => c.prescriptions.length > 0).map((c) => c.profileId)).toEqual([
+      "senior",
+      "client1",
+      "client2",
+    ]);
     const rxIds = DEMO_CITIZENS.flatMap((c) => c.prescriptions.map((rx) => rx.prescriptionId));
     expect(new Set(rxIds).size).toBe(rxIds.length);
     expect(new Set(DEMO_CITIZENS.map((c) => c.peselHash)).size).toBe(DEMO_CITIZENS.length);

@@ -132,12 +132,11 @@ function buildStages() {
       title: "Unit testy @mtarcza/core",
       vitestJson: path.join(RESULTS_DIR, "vitest-core.json"),
       run: () =>
-        runProcess(NPX_CMD, [
-          "vitest",
-          "run",
-          "--reporter=json",
-          `--outputFile=${path.join(RESULTS_DIR, "vitest-core.json")}`,
-        ], { cwd: path.join(REPO_ROOT, "packages/core") }),
+        runProcess(
+          NPX_CMD,
+          ["vitest", "run", "--reporter=json", `--outputFile=${path.join(RESULTS_DIR, "vitest-core.json")}`],
+          { cwd: path.join(REPO_ROOT, "packages/core") },
+        ),
     },
     {
       id: "unit:server",
@@ -145,12 +144,11 @@ function buildStages() {
       title: "Integracyjne testy @mtarcza/server",
       vitestJson: path.join(RESULTS_DIR, "vitest-server.json"),
       run: () =>
-        runProcess(NPX_CMD, [
-          "vitest",
-          "run",
-          "--reporter=json",
-          `--outputFile=${path.join(RESULTS_DIR, "vitest-server.json")}`,
-        ], { cwd: path.join(REPO_ROOT, "apps/server") }),
+        runProcess(
+          NPX_CMD,
+          ["vitest", "run", "--reporter=json", `--outputFile=${path.join(RESULTS_DIR, "vitest-server.json")}`],
+          { cwd: path.join(REPO_ROOT, "apps/server") },
+        ),
     },
     {
       id: "unit:pwa",
@@ -158,12 +156,11 @@ function buildStages() {
       title: "Unit testy @mtarcza/pwa",
       vitestJson: path.join(RESULTS_DIR, "vitest-pwa.json"),
       run: () =>
-        runProcess(NPX_CMD, [
-          "vitest",
-          "run",
-          "--reporter=json",
-          `--outputFile=${path.join(RESULTS_DIR, "vitest-pwa.json")}`,
-        ], { cwd: path.join(REPO_ROOT, "apps/pwa") }),
+        runProcess(
+          NPX_CMD,
+          ["vitest", "run", "--reporter=json", `--outputFile=${path.join(RESULTS_DIR, "vitest-pwa.json")}`],
+          { cwd: path.join(REPO_ROOT, "apps/pwa") },
+        ),
     },
     {
       id: "spec",
@@ -228,12 +225,12 @@ function renderMarkdownReport(summary) {
 
   for (const s of summary.stages) {
     const countStr = s.tests ? `${s.tests.passed}/${s.tests.total}` : "—";
-    lines.push(`| \`${s.id}\` — ${s.title} | ${s.ok ? "PASS" : "**FAIL**"} | ${countStr} | ${(s.durationMs / 1000).toFixed(1)} s |`);
+    lines.push(
+      `| \`${s.id}\` — ${s.title} | ${s.ok ? "PASS" : "**FAIL**"} | ${countStr} | ${(s.durationMs / 1000).toFixed(1)} s |`,
+    );
   }
 
-  const allFailures = summary.stages.flatMap((s) =>
-    (s.failures ?? []).map((f) => ({ stage: s.id, ...f })),
-  );
+  const allFailures = summary.stages.flatMap((s) => (s.failures ?? []).map((f) => ({ stage: s.id, ...f })));
 
   if (allFailures.length > 0) {
     lines.push(``, `## Lista niespełnionych wymagań / błędów do naprawy (dla pętli /goal)`, ``);

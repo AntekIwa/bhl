@@ -42,7 +42,9 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
   const findActiveLease = db.prepare(
     "SELECT wallet_id, device_pubkey_b64, valid_until_sec FROM active_leases WHERE pesel_hash = ? AND revoked_at_sec IS NULL",
   );
-  const revokeLease = db.prepare("UPDATE active_leases SET revoked_at_sec = ? WHERE wallet_id = ? AND revoked_at_sec IS NULL");
+  const revokeLease = db.prepare(
+    "UPDATE active_leases SET revoked_at_sec = ? WHERE wallet_id = ? AND revoked_at_sec IS NULL",
+  );
   const insertLease = db.prepare(
     `INSERT INTO active_leases (wallet_id, wallet_id_short, pesel_hash, device_pubkey_b64, valid_until_sec, revoked_at_sec)
      VALUES (?, ?, ?, ?, ?, NULL)`,
@@ -77,7 +79,10 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
    * urządzenia); inaczej null. Odnowienie na tym samym urządzeniu nie jest zmianą telefonu.
    */
   const handoverBlockedUntil = (peselHash: string, pubkeyB64: string, now: number): number | null => {
-    const rows = validDevices.all(peselHash, now) as unknown as Array<{ device_pubkey_b64: string; valid_until_sec: number }>;
+    const rows = validDevices.all(peselHash, now) as unknown as Array<{
+      device_pubkey_b64: string;
+      valid_until_sec: number;
+    }>;
     if (rows.some((r) => r.device_pubkey_b64 === pubkeyB64)) return null;
     if (rows.length + 1 <= MAX_DEVICES_WITH_VALID_CERT) return null;
     return Math.min(...rows.map((r) => Number(r.valid_until_sec)));

@@ -85,7 +85,9 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
   app.post("/api/sync", async (req, reply) => {
     const body = req.body;
     if (!Buffer.isBuffer(body) || body.length === 0) {
-      return reply.code(415).send(errorBody("BAD_REQUEST", "Body: application/octet-stream z SignedEnvelope(PAYLOAD_SYNC_UPLOAD)"));
+      return reply
+        .code(415)
+        .send(errorBody("BAD_REQUEST", "Body: application/octet-stream z SignedEnvelope(PAYLOAD_SYNC_UPLOAD)"));
     }
 
     const upload = await openSyncUpload(new Uint8Array(body), ctx.trust);
@@ -113,8 +115,7 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         opened.value.cumulativeSpentGrosze < opened.value.amountGrosze ||
         (opened.value.category === ProductCategory.CATEGORY_PRESCRIPTION &&
           (!opened.value.rxNullifierHex || !isPharmacy)) ||
-        (opened.value.merchantTimestampSec > 0 &&
-          opened.value.merchantTimestampSec >= opened.value.certValidUntilSec)
+        (opened.value.merchantTimestampSec > 0 && opened.value.merchantTimestampSec >= opened.value.certValidUntilSec)
       ) {
         invalidRejected++;
         continue;
@@ -163,8 +164,7 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         let rxClone = false;
         if (effectiveRxNullifier) {
           const first = findFirstRxUse.get(effectiveRxNullifier, r.txHashHex) as
-            | { tx_hash: string; merchant_id: number; merchant_timestamp_sec: number }
-            | undefined;
+            { tx_hash: string; merchant_id: number; merchant_timestamp_sec: number } | undefined;
           if (first) {
             rxClone = true;
             const firstIsEarlier =
@@ -247,7 +247,8 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
               | undefined;
             const nextViolation =
               next !== undefined &&
-              ((next.amount_grosze > 0 && next.cumulative_spent_grosze < r.cumulativeSpentGrosze + next.amount_grosze) ||
+              ((next.amount_grosze > 0 &&
+                next.cumulative_spent_grosze < r.cumulativeSpentGrosze + next.amount_grosze) ||
                 next.cumulative_spent_grosze < r.cumulativeSpentGrosze);
             if (nextViolation && next) {
               const pesel = (findPesel.get(r.walletId) as { pesel_hash: string } | undefined)?.pesel_hash ?? null;
@@ -377,11 +378,13 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         receiptAB64Url: f.receipt_a_b64url,
         receiptBB64Url: f.receipt_b_b64url,
       })),
-      rxClones: (qRxClones.all() as Array<{ rx_nullifier: string; merchant_a: number; merchant_b: number }>).map((c) => ({
-        rxNullifierHex: c.rx_nullifier,
-        merchantA: merchantName(Number(c.merchant_a)),
-        merchantB: merchantName(Number(c.merchant_b)),
-      })),
+      rxClones: (qRxClones.all() as Array<{ rx_nullifier: string; merchant_a: number; merchant_b: number }>).map(
+        (c) => ({
+          rxNullifierHex: c.rx_nullifier,
+          merchantA: merchantName(Number(c.merchant_a)),
+          merchantB: merchantName(Number(c.merchant_b)),
+        }),
+      ),
       districtConsumption: (
         qConsumption.all() as Array<{ district_id: number; category: number; tx_count: number; total: number }>
       ).map((r) => ({
@@ -391,13 +394,13 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         txCount: Number(r.tx_count),
         totalGrosze: Number(r.total),
       })),
-      districtFlows: (qFlows.all() as Array<{ from_district: number; to_district: number; crossing_count: number }>).map(
-        (f) => ({
-          fromDistrict: districtName(Number(f.from_district)),
-          toDistrict: districtName(Number(f.to_district)),
-          crossingCount: Number(f.crossing_count),
-        }),
-      ),
+      districtFlows: (
+        qFlows.all() as Array<{ from_district: number; to_district: number; crossing_count: number }>
+      ).map((f) => ({
+        fromDistrict: districtName(Number(f.from_district)),
+        toDistrict: districtName(Number(f.to_district)),
+        crossingCount: Number(f.crossing_count),
+      })),
     };
   });
 }

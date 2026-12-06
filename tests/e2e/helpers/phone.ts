@@ -157,7 +157,10 @@ export class SimulatedPhone {
       await normalSelect.selectOption(profileId);
     }
     // Czekamy aż stan portfela przeładuje się z IndexedDB
-    await this.page.locator("p:has-text('Ładowanie portfela')").waitFor({ state: "hidden", timeout: 10_000 }).catch(() => {});
+    await this.page
+      .locator("p:has-text('Ładowanie portfela')")
+      .waitFor({ state: "hidden", timeout: 10_000 })
+      .catch(() => {});
   }
 
   async issueClientCertificateOnline(): Promise<void> {
@@ -190,10 +193,13 @@ export class SimulatedPhone {
   async selectMerchant(merchantId: number): Promise<void> {
     await this.page.locator("section.terminal-head select").selectOption(String(merchantId));
     await this.page.locator(`text=ID ${merchantId} ·`).waitFor({ state: "visible", timeout: 10_000 });
-    await this.page.locator("input.activation-input, input.amount-input, button:has-text('e-Recepta (0 PLN)')").first().waitFor({
-      state: "visible",
-      timeout: 10_000,
-    });
+    await this.page
+      .locator("input.activation-input, input.amount-input, button:has-text('e-Recepta (0 PLN)')")
+      .first()
+      .waitFor({
+        state: "visible",
+        timeout: 10_000,
+      });
   }
 
   /** Logowanie sztabu na /dashboard i oczekiwanie na sekcję Terminale. */
@@ -291,7 +297,10 @@ export class SimulatedPhone {
   }
 
   /** Pełna strona klienta: przycisk Zapłać -> skan QR #1 -> weryfikacja potwierdzenia -> podpis -> QR #2. */
-  async clientPayForQr1(qr1Text: string, expected?: { merchantName?: string; amountContains?: string }): Promise<DisplayedQr> {
+  async clientPayForQr1(
+    qr1Text: string,
+    expected?: { merchantName?: string; amountContains?: string },
+  ): Promise<DisplayedQr> {
     await this.page.locator("button.btn-pay").click();
     await this.scanQrText(qr1Text);
 
@@ -343,13 +352,11 @@ export class SimulatedPhone {
   }
 
   assertCleanRuntime(): void {
-    expect(
-      this.pageErrors,
-      `[${this.name}] nieobsłużone błędy JS (pageerror): ${this.pageErrors.join(" | ")}`,
-    ).toEqual([]);
-    expect(
-      this.consoleErrors,
-      `[${this.name}] nieoczekiwane błędy konsoli: ${this.consoleErrors.join(" | ")}`,
-    ).toEqual([]);
+    expect(this.pageErrors, `[${this.name}] nieobsłużone błędy JS (pageerror): ${this.pageErrors.join(" | ")}`).toEqual(
+      [],
+    );
+    expect(this.consoleErrors, `[${this.name}] nieoczekiwane błędy konsoli: ${this.consoleErrors.join(" | ")}`).toEqual(
+      [],
+    );
   }
 }

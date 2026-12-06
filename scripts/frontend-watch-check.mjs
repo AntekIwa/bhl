@@ -129,21 +129,51 @@ function checkAntiUiSlop() {
     // 1. Disallowed slop palettes & patterns
     const slopHex = /#(6366f1|38bdf8|a855f7|c084fc|818cf8)\b/gi;
     for (const m of content.matchAll(slopHex)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", `slop gradient hex \`${m[0]}\``, "replace with OLED palette token");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        `slop gradient hex \`${m[0]}\``,
+        "replace with OLED palette token",
+      );
     }
     for (const m of content.matchAll(/background-clip:\s*text/gi)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", "`background-clip: text` gradient headline", "use solid high-contrast text color");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        "`background-clip: text` gradient headline",
+        "use solid high-contrast text color",
+      );
     }
     for (const m of content.matchAll(/\.bento-spotlight/gi)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", "`.bento-spotlight` cursor halo", "remove spotlight overlay");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        "`.bento-spotlight` cursor halo",
+        "remove spotlight overlay",
+      );
     }
 
     // 2. Non-compositor transitions & transition: all
     for (const m of content.matchAll(/transition\s*:\s*all\b/gi)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", "`transition: all` violates compositor-only rule", "animate only `transform` and `opacity`");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        "`transition: all` violates compositor-only rule",
+        "animate only `transform` and `opacity`",
+      );
     }
     for (const m of content.matchAll(/transition\s*:[^;\n]*\b(width|height|top|left)\b/gi)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", `non-compositor transition on \`${m[1]}\``, "use `transform: scaleX(...)` or `translate`");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        `non-compositor transition on \`${m[1]}\``,
+        "use `transform: scaleX(...)` or `translate`",
+      );
     }
 
     // 3. overflow-x: hidden vs clip on body
@@ -152,26 +182,56 @@ function checkAntiUiSlop() {
       const bodyBlock = bodyMatch[0];
       const bodyStartLine = findLineNumber(content, bodyMatch.index);
       if (/overflow-x\s*:\s*hidden/i.test(bodyBlock)) {
-        addFinding(file, bodyStartLine, "🔴 bug:", "`body` uses `overflow-x: hidden`", "replace with `overflow-x: clip`");
+        addFinding(
+          file,
+          bodyStartLine,
+          "🔴 bug:",
+          "`body` uses `overflow-x: hidden`",
+          "replace with `overflow-x: clip`",
+        );
       } else if ((file.endsWith("theme.css") || isPresentation) && !/overflow-x\s*:\s*clip/i.test(bodyBlock)) {
-        addFinding(file, bodyStartLine, "🟡 risk:", "`body` missing `overflow-x: clip`", "add `overflow-x: clip` to `body`");
+        addFinding(
+          file,
+          bodyStartLine,
+          "🟡 risk:",
+          "`body` missing `overflow-x: clip`",
+          "add `overflow-x: clip` to `body`",
+        );
       }
     }
 
     // 4. prefers-reduced-motion & :active scale feedback on primary stylesheets
     if (file.endsWith("theme.css") || file.endsWith("DashboardPage.css") || isPresentation) {
       if (!/prefers-reduced-motion/i.test(content)) {
-        addFinding(file, 1, "🟡 risk:", "missing `@media (prefers-reduced-motion: reduce)` guard", "add reduced-motion media rule");
+        addFinding(
+          file,
+          1,
+          "🟡 risk:",
+          "missing `@media (prefers-reduced-motion: reduce)` guard",
+          "add reduced-motion media rule",
+        );
       }
       if (!/:active[\s\S]{0,120}scale\(/i.test(content)) {
-        addFinding(file, 1, "🟡 risk:", "missing tactile `:active` `scale(0.97)` feedback", "add `:not(:disabled):active { transform: scale(0.97); }` with compositor transition");
+        addFinding(
+          file,
+          1,
+          "🟡 risk:",
+          "missing tactile `:active` `scale(0.97)` feedback",
+          "add `:not(:disabled):active { transform: scale(0.97); }` with compositor transition",
+        );
       }
     }
 
     // 5. outline: none without forced-colors fallback
     for (const m of content.matchAll(/outline\s*:\s*(?:none|0)\b/gi)) {
       if (!/forced-colors\s*:\s*active/i.test(content)) {
-        addFinding(file, findLineNumber(content, m.index), "🟡 risk:", "`outline: none` without `@media (forced-colors: active)` fallback", "add `forced-colors: active` outline rule");
+        addFinding(
+          file,
+          findLineNumber(content, m.index),
+          "🟡 risk:",
+          "`outline: none` without `@media (forced-colors: active)` fallback",
+          "add `forced-colors: active` outline rule",
+        );
       }
     }
 
@@ -179,20 +239,41 @@ function checkAntiUiSlop() {
     if (isCss) {
       for (const m of content.matchAll(/\.(badge|pill|kbd|nav[a-z-]*)\s*\{[^}]*\}/gi)) {
         if (/ui-monospace|Menlo|JetBrains Mono/i.test(m[0])) {
-          addFinding(file, findLineNumber(content, m.index), "🟡 risk:", `monospace inside \`.${m[1]}\``, "use proportional sans font");
+          addFinding(
+            file,
+            findLineNumber(content, m.index),
+            "🟡 risk:",
+            `monospace inside \`.${m[1]}\``,
+            "use proportional sans font",
+          );
         }
       }
     }
     for (const m of content.matchAll(/ctx\.font\s*=[^;\n]*(ui-monospace|Menlo|JetBrains Mono|monospace)/gi)) {
-      addFinding(file, findLineNumber(content, m.index), "🔴 bug:", "monospace font inside canvas `ctx.font`", "use proportional sans font");
+      addFinding(
+        file,
+        findLineNumber(content, m.index),
+        "🔴 bug:",
+        "monospace font inside canvas `ctx.font`",
+        "use proportional sans font",
+      );
     }
 
     // 7. Button microcopy leaks (: ON / : OFF / [D] / (N))
     if (file.endsWith(".tsx") || isPresentation) {
       for (const m of content.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)) {
-        const inner = m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const inner = m[1]
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
         if (/:\s*(ON|OFF)\b|\[[A-Z]\]|\([A-Z]\)/.test(inner)) {
-          addFinding(file, findLineNumber(content, m.index), "🟡 risk:", `button microcopy artifact \`${inner}\``, "remove shortcut or `: ON/: OFF` hint from visible button text");
+          addFinding(
+            file,
+            findLineNumber(content, m.index),
+            "🟡 risk:",
+            `button microcopy artifact \`${inner}\``,
+            "remove shortcut or `: ON/: OFF` hint from visible button text",
+          );
         }
       }
     }
@@ -201,7 +282,13 @@ function checkAntiUiSlop() {
     if (file.endsWith("DashboardPage.css")) {
       const kpiMatch = content.match(/\.dash-kpis\s*\{[^}]*\}/i);
       if (kpiMatch && /auto-fit/i.test(kpiMatch[0])) {
-        addFinding(file, findLineNumber(content, kpiMatch.index), "🟡 risk:", "`.dash-kpis` uses `auto-fit` (orphan cell on 3-col widths for 4 KPIs)", "use explicit packed columns `4 -> 2 -> 1`");
+        addFinding(
+          file,
+          findLineNumber(content, kpiMatch.index),
+          "🟡 risk:",
+          "`.dash-kpis` uses `auto-fit` (orphan cell on 3-col widths for 4 KPIs)",
+          "use explicit packed columns `4 -> 2 -> 1`",
+        );
       }
     }
 
@@ -336,7 +423,8 @@ async function main() {
     `| Etap | Status | Wynik | Czas |`,
     `| --- | --- | ---: | ---: |`,
     ...stages.map(
-      (s) => `| \`${s.id}\` | ${s.ok ? "PASS" : "**FAIL**"} | ${s.tests ?? "—"} | ${(s.durationMs / 1000).toFixed(2)} s |`,
+      (s) =>
+        `| \`${s.id}\` | ${s.ok ? "PASS" : "**FAIL**"} | ${s.tests ?? "—"} | ${(s.durationMs / 1000).toFixed(2)} s |`,
     ),
     ``,
     ...reviewLines,

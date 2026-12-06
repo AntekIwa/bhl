@@ -59,13 +59,25 @@ export function QrDisplay({ text, frameRawBytes, gossipRecordCount, caption }: Q
       <div className="qr-frame">
         <canvas ref={canvasRef} aria-label={t("Kod QR transakcji", "Transaction QR code")} role="img" />
       </div>
-      {renderError && <p className="text-danger">
+      {renderError && (
+        <p className="text-danger">
           {t("Nie udało się narysować kodu", "Could not draw the code")}: {renderError}
-        </p>}
+        </p>
+      )}
       <p className={`qr-stats ${overBudget ? "text-danger" : ""}`}>
         QrFrame: {frameRawBytes} B
-        {gossipRecordCount !== undefined && <> | Gossip: {gossipRecordCount} {t("wpisów", "entries")}</>}
-        {overBudget && <> ({t("ponad budżet", "over budget")} {QR_FRAME_MAX_RAW_BYTES} B!)</>}
+        {gossipRecordCount !== undefined && (
+          <>
+            {" "}
+            | Gossip: {gossipRecordCount} {t("wpisów", "entries")}
+          </>
+        )}
+        {overBudget && (
+          <>
+            {" "}
+            ({t("ponad budżet", "over budget")} {QR_FRAME_MAX_RAW_BYTES} B!)
+          </>
+        )}
       </p>
       <details className="qr-fallback">
         <summary>

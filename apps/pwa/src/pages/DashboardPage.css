@@ -5,28 +5,34 @@
 
 .dash {
   --dash-bg: #000000;
-  --dash-surface: #14161A;
-  --dash-line: #262A33;
-  --dash-grid: #1E222B;
-  --dash-edge: #3D4554;
-  --dash-text: #FFFFFF;
-  --dash-muted: #A1A9B8;
-  --dash-signal: #1463E0;
-  --dash-accent: #54BEFF;
-  --dash-critical: #B00020;
-  --dash-critical-text: #FF6B7A;
-  --dash-good: #00C853;
-  --dash-s1: #338CED; /* Woda */
-  --dash-s2: #E76624; /* Żywność */
-  --dash-s3: #00A888; /* Leki */
-  --dash-s4: #D28E05; /* e-Recepty */
+  --dash-surface: #14161a;
+  --dash-line: #262a33;
+  --dash-grid: #1e222b;
+  --dash-edge: #3d4554;
+  --dash-text: #ffffff;
+  --dash-muted: #a1a9b8;
+  --dash-signal: #1463e0;
+  --dash-accent: #54beff;
+  --dash-critical: #b00020;
+  --dash-critical-text: #ff6b7a;
+  --dash-good: #00c853;
+  --dash-s1: #338ced; /* Woda */
+  --dash-s2: #e76624; /* Żywność */
+  --dash-s3: #00a888; /* Leki */
+  --dash-s4: #d28e05; /* e-Recepty */
 
   color: var(--dash-text);
   background: var(--dash-bg);
   display: flex;
   flex-direction: column;
   gap: 20px;
-  font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    "Atkinson Hyperlegible Next",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 .dash h1 {
@@ -78,11 +84,13 @@
   border-radius: 9999px;
   border: 1.5px solid var(--dash-signal);
   background: var(--dash-signal);
-  color: #FFFFFF;
+  color: #ffffff;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dash-btn:not(:disabled):active {
@@ -90,9 +98,9 @@
 }
 
 .dash-btn:disabled {
-  background: #1C1F26;
+  background: #1c1f26;
   border-color: var(--dash-line);
-  color: #7D8596;
+  color: #7d8596;
   opacity: 1;
   cursor: not-allowed;
 }
@@ -167,7 +175,7 @@
   padding: 8px 14px;
   border-radius: 12px;
   border: 1.5px solid var(--dash-edge);
-  background: #0B0D11;
+  background: #0b0d11;
   color: var(--dash-text);
   font: inherit;
 }
@@ -387,10 +395,18 @@
   border-radius: 3px;
 }
 
-.dash-s1 { background: var(--dash-s1); }
-.dash-s2 { background: var(--dash-s2); }
-.dash-s3 { background: var(--dash-s3); }
-.dash-s4 { background: var(--dash-s4); }
+.dash-s1 {
+  background: var(--dash-s1);
+}
+.dash-s2 {
+  background: var(--dash-s2);
+}
+.dash-s3 {
+  background: var(--dash-s3);
+}
+.dash-s4 {
+  background: var(--dash-s4);
+}
 
 .dash-group + .dash-group {
   margin-top: 18px;

@@ -239,12 +239,16 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
     const rxId = senior.requireWallet().prescriptions[0]!.prescriptionId;
     senior.takeSnapshot();
 
-    expect((await world.transact(senior, 1, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId })).commit.ok).toBe(true);
+    expect(
+      (await world.transact(senior, 1, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId })).commit.ok,
+    ).toBe(true);
     await world.transact(courier, 1, 1000, ProductCategory.CATEGORY_MEDICINE);
     await world.transact(courier, 4, 1000, ProductCategory.CATEGORY_MEDICINE);
 
     senior.rollback();
-    const blockedRx = await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId });
+    const blockedRx = await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, {
+      prescriptionId: rxId,
+    });
     expect(blockedRx.commit.ok).toBe(false);
     if (!blockedRx.commit.ok) {
       expect(blockedRx.commit.error).toBe(ErrorCode.RX_ALREADY_DISPENSED);
@@ -312,7 +316,9 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
 
     // 2. Senior realizuje e-Receptę (również przed powodzią!)
     const rxId = senior.requireWallet().prescriptions[0]!.prescriptionId;
-    expect((await world.transact(senior, 1, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId })).commit.ok).toBe(true);
+    expect(
+      (await world.transact(senior, 1, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId })).commit.ok,
+    ).toBe(true);
 
     // 3. Powódź: 12 kolejnych uczciwych portfeli kupuje w Aptece Centrum (nowsze receivedAt!)
     for (let i = 1; i <= 12; i++) {
@@ -339,7 +345,9 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
       carriedGossipB64Url: null,
       pendingTx: null,
     };
-    const blockedRx = await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId });
+    const blockedRx = await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, {
+      prescriptionId: rxId,
+    });
     expect(blockedRx.commit.ok).toBe(false);
     if (!blockedRx.commit.ok) expect(blockedRx.commit.error).toBe(ErrorCode.RX_ALREADY_DISPENSED);
   });

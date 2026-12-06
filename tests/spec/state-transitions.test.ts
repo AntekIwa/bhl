@@ -89,7 +89,13 @@ describe("1. Maszyna stanów portfela klienta (ClientWalletState)", () => {
     const req2 = await klos.createRequest(4000, ProductCategory.CATEGORY_FOOD, world.advance(20));
     const p2 = await clientParseRequest(honest.requireWallet(), req2.qrText, world.trust, world.clockSec);
     if (!p2.ok) throw new Error(p2.error);
-    const s2 = await clientProcessRequestAndSign(honest.requireWallet(), p2.value, honest.client, {}, world.clockSec * 1000);
+    const s2 = await clientProcessRequestAndSign(
+      honest.requireWallet(),
+      p2.value,
+      honest.client,
+      {},
+      world.clockSec * 1000,
+    );
     honest.wallet = s2.nextWallet;
 
     expect(honest.wallet.txSeq).toBe(2);
@@ -97,7 +103,13 @@ describe("1. Maszyna stanów portfela klienta (ClientWalletState)", () => {
     expect(honest.wallet.pendingTx?.qrText).toBe(s2.qrText);
 
     // Ponowne podpisanie tego samego żądania = 100% idempotentny kod QR #2
-    const s2Retry = await clientProcessRequestAndSign(honest.wallet, p2.value, honest.client, {}, world.clockSec * 1000 + 5000);
+    const s2Retry = await clientProcessRequestAndSign(
+      honest.wallet,
+      p2.value,
+      honest.client,
+      {},
+      world.clockSec * 1000 + 5000,
+    );
     expect(s2Retry.qrText).toBe(s2.qrText);
     expect(s2Retry.nextWallet.txSeq).toBe(2);
 
@@ -185,8 +197,22 @@ describe("2. Maszyna stanów terminala i silnika CRDT Gossip", () => {
       {
         source_district: 1,
         wallet_records: [
-          { wallet_id_short: wA, max_tx_seq: 1, total_spent: 5000, flags: 0, hop_count: 3, last_tx_hash: fromHex("aa".repeat(8)) },
-          { wallet_id_short: wExpired, max_tx_seq: 1, total_spent: 5000, flags: 0, hop_count: LOCAL_MAX_HOPS, last_tx_hash: fromHex("bb".repeat(8)) },
+          {
+            wallet_id_short: wA,
+            max_tx_seq: 1,
+            total_spent: 5000,
+            flags: 0,
+            hop_count: 3,
+            last_tx_hash: fromHex("aa".repeat(8)),
+          },
+          {
+            wallet_id_short: wExpired,
+            max_tx_seq: 1,
+            total_spent: 5000,
+            flags: 0,
+            hop_count: LOCAL_MAX_HOPS,
+            last_tx_hash: fromHex("bb".repeat(8)),
+          },
         ],
         rx_records: [
           { rx_nullifier: rxOk, hop_count: 3 },
@@ -204,7 +230,14 @@ describe("2. Maszyna stanów terminala i silnika CRDT Gossip", () => {
       {
         source_district: 1,
         wallet_records: [
-          { wallet_id_short: wA, max_tx_seq: 1, total_spent: 5000, flags: 0, hop_count: 1, last_tx_hash: fromHex("aa".repeat(8)) },
+          {
+            wallet_id_short: wA,
+            max_tx_seq: 1,
+            total_spent: 5000,
+            flags: 0,
+            hop_count: 1,
+            last_tx_hash: fromHex("aa".repeat(8)),
+          },
         ],
         rx_records: [{ rx_nullifier: rxOk, hop_count: 0 }],
       },
@@ -237,18 +270,40 @@ describe("2. Maszyna stanów terminala i silnika CRDT Gossip", () => {
     // Jeden portfel z flagą FORK oraz jedna e-Recepta (starsze niż najnowsze portfele — muszą wygrać priorytetem!)
     const forkId = "ff".repeat(8);
     store.checkAndRecordLocalTx(
-      { walletIdShortHex: forkId, txSeq: 1, amountGrosze: 8000, cumulativeSpentGrosze: 8000, maxTotalGrosze: 30_000, txHashHex: "11".repeat(8) },
+      {
+        walletIdShortHex: forkId,
+        txSeq: 1,
+        amountGrosze: 8000,
+        cumulativeSpentGrosze: 8000,
+        maxTotalGrosze: 30_000,
+        txHashHex: "11".repeat(8),
+      },
       500,
     );
     const forkRes = store.checkAndRecordLocalTx(
-      { walletIdShortHex: forkId, txSeq: 1, amountGrosze: 8000, cumulativeSpentGrosze: 8000, maxTotalGrosze: 30_000, txHashHex: "22".repeat(8) },
+      {
+        walletIdShortHex: forkId,
+        txSeq: 1,
+        amountGrosze: 8000,
+        cumulativeSpentGrosze: 8000,
+        maxTotalGrosze: 30_000,
+        txHashHex: "22".repeat(8),
+      },
       600,
     );
     expect(forkRes.ok).toBe(false);
 
     const rxNullifier = "cc".repeat(8);
     store.checkAndRecordLocalTx(
-      { walletIdShortHex: "ee".repeat(8), txSeq: 1, amountGrosze: 0, cumulativeSpentGrosze: 0, maxTotalGrosze: 30_000, txHashHex: "33".repeat(8), rxNullifierHex: rxNullifier },
+      {
+        walletIdShortHex: "ee".repeat(8),
+        txSeq: 1,
+        amountGrosze: 0,
+        cumulativeSpentGrosze: 0,
+        maxTotalGrosze: 30_000,
+        txHashHex: "33".repeat(8),
+        rxNullifierHex: rxNullifier,
+      },
       700,
     );
 

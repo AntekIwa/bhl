@@ -46,7 +46,14 @@ import {
 
 type View =
   | { kind: "form" }
-  | { kind: "request"; qrText: string; frameRawBytes: number; gossipRecordCount?: number; amountGrosze: number; category: ProductCategory }
+  | {
+      kind: "request";
+      qrText: string;
+      frameRawBytes: number;
+      gossipRecordCount?: number;
+      amountGrosze: number;
+      category: ProductCategory;
+    }
   | { kind: "scan" }
   | { kind: "result"; result: CommitResult };
 
@@ -245,7 +252,6 @@ export function TerminalPage() {
     };
   }, [wantsAutoSync, runSync]);
 
-
   const activate = () =>
     action.run(async () => {
       await activateTerminal(merchant, activationCode);
@@ -358,7 +364,9 @@ export function TerminalPage() {
         <label className="field">
           <span className="field-head">
             <span>{t("Punkt sprzedaży", "Point of sale")}</span>
-            <span className="small muted">ID {merchant.merchantId} · {merchant.districtName}</span>
+            <span className="small muted">
+              ID {merchant.merchantId} · {merchant.districtName}
+            </span>
           </span>
           <select
             value={merchantId}
@@ -392,7 +400,9 @@ export function TerminalPage() {
             disabled={!online || action.busy}
             onClick={() => void activateAllDemo()}
           >
-            {online ? t("Aktywuj wszystkie punkty demo", "Activate all demo points") : t("Aktywacja wymaga sieci", "Activation requires network")}
+            {online
+              ? t("Aktywuj wszystkie punkty demo", "Activate all demo points")
+              : t("Aktywacja wymaga sieci", "Activation requires network")}
           </button>
         )}
       </section>
@@ -493,7 +503,12 @@ export function TerminalPage() {
               </div>
               <div className="segmented" role="group" aria-label={t("Kategoria", "Category")}>
                 {SALE_CATEGORIES.map((c) => (
-                  <button key={c} type="button" className={category === c ? "active" : ""} onClick={() => setCategory(c)}>
+                  <button
+                    key={c}
+                    type="button"
+                    className={category === c ? "active" : ""}
+                    onClick={() => setCategory(c)}
+                  >
                     {categoryLabel(c)}
                   </button>
                 ))}
@@ -545,7 +560,9 @@ export function TerminalPage() {
             hint={t("Zeskanuj kod z telefonu klienta", "Scan the code on the customer’s phone")}
             onScan={(text) => void onReceiptScanned(text)}
           />
-          {action.busy && <p className="muted center">{t("Weryfikuję podpisy offline…", "Verifying signatures offline…")}</p>}
+          {action.busy && (
+            <p className="muted center">{t("Weryfikuję podpisy offline…", "Verifying signatures offline…")}</p>
+          )}
           {action.error && (
             <button
               type="button"
@@ -564,133 +581,139 @@ export function TerminalPage() {
         </section>
       )}
 
-      {activated && view.kind === "form" && state && (() => {
-        const forkCount = state.crdt.wallets.filter((w) => (w.flags & FLAG_FORK_DETECTED) !== 0).length;
-        return (
-        <>
-          <section className="card stack">
-            <p className="card-title-muted">{t("Stan lokalny terminala", "Local terminal state")}</p>
-            <div className="stats">
-              <div className={state.crdt.wallets.length === 0 ? "stat-zero" : ""}>
-                <span className="stat-value">{state.crdt.wallets.length}</span>
-                <span className="stat-label">{t("portfeli w CRDT", "wallets in CRDT")}</span>
-              </div>
-              <div className={forkCount > 0 ? "stat-danger" : "stat-zero"}>
-                <span className="stat-value">{forkCount}</span>
-                <span className="stat-label">{t("z flagą FORK", "with FORK flag")}</span>
-              </div>
-              <div className={state.crdt.rxNullifiers.length === 0 ? "stat-zero" : ""}>
-                <span className="stat-value">{state.crdt.rxNullifiers.length}</span>
-                <span className="stat-label">{t("zużytych e-Recept", "used e-Prescriptions")}</span>
-              </div>
-              <div className={unsynced.length > 0 ? "stat-warn" : "stat-zero"}>
-                <span className="stat-value">{unsynced.length}</span>
-                <span className="stat-label">{t("do synchronizacji", "to sync")}</span>
-              </div>
-            </div>
-            {flowEntries.length > 0 && (
-              <div>
-                <p className="muted small">
-                  {t("Przejścia klientów między dzielnicami (anonimowe):", "Customer movements between districts (anonymous):")}
-                </p>
-                <ul className="flow-list">
-                  {flowEntries.map(([key, count]) => {
-                    const [from, to] = key.split("->").map(Number) as [number, number];
-                    return (
-                      <li key={key}>
-                        {districtName(from)} → {districtName(to)}: <strong>{count}</strong>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact btn-block"
-              disabled={!online || action.busy || syncing || (unsynced.length === 0 && flowEntries.length === 0)}
-              onClick={() => void sync()}
-            >
-              {syncing
-                ? t("Synchronizuję…", "Syncing…")
-                : online
-                  ? t("Synchronizuj z Centralą", "Sync with central server")
-                  : t("Synchronizacja po powrocie sieci", "Sync when the network is back")}
-            </button>
-            {autoSync && (
-              <p className={`small ${autoSync.ok ? "muted" : "text-warning"}`} role="status">
-                {autoSync.ok
-                  ? t(
-                      `Zsynchronizowano automatycznie o ${formatTime(autoSync.atMs)}`,
-                      `Synced automatically at ${formatTime(autoSync.atMs)}`,
-                    )
-                  : t(
-                      `Automatyczna synchronizacja: próba o ${formatTime(autoSync.atMs)} nieudana, ponowię`,
-                      `Automatic sync: attempt at ${formatTime(autoSync.atMs)} failed, will retry`,
-                    )}
-              </p>
-            )}
-            {syncResult && (
-              <p className="banner banner-success">
-                {t(
-                  `Zsynchronizowano: przyjęte ${syncResult.acceptedReceipts}, duplikaty ${syncResult.duplicateIgnored}, odrzucone ${syncResult.invalidRejected}, nowe forki ${syncResult.newForksDetected}, klony e-Recept ${syncResult.newRxClonesDetected}`,
-                  `Synced: accepted ${syncResult.acceptedReceipts}, duplicates ${syncResult.duplicateIgnored}, rejected ${syncResult.invalidRejected}, new forks ${syncResult.newForksDetected}, e-Prescription clones ${syncResult.newRxClonesDetected}`,
+      {activated &&
+        view.kind === "form" &&
+        state &&
+        (() => {
+          const forkCount = state.crdt.wallets.filter((w) => (w.flags & FLAG_FORK_DETECTED) !== 0).length;
+          return (
+            <>
+              <section className="card stack">
+                <p className="card-title-muted">{t("Stan lokalny terminala", "Local terminal state")}</p>
+                <div className="stats">
+                  <div className={state.crdt.wallets.length === 0 ? "stat-zero" : ""}>
+                    <span className="stat-value">{state.crdt.wallets.length}</span>
+                    <span className="stat-label">{t("portfeli w CRDT", "wallets in CRDT")}</span>
+                  </div>
+                  <div className={forkCount > 0 ? "stat-danger" : "stat-zero"}>
+                    <span className="stat-value">{forkCount}</span>
+                    <span className="stat-label">{t("z flagą FORK", "with FORK flag")}</span>
+                  </div>
+                  <div className={state.crdt.rxNullifiers.length === 0 ? "stat-zero" : ""}>
+                    <span className="stat-value">{state.crdt.rxNullifiers.length}</span>
+                    <span className="stat-label">{t("zużytych e-Recept", "used e-Prescriptions")}</span>
+                  </div>
+                  <div className={unsynced.length > 0 ? "stat-warn" : "stat-zero"}>
+                    <span className="stat-value">{unsynced.length}</span>
+                    <span className="stat-label">{t("do synchronizacji", "to sync")}</span>
+                  </div>
+                </div>
+                {flowEntries.length > 0 && (
+                  <div>
+                    <p className="muted small">
+                      {t(
+                        "Przejścia klientów między dzielnicami (anonimowe):",
+                        "Customer movements between districts (anonymous):",
+                      )}
+                    </p>
+                    <ul className="flow-list">
+                      {flowEntries.map(([key, count]) => {
+                        const [from, to] = key.split("->").map(Number) as [number, number];
+                        return (
+                          <li key={key}>
+                            {districtName(from)} → {districtName(to)}: <strong>{count}</strong>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 )}
-              </p>
-            )}
-          </section>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact btn-block"
+                  disabled={!online || action.busy || syncing || (unsynced.length === 0 && flowEntries.length === 0)}
+                  onClick={() => void sync()}
+                >
+                  {syncing
+                    ? t("Synchronizuję…", "Syncing…")
+                    : online
+                      ? t("Synchronizuj z Centralą", "Sync with central server")
+                      : t("Synchronizacja po powrocie sieci", "Sync when the network is back")}
+                </button>
+                {autoSync && (
+                  <p className={`small ${autoSync.ok ? "muted" : "text-warning"}`} role="status">
+                    {autoSync.ok
+                      ? t(
+                          `Zsynchronizowano automatycznie o ${formatTime(autoSync.atMs)}`,
+                          `Synced automatically at ${formatTime(autoSync.atMs)}`,
+                        )
+                      : t(
+                          `Automatyczna synchronizacja: próba o ${formatTime(autoSync.atMs)} nieudana, ponowię`,
+                          `Automatic sync: attempt at ${formatTime(autoSync.atMs)} failed, will retry`,
+                        )}
+                  </p>
+                )}
+                {syncResult && (
+                  <p className="banner banner-success">
+                    {t(
+                      `Zsynchronizowano: przyjęte ${syncResult.acceptedReceipts}, duplikaty ${syncResult.duplicateIgnored}, odrzucone ${syncResult.invalidRejected}, nowe forki ${syncResult.newForksDetected}, klony e-Recept ${syncResult.newRxClonesDetected}`,
+                      `Synced: accepted ${syncResult.acceptedReceipts}, duplicates ${syncResult.duplicateIgnored}, rejected ${syncResult.invalidRejected}, new forks ${syncResult.newForksDetected}, e-Prescription clones ${syncResult.newRxClonesDetected}`,
+                    )}
+                  </p>
+                )}
+              </section>
 
-          <section className="card">
-            {log.length === 0 ? (
-              <div className="section-head">
-                <p className="card-title-muted">
-                  {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
-                </p>
-                <span className="muted small">{t("Brak transakcji.", "No transactions.")}</span>
-              </div>
-            ) : (
-              <>
-                <p className="card-title-muted">
-                  {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
-                </p>
-                <table className="log-table">
-                  <thead>
-                    <tr>
-                      <th>{t("Godz.", "Time")}</th>
-                      <th>{t("Kwota", "Amount")}</th>
-                      <th>{t("Kat.", "Cat.")}</th>
-                      <th>Status</th>
-                      <th>Sync</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {log.map((e) => (
-                      <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
-                        <td>{formatTime(e.createdAtMs)}</td>
-                        <td>{formatPln(e.amountGrosze)}</td>
-                        <td>{categoryLabel(e.category)}</td>
-                        <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? t("ODRZUCONO", "REJECTED"))}</td>
-                        <td>{e.synced ? "✓" : "–"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-            {demo && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-compact"
-                disabled={action.busy}
-                onClick={() => void reset()}
-              >
-                {t("Reset punktu (demo)", "Reset point (demo)")}
-              </button>
-            )}
-          </section>
-        </>
-        );
-      })()}
+              <section className="card">
+                {log.length === 0 ? (
+                  <div className="section-head">
+                    <p className="card-title-muted">
+                      {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
+                    </p>
+                    <span className="muted small">{t("Brak transakcji.", "No transactions.")}</span>
+                  </div>
+                ) : (
+                  <>
+                    <p className="card-title-muted">
+                      {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
+                    </p>
+                    <table className="log-table">
+                      <thead>
+                        <tr>
+                          <th>{t("Godz.", "Time")}</th>
+                          <th>{t("Kwota", "Amount")}</th>
+                          <th>{t("Kat.", "Cat.")}</th>
+                          <th>Status</th>
+                          <th>Sync</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {log.map((e) => (
+                          <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
+                            <td>{formatTime(e.createdAtMs)}</td>
+                            <td>{formatPln(e.amountGrosze)}</td>
+                            <td>{categoryLabel(e.category)}</td>
+                            <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? t("ODRZUCONO", "REJECTED"))}</td>
+                            <td>{e.synced ? "✓" : "–"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                {demo && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    disabled={action.busy}
+                    onClick={() => void reset()}
+                  >
+                    {t("Reset punktu (demo)", "Reset point (demo)")}
+                  </button>
+                )}
+              </section>
+            </>
+          );
+        })()}
     </div>
   );
 }

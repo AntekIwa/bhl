@@ -92,7 +92,9 @@ describe("lib/trust.ts", () => {
 
   it("getMerchantContext: bez aktywacji błąd, po aktywacji klucz z IndexedDB (cache)", async () => {
     const fakePriv = { type: "private" } as unknown as CryptoKey;
-    loadTerminalKeyMock.mockResolvedValueOnce(undefined).mockResolvedValue({ merchantId: KLOS.merchantId, privateKey: fakePriv });
+    loadTerminalKeyMock
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue({ merchantId: KLOS.merchantId, privateKey: fakePriv });
 
     const { getMerchantContext, TerminalNotActivatedError } = await import("../src/lib/trust");
     await expect(getMerchantContext(KLOS)).rejects.toBeInstanceOf(TerminalNotActivatedError);
@@ -111,12 +113,24 @@ describe("lib/trust.ts", () => {
     const { activateTerminal } = await import("../src/lib/trust");
     await activateTerminal(KLOS, "ABCD-EFGH");
 
-    const req = enrollMerchantMock.mock.calls[0]![0] as { merchantId: number; activationCode: string; pubkeyB64Url: string };
+    const req = enrollMerchantMock.mock.calls[0]![0] as {
+      merchantId: number;
+      activationCode: string;
+      pubkeyB64Url: string;
+    };
     expect(req).toMatchObject({ merchantId: KLOS.merchantId, activationCode: "ABCD-EFGH" });
     expect(Buffer.from(req.pubkeyB64Url, "base64url")).toHaveLength(65);
 
-    const saved = saveTerminalKeyMock.mock.calls[0]![0] as { privateKey: CryptoKey; publicKeyRawB64Url: string; enrolledAtSec: number };
-    expect(saved).toMatchObject({ merchantId: KLOS.merchantId, publicKeyRawB64Url: req.pubkeyB64Url, enrolledAtSec: 123 });
+    const saved = saveTerminalKeyMock.mock.calls[0]![0] as {
+      privateKey: CryptoKey;
+      publicKeyRawB64Url: string;
+      enrolledAtSec: number;
+    };
+    expect(saved).toMatchObject({
+      merchantId: KLOS.merchantId,
+      publicKeyRawB64Url: req.pubkeyB64Url,
+      enrolledAtSec: 123,
+    });
     expect(saved.privateKey.extractable).toBe(false);
     expect(saveMerchantDirectoryMock).toHaveBeenCalledWith([entry()]);
   });

@@ -22,7 +22,8 @@ function createMemoryIdb() {
         return v ? structuredClone(v) : undefined;
       },
       put: async (val: Record<string, unknown>) => {
-        const keyPath = name === "client_wallet" ? "profileId" : name === "terminal_settlement_log" ? "id" : "merchantId";
+        const keyPath =
+          name === "client_wallet" ? "profileId" : name === "terminal_settlement_log" ? "id" : "merchantId";
         const key = val[keyPath];
         map.set(key, structuredClone(val));
         return key;

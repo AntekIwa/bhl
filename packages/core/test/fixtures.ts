@@ -14,7 +14,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 1,
     districtName: "Mokotów",
     pubkeyB64Url: "BHEmUiR2UMM3pZQXxU3ytDE2876CgzBU8voL_GLgiIZEwjLiIVz1QIZfsucHYVXEgIl069dmHsHtrT_Bl--YlyA",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "cSZSJHZQwzellBfFTfK0MTbzvoKDMFTy-gv8YuCIhkQ", y: "wjLiIVz1QIZfsucHYVXEgIl069dmHsHtrT_Bl--YlyA", d: "ExTzSiLVJusT81PRZKffVx6a7BfpWd2uy8Qq6WhLfGI" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "cSZSJHZQwzellBfFTfK0MTbzvoKDMFTy-gv8YuCIhkQ",
+      y: "wjLiIVz1QIZfsucHYVXEgIl069dmHsHtrT_Bl--YlyA",
+      d: "ExTzSiLVJusT81PRZKffVx6a7BfpWd2uy8Qq6WhLfGI",
+    },
   },
   {
     merchantId: 2,
@@ -23,7 +29,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 1,
     districtName: "Mokotów",
     pubkeyB64Url: "BDYcfSvcH0trWs_W3fyN7vVb1duHh2nmcEneww5EkHBbnsz1FL7R0ZLAQ9D1WgTXRS2l-GiOQosM98tkt4WCJpM",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "Nhx9K9wfS2taz9bd_I3u9VvV24eHaeZwSd7DDkSQcFs", y: "nsz1FL7R0ZLAQ9D1WgTXRS2l-GiOQosM98tkt4WCJpM", d: "6qHvrKg8jwBHmne124V2lzHHlTRSwt0_7yKJVM8E7nM" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "Nhx9K9wfS2taz9bd_I3u9VvV24eHaeZwSd7DDkSQcFs",
+      y: "nsz1FL7R0ZLAQ9D1WgTXRS2l-GiOQosM98tkt4WCJpM",
+      d: "6qHvrKg8jwBHmne124V2lzHHlTRSwt0_7yKJVM8E7nM",
+    },
   },
   {
     merchantId: 3,
@@ -32,7 +44,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 1,
     districtName: "Mokotów",
     pubkeyB64Url: "BPUkwAgF4eBI_5LORoCn9HZ3vQ3weS16Y5uMZq9gPZfgDLfInuAoQ7Ylz7SonsoP_yJRr6HXHGm1lIOZ_1EHRh8",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "9STACAXh4Ej_ks5GgKf0dne9DfB5LXpjm4xmr2A9l-A", y: "DLfInuAoQ7Ylz7SonsoP_yJRr6HXHGm1lIOZ_1EHRh8", d: "jasxJb77ASDnUloBEsx9dDJChjipbRyJLwGhRiyGpL4" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "9STACAXh4Ej_ks5GgKf0dne9DfB5LXpjm4xmr2A9l-A",
+      y: "DLfInuAoQ7Ylz7SonsoP_yJRr6HXHGm1lIOZ_1EHRh8",
+      d: "jasxJb77ASDnUloBEsx9dDJChjipbRyJLwGhRiyGpL4",
+    },
   },
   {
     merchantId: 4,
@@ -41,7 +59,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 2,
     districtName: "Wola",
     pubkeyB64Url: "BMkG0bPkFmiFlYU95oF_9XU3oOeDP507iuVfR1h3WJ-1_7C0n6iCqiz7-cQWGTCQ_SrhB6w7BKxw6KMEHtb5ReM",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "yQbRs-QWaIWVhT3mgX_1dTeg54M_nTuK5V9HWHdYn7U", y: "_7C0n6iCqiz7-cQWGTCQ_SrhB6w7BKxw6KMEHtb5ReM", d: "565FLP52gXBwx_ZYywGcMiLMsuBJrduMPhTBDyNSFlo" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "yQbRs-QWaIWVhT3mgX_1dTeg54M_nTuK5V9HWHdYn7U",
+      y: "_7C0n6iCqiz7-cQWGTCQ_SrhB6w7BKxw6KMEHtb5ReM",
+      d: "565FLP52gXBwx_ZYywGcMiLMsuBJrduMPhTBDyNSFlo",
+    },
   },
   {
     merchantId: 5,
@@ -50,7 +74,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 2,
     districtName: "Wola",
     pubkeyB64Url: "BLYwwbMgdPXPFVkvBlS_u8jVT3V_2FTNAu0i1hCCywzUw6MQIWdLy8ANg-XfAB-S0NaCDAxmmh5C7Qo0QFKLz5M",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "tjDBsyB09c8VWS8GVL-7yNVPdX_YVM0C7SLWEILLDNQ", y: "w6MQIWdLy8ANg-XfAB-S0NaCDAxmmh5C7Qo0QFKLz5M", d: "9A71lU5jcE2i-EgoaeEMICihLIZ1jd0MPc1wDXz50D8" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "tjDBsyB09c8VWS8GVL-7yNVPdX_YVM0C7SLWEILLDNQ",
+      y: "w6MQIWdLy8ANg-XfAB-S0NaCDAxmmh5C7Qo0QFKLz5M",
+      d: "9A71lU5jcE2i-EgoaeEMICihLIZ1jd0MPc1wDXz50D8",
+    },
   },
   {
     merchantId: 6,
@@ -59,7 +89,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 2,
     districtName: "Wola",
     pubkeyB64Url: "BE8eNjKeMC9wKKdcz9N87PSgmTkH_bK9gGW6TFFaIkpRp1bZS2ujFnHmgfjHh21AEodDgnlXdiI4SYH1gzv-scA",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "Tx42Mp4wL3Aop1zP03zs9KCZOQf9sr2AZbpMUVoiSlE", y: "p1bZS2ujFnHmgfjHh21AEodDgnlXdiI4SYH1gzv-scA", d: "3bc-W_GU5CLdXmcqPgbSP6dyWIWAsDrVq2k2CgF6bwA" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "Tx42Mp4wL3Aop1zP03zs9KCZOQf9sr2AZbpMUVoiSlE",
+      y: "p1bZS2ujFnHmgfjHh21AEodDgnlXdiI4SYH1gzv-scA",
+      d: "3bc-W_GU5CLdXmcqPgbSP6dyWIWAsDrVq2k2CgF6bwA",
+    },
   },
   {
     merchantId: 7,
@@ -68,7 +104,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 3,
     districtName: "Śródmieście",
     pubkeyB64Url: "BL_F7lhr6Fv97CAMhIATSCPZuZwJrs4uPxQyrTy_3xB9cp-1s1vywVYZSPOsiBavFSOWAvMTME4LIEGctGOeW40",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "v8XuWGvoW_3sIAyEgBNII9m5nAmuzi4_FDKtPL_fEH0", y: "cp-1s1vywVYZSPOsiBavFSOWAvMTME4LIEGctGOeW40", d: "pif2u-PqYJtLD73ngBYNKOd5ZTnhVFI6UALMxmRyVqw" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "v8XuWGvoW_3sIAyEgBNII9m5nAmuzi4_FDKtPL_fEH0",
+      y: "cp-1s1vywVYZSPOsiBavFSOWAvMTME4LIEGctGOeW40",
+      d: "pif2u-PqYJtLD73ngBYNKOd5ZTnhVFI6UALMxmRyVqw",
+    },
   },
   {
     merchantId: 8,
@@ -77,7 +119,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 3,
     districtName: "Śródmieście",
     pubkeyB64Url: "BA62A5uu8YWLJlHMvU4rZjZmXjU55ewY_Pmmr0YEmWp99TsBBLW4SgEvyOI3wl24lAEKvsedzvNYhOo-ePvzF_Y",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "DrYDm67xhYsmUcy9TitmNmZeNTnl7Bj8-aavRgSZan0", y: "9TsBBLW4SgEvyOI3wl24lAEKvsedzvNYhOo-ePvzF_Y", d: "cWRWUcog0ohnDknOS_2lTdqtIE1Pwir77GNx1zID1r0" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "DrYDm67xhYsmUcy9TitmNmZeNTnl7Bj8-aavRgSZan0",
+      y: "9TsBBLW4SgEvyOI3wl24lAEKvsedzvNYhOo-ePvzF_Y",
+      d: "cWRWUcog0ohnDknOS_2lTdqtIE1Pwir77GNx1zID1r0",
+    },
   },
   {
     merchantId: 9,
@@ -86,7 +134,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 3,
     districtName: "Śródmieście",
     pubkeyB64Url: "BBeU6JBJjS42mq9XJ2whkRmvEmqaoxx3MEwrDHC_XQy1Pk2oFS1X7tgBfVqD_oWbJEpJtXqVQF3dOQNiIxkOT30",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "F5TokEmNLjaar1cnbCGRGa8SapqjHHcwTCsMcL9dDLU", y: "Pk2oFS1X7tgBfVqD_oWbJEpJtXqVQF3dOQNiIxkOT30", d: "BedoUHOAWY2MFNaSMhbGa02vkWUpn-ZuGzm-K2cX-4E" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "F5TokEmNLjaar1cnbCGRGa8SapqjHHcwTCsMcL9dDLU",
+      y: "Pk2oFS1X7tgBfVqD_oWbJEpJtXqVQF3dOQNiIxkOT30",
+      d: "BedoUHOAWY2MFNaSMhbGa02vkWUpn-ZuGzm-K2cX-4E",
+    },
   },
   {
     merchantId: 10,
@@ -95,7 +149,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 4,
     districtName: "Praga-Południe",
     pubkeyB64Url: "BKi5LR9psTatdgj6dmsq96jZ-UOhTmBtT-fKJ04IrfXGDDdBY10-Ta-YfNkZOqWNxf6f9D5DiNJxDQfLTW4KwQ8",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "qLktH2mxNq12CPp2ayr3qNn5Q6FOYG1P58onTgit9cY", y: "DDdBY10-Ta-YfNkZOqWNxf6f9D5DiNJxDQfLTW4KwQ8", d: "_8dWsgfX0yCYu-2-YNe2c51MXU3UzdG7F-Vvrrp_Nq8" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "qLktH2mxNq12CPp2ayr3qNn5Q6FOYG1P58onTgit9cY",
+      y: "DDdBY10-Ta-YfNkZOqWNxf6f9D5DiNJxDQfLTW4KwQ8",
+      d: "_8dWsgfX0yCYu-2-YNe2c51MXU3UzdG7F-Vvrrp_Nq8",
+    },
   },
   {
     merchantId: 11,
@@ -104,7 +164,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 4,
     districtName: "Praga-Południe",
     pubkeyB64Url: "BPE_8YY_LHcpTRyoSn7wPfHr3T8DgDKruDc6-R1eZJH6Ut3ga9UdrQfKV6I0p887zhKh2SCEdXgg65mNuR3ruN0",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "8T_xhj8sdylNHKhKfvA98evdPwOAMqu4Nzr5HV5kkfo", y: "Ut3ga9UdrQfKV6I0p887zhKh2SCEdXgg65mNuR3ruN0", d: "moS2lx1S2FKfyzLH-V2a8utdcy_dCT1Vr-ArYmQPD3k" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "8T_xhj8sdylNHKhKfvA98evdPwOAMqu4Nzr5HV5kkfo",
+      y: "Ut3ga9UdrQfKV6I0p887zhKh2SCEdXgg65mNuR3ruN0",
+      d: "moS2lx1S2FKfyzLH-V2a8utdcy_dCT1Vr-ArYmQPD3k",
+    },
   },
   {
     merchantId: 12,
@@ -113,7 +179,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 4,
     districtName: "Praga-Południe",
     pubkeyB64Url: "BE7Fyqr9Pp6W3HF9wJfPOnD5LLf5K_jGmdSsFewzhvdZM3uCY4P3vvLfAzSurElE4hBI9uuJYHQCaq1k0IGTRmw",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "TsXKqv0-npbccX3Al886cPkst_kr-MaZ1KwV7DOG91k", y: "M3uCY4P3vvLfAzSurElE4hBI9uuJYHQCaq1k0IGTRmw", d: "Ctnd3XVx-WHdcy-jNgDmrKzIejvY7CvhdRpSCLrw-YE" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "TsXKqv0-npbccX3Al886cPkst_kr-MaZ1KwV7DOG91k",
+      y: "M3uCY4P3vvLfAzSurElE4hBI9uuJYHQCaq1k0IGTRmw",
+      d: "Ctnd3XVx-WHdcy-jNgDmrKzIejvY7CvhdRpSCLrw-YE",
+    },
   },
   {
     merchantId: 13,
@@ -122,7 +194,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 5,
     districtName: "Ursynów",
     pubkeyB64Url: "BHRltXfesWja4ZHjuxAkb5FKsmNYtLvgKiQB-_fIW457F_mpWCC-Ma05jHCIw8mgO7jRck2LQGaKdXt4eNJDiL4",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "dGW1d96xaNrhkeO7ECRvkUqyY1i0u-AqJAH798hbjns", y: "F_mpWCC-Ma05jHCIw8mgO7jRck2LQGaKdXt4eNJDiL4", d: "g6IQERfyKxMLVAkilanOZfxOyIhVpZ5QWjDEbL0KxjY" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "dGW1d96xaNrhkeO7ECRvkUqyY1i0u-AqJAH798hbjns",
+      y: "F_mpWCC-Ma05jHCIw8mgO7jRck2LQGaKdXt4eNJDiL4",
+      d: "g6IQERfyKxMLVAkilanOZfxOyIhVpZ5QWjDEbL0KxjY",
+    },
   },
   {
     merchantId: 14,
@@ -131,7 +209,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 5,
     districtName: "Ursynów",
     pubkeyB64Url: "BOKqTqL9FOyEDeJ0ItQK0uoFpeQwxjXjoQs2lm5V4lEoFWXx2X1aTGgBVEF_9sS6tbtkRZuwI9BVb765mzpwdSQ",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "4qpOov0U7IQN4nQi1ArS6gWl5DDGNeOhCzaWblXiUSg", y: "FWXx2X1aTGgBVEF_9sS6tbtkRZuwI9BVb765mzpwdSQ", d: "fAs9UbBj3X4L1kkw6JfJo7ybQ1FHrgn1jzb0p0X5cMg" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "4qpOov0U7IQN4nQi1ArS6gWl5DDGNeOhCzaWblXiUSg",
+      y: "FWXx2X1aTGgBVEF_9sS6tbtkRZuwI9BVb765mzpwdSQ",
+      d: "fAs9UbBj3X4L1kkw6JfJo7ybQ1FHrgn1jzb0p0X5cMg",
+    },
   },
   {
     merchantId: 15,
@@ -140,7 +224,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 5,
     districtName: "Ursynów",
     pubkeyB64Url: "BC_5Nl80Ttu_8ZlGQmx6TFQHcGRSXJgKsmVlxFJrAVlrNaohzHEg6V00xWsUhAkPjvhKArR-4G8M_1-ekW45vio",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "L_k2XzRO27_xmUZCbHpMVAdwZFJcmAqyZWXEUmsBWWs", y: "NaohzHEg6V00xWsUhAkPjvhKArR-4G8M_1-ekW45vio", d: "Mtx2RWE1Ckf6UaBmQFGtYty78oT5l-qda79qWxzAoAI" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "L_k2XzRO27_xmUZCbHpMVAdwZFJcmAqyZWXEUmsBWWs",
+      y: "NaohzHEg6V00xWsUhAkPjvhKArR-4G8M_1-ekW45vio",
+      d: "Mtx2RWE1Ckf6UaBmQFGtYty78oT5l-qda79qWxzAoAI",
+    },
   },
   {
     merchantId: 16,
@@ -149,7 +239,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 6,
     districtName: "Bielany",
     pubkeyB64Url: "BFjPZpsG-fM_r9yPTC5spzUAgu0r_z6QldC4mVS46tq0E_e5Ew2FOMter8fRD7_lYAE2VzA70PH6O2mmoKrhIYo",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "WM9mmwb58z-v3I9MLmynNQCC7Sv_PpCV0LiZVLjq2rQ", y: "E_e5Ew2FOMter8fRD7_lYAE2VzA70PH6O2mmoKrhIYo", d: "7-BqLp4P3VXAxZm3YMwcE5_jiZodN0ofHCWdiS-9Y3A" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "WM9mmwb58z-v3I9MLmynNQCC7Sv_PpCV0LiZVLjq2rQ",
+      y: "E_e5Ew2FOMter8fRD7_lYAE2VzA70PH6O2mmoKrhIYo",
+      d: "7-BqLp4P3VXAxZm3YMwcE5_jiZodN0ofHCWdiS-9Y3A",
+    },
   },
   {
     merchantId: 17,
@@ -158,7 +254,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 6,
     districtName: "Bielany",
     pubkeyB64Url: "BCpy31XgtouswCBlAlOIR7AhDJSwPXd1RgI8uTpa2fgaOeRoEMyk7D1Hq14TCXA1kUevNgf5RGFpPt6cAoEZhWs",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "KnLfVeC2i6zAIGUCU4hHsCEMlLA9d3VGAjy5OlrZ-Bo", y: "OeRoEMyk7D1Hq14TCXA1kUevNgf5RGFpPt6cAoEZhWs", d: "B8lJuHDx_hAuXTgV38KFZKnRiKKS9Zy_y7itPcf8WCQ" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "KnLfVeC2i6zAIGUCU4hHsCEMlLA9d3VGAjy5OlrZ-Bo",
+      y: "OeRoEMyk7D1Hq14TCXA1kUevNgf5RGFpPt6cAoEZhWs",
+      d: "B8lJuHDx_hAuXTgV38KFZKnRiKKS9Zy_y7itPcf8WCQ",
+    },
   },
   {
     merchantId: 18,
@@ -167,7 +269,13 @@ export const TEST_MERCHANTS: readonly TestMerchant[] = [
     districtId: 6,
     districtName: "Bielany",
     pubkeyB64Url: "BHb6JgZP1_ewnWOnO4GEaGPbLMmToqM79JkF5CbO2PsJCXp_NG3Kh2Hibyhx8wRXOwXOOpuXL3I_54EY1OIGHSA",
-    privateKeyJwk: { kty: "EC", crv: "P-256", x: "dvomBk_X97CdY6c7gYRoY9ssyZOiozv0mQXkJs7Y-wk", y: "CXp_NG3Kh2Hibyhx8wRXOwXOOpuXL3I_54EY1OIGHSA", d: "2iZWmiIHiA_Vm73eYYz3tE1zeQw-8HjBha-qq1PPTt0" },
+    privateKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: "dvomBk_X97CdY6c7gYRoY9ssyZOiozv0mQXkJs7Y-wk",
+      y: "CXp_NG3Kh2Hibyhx8wRXOwXOOpuXL3I_54EY1OIGHSA",
+      d: "2iZWmiIHiA_Vm73eYYz3tE1zeQw-8HjBha-qq1PPTt0",
+    },
   },
 ];
 

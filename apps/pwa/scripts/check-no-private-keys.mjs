@@ -15,7 +15,9 @@ const files = (dir) =>
 
 const hits = files(DIST)
   .filter((f) => /\.(js|mjs|json|html|webmanifest)$/.test(f))
-  .flatMap((f) => [...readFileSync(f, "utf8").matchAll(PRIVATE_JWK)].map((m) => `${f.slice(DIST.length)}: ${m[0].slice(0, 12)}…`));
+  .flatMap((f) =>
+    [...readFileSync(f, "utf8").matchAll(PRIVATE_JWK)].map((m) => `${f.slice(DIST.length)}: ${m[0].slice(0, 12)}…`),
+  );
 
 if (hits.length > 0) {
   console.error(`✗ Bundle PWA zawiera ${hits.length} klucz(y) prywatne:\n  ${hits.join("\n  ")}`);

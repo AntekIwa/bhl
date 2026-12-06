@@ -129,26 +129,13 @@ export class VirtualTerminal {
   }
 
   async createRequest(amountGrosze: number, category: ProductCategory, nowSec: number) {
-    const req = await merchantCreateRequest(
-      this.ctx,
-      this.state,
-      { amountGrosze, category },
-      nowSec,
-      nowSec * 1000,
-    );
+    const req = await merchantCreateRequest(this.ctx, this.state, { amountGrosze, category }, nowSec, nowSec * 1000);
     this.state = req.nextState;
     return req;
   }
 
   async verifyAndCommit(qrText: string, trust: TrustAnchors, nowSec: number): Promise<CommitResult> {
-    const commit = await merchantVerifyAndCommit(
-      this.ctx,
-      this.state,
-      qrText,
-      trust,
-      nowSec,
-      nowSec * 1000,
-    );
+    const commit = await merchantVerifyAndCommit(this.ctx, this.state, qrText, trust, nowSec, nowSec * 1000);
     this.state = commit.nextState;
     if (commit.logEntry) {
       this.log.push({

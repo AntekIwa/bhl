@@ -8,12 +8,7 @@
 // - hop_count: lokalny rekord = 0; przy odbiorze nextHop = incoming + 1; nextHop > LOCAL_MAX_HOPS -> odrzuć.
 // Stan jest synchroniczny i czysto w pamięci; trwałość przez toJSON()/fromJSON() (IndexedDB).
 
-import {
-  FLAG_FORK_DETECTED,
-  GOSSIP_PAYLOAD_MAX_BYTES,
-  LOCAL_MAX_HOPS,
-  SHORT_HASH_BYTES,
-} from "./constants.js";
+import { FLAG_FORK_DETECTED, GOSSIP_PAYLOAD_MAX_BYTES, LOCAL_MAX_HOPS, SHORT_HASH_BYTES } from "./constants.js";
 import { fromHex, pb, toHex } from "./proto.js";
 import type { GossipBatch, RxNullifierRecord, WalletStateRecord } from "./proto.js";
 import { ErrorCode } from "./types.js";

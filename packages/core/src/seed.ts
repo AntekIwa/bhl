@@ -22,10 +22,17 @@ export interface DemoKeyJwk {
 // ---------------------------------------------------------------------------
 
 /** Klucz prywatny CA demo (używa wyłącznie apps/server). */
-export const DEMO_CA_KEY_JWK: DemoKeyJwk = { kty: "EC", crv: "P-256", x: "REyHzNDKe6aWgRSt1o3VA2_gESFk4CcMzjF6rrneQ78", y: "fiJFkWzvWjLDUrxmnrnZKyQ92SKE5fvYvcpGeVO750s", d: "pXj3w7UhcffS9f6NejFfAGCiSQGYMOhfWaqnSFZ8X1I" };
+export const DEMO_CA_KEY_JWK: DemoKeyJwk = {
+  kty: "EC",
+  crv: "P-256",
+  x: "REyHzNDKe6aWgRSt1o3VA2_gESFk4CcMzjF6rrneQ78",
+  y: "fiJFkWzvWjLDUrxmnrnZKyQ92SKE5fvYvcpGeVO750s",
+  d: "pXj3w7UhcffS9f6NejFfAGCiSQGYMOhfWaqnSFZ8X1I",
+};
 
 /** Przypięty klucz publiczny CA: 65 B raw P-256 (0x04 || x || y) w Base64url. */
-export const CA_PUBKEY_B64URL = "BERMh8zQynumloEUrdaN1QNv4BEhZOAnDM4xeq653kO_fiJFkWzvWjLDUrxmnrnZKyQ92SKE5fvYvcpGeVO750s";
+export const CA_PUBKEY_B64URL =
+  "BERMh8zQynumloEUrdaN1QNv4BEhZOAnDM4xeq653kO_fiJFkWzvWjLDUrxmnrnZKyQ92SKE5fvYvcpGeVO750s";
 
 // ---------------------------------------------------------------------------
 // Dzielnice i punkty sprzedaży
@@ -61,7 +68,13 @@ export const DEMO_MERCHANTS: readonly DemoMerchant[] = [
   { merchantId: 6, name: "Punkt Wody", merchantType: "WATER_POINT", districtId: 2, districtName: "Wola" },
   { merchantId: 7, name: "Apteka Śródmieście", merchantType: "PHARMACY", districtId: 3, districtName: "Śródmieście" },
   { merchantId: 8, name: "Sklep Centralny", merchantType: "GROCERY", districtId: 3, districtName: "Śródmieście" },
-  { merchantId: 9, name: "Punkt Wody Śródmieście", merchantType: "WATER_POINT", districtId: 3, districtName: "Śródmieście" },
+  {
+    merchantId: 9,
+    name: "Punkt Wody Śródmieście",
+    merchantType: "WATER_POINT",
+    districtId: 3,
+    districtName: "Śródmieście",
+  },
   { merchantId: 10, name: "Apteka Grochów", merchantType: "PHARMACY", districtId: 4, districtName: "Praga-Południe" },
   { merchantId: 11, name: "Sklep Saska Kępa", merchantType: "GROCERY", districtId: 4, districtName: "Praga-Południe" },
   { merchantId: 12, name: "Piekarnia Kamionek", merchantType: "BAKERY", districtId: 4, districtName: "Praga-Południe" },
@@ -147,8 +160,22 @@ function testCitizens(): DemoCitizen[] {
     "a03aa72feff40aa7dc4d523af8f3e150eab5643365b1f0651ba938229a9b6834",
   ];
   const clientPrescriptions: DemoPrescriptionSeed[][] = [
-    [{ prescriptionId: "RX-TEST-2026-001", saltB64Url: "L93Nd326T2eo9fIXTgqiTA", drugLabel: "Metformina 500 mg", priceGrosze: 0 }],
-    [{ prescriptionId: "RX-TEST-2026-002", saltB64Url: "Ehju2Fxyco6rX-dgQ9rKjw", drugLabel: "Salbutamol (inhalator)", priceGrosze: 0 }],
+    [
+      {
+        prescriptionId: "RX-TEST-2026-001",
+        saltB64Url: "L93Nd326T2eo9fIXTgqiTA",
+        drugLabel: "Metformina 500 mg",
+        priceGrosze: 0,
+      },
+    ],
+    [
+      {
+        prescriptionId: "RX-TEST-2026-002",
+        saltB64Url: "Ehju2Fxyco6rX-dgQ9rKjw",
+        drugLabel: "Salbutamol (inhalator)",
+        priceGrosze: 0,
+      },
+    ],
   ];
   const frauds = [
     "25193fce433a662d015e85a110bff1a458f10acc82bafae25a2d7fef4dee3071",

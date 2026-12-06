@@ -28,9 +28,7 @@ export enum ErrorCode {
 }
 
 /** Wynik operacji, która może się nie powieść z kodem protokołu (zamiast wyjątków). */
-export type Result<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: ErrorCode; detail?: string };
+export type Result<T> = { ok: true; value: T } | { ok: false; error: ErrorCode; detail?: string };
 
 // ---------------------------------------------------------------------------
 // HTTP DTO (Centrala)

@@ -29,13 +29,7 @@ import { QrDisplay } from "../components/QrDisplay";
 import { QrScanner } from "../components/QrScanner";
 import { StatusScreen } from "../components/StatusScreen";
 import { issueCertificate, revokeCertificate } from "../lib/api";
-import {
-  b64UrlRawBytes,
-  categoryLabel,
-  formatDateTime,
-  formatPln,
-  qrTextRawBytes,
-} from "../lib/format";
+import { b64UrlRawBytes, categoryLabel, formatDateTime, formatPln, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useNowSec, useOnline } from "../lib/hooks";
 import { certificateStatus, formatRemaining, type CertificateStatus } from "../lib/certificate";
 import { locale, t } from "../lib/i18n";
@@ -245,7 +239,10 @@ export function ClientPage() {
       >
         {/* Błąd na tym etapie zawsze poprzedza podpis płatności: saldo się nie zmieniło. */}
         <p className="status-hint">
-          {t("Spokojnie — nic nie zostało pobrane z Twojego portfela.", "Don't worry — nothing was taken from your wallet.")}
+          {t(
+            "Spokojnie — nic nie zostało pobrane z Twojego portfela.",
+            "Don't worry — nothing was taken from your wallet.",
+          )}
         </p>
       </StatusScreen>
     );
@@ -259,7 +256,9 @@ export function ClientPage() {
           hint={t("Skieruj aparat na kod QR przy kasie", "Point the camera at the QR code at the till")}
           onScan={(text) => void onScanned(text)}
         />
-        {action.busy && <p className="muted center">{t("Sprawdzam podpis sklepu…", "Checking the shop’s signature…")}</p>}
+        {action.busy && (
+          <p className="muted center">{t("Sprawdzam podpis sklepu…", "Checking the shop’s signature…")}</p>
+        )}
         {action.error && (
           <>
             <p className="banner banner-error">{action.error}</p>
@@ -302,9 +301,11 @@ export function ClientPage() {
         {isRx && (
           <fieldset className="card rx-select">
             <legend>{t("Którą e-Receptę realizujesz?", "Which e-Prescription are you filling?")}</legend>
-            {availableRx.length === 0 && <p className="text-warning">
+            {availableRx.length === 0 && (
+              <p className="text-warning">
                 {t("Brak aktywnych e-Recept w telefonie.", "No active e-Prescriptions on this phone.")}
-              </p>}
+              </p>
+            )}
             {availableRx.map((rx) => (
               <label key={rx.prescriptionId} className="rx-option">
                 <input
@@ -380,7 +381,9 @@ export function ClientPage() {
           </div>
           <p className="balance">{formatPln(balance)}</p>
           <p className={expired ? "wallet-meta text-danger" : "wallet-meta"}>
-            {expired ? t("Certyfikat wygasł ", "Certificate expired ") : t("Certyfikat ważny do ", "Certificate valid until ")}
+            {expired
+              ? t("Certyfikat wygasł ", "Certificate expired ")
+              : t("Certyfikat ważny do ", "Certificate valid until ")}
             {formatDateTime(wallet.validUntilSec)} · {t("limit", "limit")} {formatPln(wallet.maxTxGrosze)} /{" "}
             {t("transakcję", "transaction")}
           </p>
@@ -430,14 +433,15 @@ export function ClientPage() {
           >
             {online
               ? t("Pobierz certyfikat (online)", "Download certificate (online)")
-              : t("Brak internetu — pobierzesz go po powrocie sieci", "No internet — download it when the connection is back")}
+              : t(
+                  "Brak internetu — pobierzesz go po powrocie sieci",
+                  "No internet — download it when the connection is back",
+                )}
           </button>
         </section>
       )}
 
-      {wallet && cert && (
-        <WalletNotice cert={cert} online={online} busy={action.busy} onRenew={() => void issue()} />
-      )}
+      {wallet && cert && <WalletNotice cert={cert} online={online} busy={action.busy} onRenew={() => void issue()} />}
       {!wallet && !online && (
         <p className="notice notice-calm" role="status">
           <strong className="notice-title">{t("Spokojnie, to nic pilnego", "Don’t worry, this can wait")}</strong>
@@ -460,7 +464,10 @@ export function ClientPage() {
         }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3.25 6v1.63a.62.62 0 1 1-1.25 0V7c0-.41 0-.74.01-1 .01-.33.03-.57.07-.78a4 4 0 0 1 3.14-3.14c.21-.04.45-.06.78-.07.26-.01.59-.01 1-.01h.63a.62.62 0 1 1 0 1.25H6A2.75 2.75 0 0 0 3.25 6Zm0 12v-1.63a.62.62 0 1 0-1.25 0V17c0 .41 0 .74.01 1 .01.33.03.57.07.78a4 4 0 0 0 3.14 3.14c.21.04.45.06.78.07.26.01.59.01 1 .01h.63a.62.62 0 1 0 0-1.25H6A2.75 2.75 0 0 1 3.25 18ZM21.99 6c.01.26.01.59.01 1v.63a.62.62 0 1 1-1.25 0V6A2.75 2.75 0 0 0 18 3.25h-1.63a.62.62 0 1 1 0-1.25H17c.41 0 .74 0 1 .01.33.01.57.03.78.07a4 4 0 0 1 3.14 3.14c.04.21.06.45.07.78ZM20.75 18v-1.63a.62.62 0 1 1 1.25 0V17c0 .41 0 .74-.01 1a4 4 0 0 1-3.21 3.92c-.21.04-.45.06-.78.07-.26.01-.59.01-1 .01h-.63a.62.62 0 1 1 0-1.25H18A2.75 2.75 0 0 0 20.75 18Z" fill="currentColor" />
+          <path
+            d="M3.25 6v1.63a.62.62 0 1 1-1.25 0V7c0-.41 0-.74.01-1 .01-.33.03-.57.07-.78a4 4 0 0 1 3.14-3.14c.21-.04.45-.06.78-.07.26-.01.59-.01 1-.01h.63a.62.62 0 1 1 0 1.25H6A2.75 2.75 0 0 0 3.25 6Zm0 12v-1.63a.62.62 0 1 0-1.25 0V17c0 .41 0 .74.01 1 .01.33.03.57.07.78a4 4 0 0 0 3.14 3.14c.21.04.45.06.78.07.26.01.59.01 1 .01h.63a.62.62 0 1 0 0-1.25H6A2.75 2.75 0 0 1 3.25 18ZM21.99 6c.01.26.01.59.01 1v.63a.62.62 0 1 1-1.25 0V6A2.75 2.75 0 0 0 18 3.25h-1.63a.62.62 0 1 1 0-1.25H17c.41 0 .74 0 1 .01.33.01.57.03.78.07a4 4 0 0 1 3.14 3.14c.04.21.06.45.07.78ZM20.75 18v-1.63a.62.62 0 1 1 1.25 0V17c0 .41 0 .74-.01 1a4 4 0 0 1-3.21 3.92c-.21.04-.45.06-.78.07-.26.01-.59.01-1 .01h-.63a.62.62 0 1 1 0-1.25H18A2.75 2.75 0 0 0 20.75 18Z"
+            fill="currentColor"
+          />
         </svg>
         {/* U+2011: łącznik niełamiący — przycisk nie łamie się jako „e-” / „Receptę” */}
         <span>{t("Zapłać / Realizuj e\u2011Receptę", "Pay / Fill e\u2011Prescription")}</span>
@@ -570,8 +577,9 @@ export function ClientPage() {
             </div>
             {record?.rollbackSnapshot && (
               <p className="muted small">
-                {t("Snapshot z", "Snapshot from")} {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString(locale())}:
-                tx_seq {record.rollbackSnapshot.state.txSeq}, {t("wydane", "spent")}{" "}
+                {t("Snapshot z", "Snapshot from")}{" "}
+                {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString(locale())}: tx_seq{" "}
+                {record.rollbackSnapshot.state.txSeq}, {t("wydane", "spent")}{" "}
                 {formatPln(record.rollbackSnapshot.state.cumulativeSpentGrosze)}
               </p>
             )}
@@ -587,7 +595,9 @@ export function ClientPage() {
                 <dt>prev_tx_hash</dt>
                 <dd>{wallet.prevTxHashHex}</dd>
                 <dt>{t("Niesiony Gossip", "Carried Gossip")}</dt>
-                <dd>{wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : t("brak", "none")}</dd>
+                <dd>
+                  {wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : t("brak", "none")}
+                </dd>
               </dl>
             )}
           </div>
@@ -643,7 +653,10 @@ function WalletNotice({
     <section className={`notice ${expired ? "notice-danger" : "notice-warning"}`} role="alert">
       <strong className="notice-title">
         {expired
-          ? t("Certyfikat wygasł — płatności offline są wstrzymane", "Certificate expired — offline payments are paused")
+          ? t(
+              "Certyfikat wygasł — płatności offline są wstrzymane",
+              "Certificate expired — offline payments are paused",
+            )
           : t(
               `Certyfikat wygasa za ${formatRemaining(cert.secondsLeft)}`,
               `Certificate expires in ${formatRemaining(cert.secondsLeft)}`,

@@ -171,7 +171,10 @@ describe("E2E: Izolacja ról, widoczność kontrolek, OLED, prywatność DOM i o
 
       // Transakcja w Kłosie
       const qr1 = await term.createTerminalSaleQr("25", "Żywność");
-      const qr2 = await client.clientPayForQr1(qr1.text, { merchantName: "Sklep Spożywczy Kłos", amountContains: "25,00" });
+      const qr2 = await client.clientPayForQr1(qr1.text, {
+        merchantName: "Sklep Spożywczy Kłos",
+        amountContains: "25,00",
+      });
       await client.clientFinishQrView();
       const res = await term.terminalAcceptQr2(qr2.text);
       expect(res.kind).toBe("success");

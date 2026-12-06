@@ -99,7 +99,11 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
       .catch((err: unknown) => {
         if (isMounted) {
           setCameraError(
-            err instanceof Error ? err.message : typeof err === "string" ? err : t("Brak dostępu do kamery", "No camera access"),
+            err instanceof Error
+              ? err.message
+              : typeof err === "string"
+                ? err
+                : t("Brak dostępu do kamery", "No camera access"),
           );
         }
       });
@@ -134,12 +138,7 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
       )}
       <details className="qr-fallback" open={cameraError !== null}>
         <summary>{t("Wklej kod jako tekst", "Paste the code as text")}</summary>
-        <textarea
-          rows={4}
-          placeholder={`${QR_PREFIX}...`}
-          value={pasted}
-          onChange={(e) => setPasted(e.target.value)}
-        />
+        <textarea rows={4} placeholder={`${QR_PREFIX}...`} value={pasted} onChange={(e) => setPasted(e.target.value)} />
         <button type="button" className="btn btn-secondary" disabled={!pastedValid} onClick={submitPasted}>
           {t("Użyj wklejonego kodu", "Use pasted code")}
         </button>

@@ -6,7 +6,14 @@ import { t } from "../lib/i18n";
 
 export type StatusScreenProps =
   | { kind: "success"; title: string; children?: ReactNode; actionLabel: string; onAction: () => void }
-  | { kind: "error"; code: ErrorCode; detail?: string; children?: ReactNode; actionLabel: string; onAction: () => void };
+  | {
+      kind: "error";
+      code: ErrorCode;
+      detail?: string;
+      children?: ReactNode;
+      actionLabel: string;
+      onAction: () => void;
+    };
 
 export function StatusScreen(props: StatusScreenProps) {
   const isError = props.kind === "error";

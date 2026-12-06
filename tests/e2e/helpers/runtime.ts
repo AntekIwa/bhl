@@ -47,12 +47,7 @@ export function findSystemBrowserExecutable(): string {
             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
           ]
-        : [
-            "/usr/bin/google-chrome",
-            "/usr/bin/google-chrome-stable",
-            "/usr/bin/chromium",
-            "/usr/bin/chromium-browser",
-          ];
+        : ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
 
   for (const candidate of candidates) {
     if (candidate && existsSync(candidate)) return candidate;
@@ -79,7 +74,11 @@ export function findSystemBrowserExecutable(): string {
 }
 
 /** Serwer HTTP dla apps/pwa/dist z proxy /api -> backend oraz SPA fallback na /index.html. */
-export async function startPwaProxyServer(apiBaseUrl: string, host = "127.0.0.1", port = 0): Promise<{
+export async function startPwaProxyServer(
+  apiBaseUrl: string,
+  host = "127.0.0.1",
+  port = 0,
+): Promise<{
   server: http.Server;
   url: string;
   port: number;
@@ -123,9 +122,10 @@ export async function startPwaProxyServer(apiBaseUrl: string, host = "127.0.0.1"
       const relPath = reqUrl.pathname === "/" ? "index.html" : reqUrl.pathname.replace(/^\/+/, "");
       const safePath = path.resolve(PWA_DIST_DIR, relPath);
       const insideDist = safePath.startsWith(PWA_DIST_DIR);
-      let filePath = insideDist && existsSync(safePath) && statSync(safePath).isFile()
-        ? safePath
-        : path.join(PWA_DIST_DIR, "index.html");
+      let filePath =
+        insideDist && existsSync(safePath) && statSync(safePath).isFile()
+          ? safePath
+          : path.join(PWA_DIST_DIR, "index.html");
 
       // Jeśli żądany był konkretny plik zasobu (np. .js/.css) i nie istnieje -> 404 zamiast index.html
       if (filePath.endsWith("index.html") && path.extname(relPath) !== "" && relPath !== "index.html") {
@@ -180,12 +180,7 @@ export async function startE2eRuntime(): Promise<E2eRuntime> {
   const browser = await chromium.launch({
     executablePath,
     headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-gpu",
-      "--use-fake-ui-for-media-stream",
-      "--use-fake-device-for-media-stream",
-    ],
+    args: ["--no-sandbox", "--disable-gpu", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
 
   return {

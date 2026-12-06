@@ -7,23 +7,23 @@
 
 :root {
   --bg: #000000;
-  --surface: #14161A; /* ContentBox / SingleCard dark surface */
-  --surface-2: #1C1F26; /* elevated disabled / chip surface */
-  --line: #262A33; /* mObywatel 1px hairline border */
-  --edge: #3D4554; /* interactive border */
-  --text: #FFFFFF;
-  --muted: #A1A9B8;
-  --signal: #1463E0; /* mObywatel cobalt primary pill fill */
-  --signal-press: #014A93; /* mObywatel primary900 press */
-  --on-signal: #FFFFFF;
-  --accent-light: #54BEFF; /* IB001 highlight blue (9.1:1 on #14161A) */
+  --surface: #14161a; /* ContentBox / SingleCard dark surface */
+  --surface-2: #1c1f26; /* elevated disabled / chip surface */
+  --line: #262a33; /* mObywatel 1px hairline border */
+  --edge: #3d4554; /* interactive border */
+  --text: #ffffff;
+  --muted: #a1a9b8;
+  --signal: #1463e0; /* mObywatel cobalt primary pill fill */
+  --signal-press: #014a93; /* mObywatel primary900 press */
+  --on-signal: #ffffff;
+  --accent-light: #54beff; /* IB001 highlight blue (9.1:1 on #14161A) */
   --signal-tint: rgba(20, 99, 224, 0.18); /* secondary100 dark tint */
-  --pl-red: #DC143C; /* Polish emblem crimson */
-  --success: #00C853;
-  --danger: #B00020;
-  --danger-text: #FF6B7A;
-  --warning-text: #FFD166;
-  --focus: #54BEFF;
+  --pl-red: #dc143c; /* Polish emblem crimson */
+  --success: #00c853;
+  --danger: #b00020;
+  --danger-text: #ff6b7a;
+  --warning-text: #ffd166;
+  --focus: #54beff;
   --radius: 16px;
   --radius-input: 12px;
   --radius-pill: 9999px;
@@ -31,7 +31,13 @@
   --space: 16px;
 
   color-scheme: dark;
-  font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    "Atkinson Hyperlegible Next",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-size: 18px;
   line-height: 1.45;
   background: var(--bg);
@@ -107,7 +113,7 @@ p {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #014A93 0%, #1463E0 100%);
+  background: linear-gradient(135deg, #014a93 0%, #1463e0 100%);
   border: 1px solid rgba(84, 190, 255, 0.35);
   overflow: hidden;
   flex: none;
@@ -120,7 +126,7 @@ p {
   top: 0;
   bottom: 0;
   width: 4px;
-  background: linear-gradient(180deg, #FFFFFF 50%, var(--pl-red) 50%);
+  background: linear-gradient(180deg, #ffffff 50%, var(--pl-red) 50%);
 }
 
 .brand-mark {
@@ -128,7 +134,7 @@ p {
   width: 19px;
   height: 19px;
   margin-left: 2px;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .brand-name {
@@ -167,7 +173,9 @@ p {
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lang-toggle:active {
@@ -201,7 +209,9 @@ p {
   font-weight: 700;
   font-size: 0.9rem;
   border-radius: 10px;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tab svg {
@@ -216,7 +226,7 @@ p {
 
 .tab.active {
   background: var(--signal);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .content {
@@ -310,11 +320,11 @@ details.card[open] {
 }
 
 .wallet-card {
-  background: linear-gradient(135deg, #014A93 0%, #1458D6 62%, #1D74E8 100%);
+  background: linear-gradient(135deg, #014a93 0%, #1458d6 62%, #1d74e8 100%);
   border: 1px solid rgba(84, 190, 255, 0.35);
   border-radius: var(--radius);
   padding: 20px;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .wallet-head {
@@ -339,7 +349,7 @@ details.card[open] {
   width: 22px;
   height: 14px;
   border-radius: 3px;
-  background: linear-gradient(180deg, #FFFFFF 50%, var(--pl-red) 50%);
+  background: linear-gradient(180deg, #ffffff 50%, var(--pl-red) 50%);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
   flex: none;
 }
@@ -450,7 +460,9 @@ details.card[open] > summary {
   line-height: 1.2;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn:not(:disabled):active {
@@ -459,7 +471,7 @@ details.card[open] > summary {
 
 .btn:disabled {
   background: var(--surface-2);
-  color: #7D8596;
+  color: #7d8596;
   border-color: var(--line);
   opacity: 1;
   cursor: not-allowed;
@@ -508,7 +520,7 @@ details.card[open] > summary {
 
 .btn-ghost:disabled {
   background: transparent;
-  color: #7D8596;
+  color: #7d8596;
   border-color: transparent;
 }
 
@@ -539,7 +551,7 @@ details.card[open] > summary {
   min-height: 56px;
   font-size: 1.02rem;
   background: var(--surface);
-  color: #7D8596;
+  color: #7d8596;
   border: 1px solid var(--line);
   opacity: 1;
 }
@@ -555,14 +567,16 @@ details.card[open] > summary {
   padding: 8px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--edge);
-  background: #0B0D11;
+  background: #0b0d11;
   color: var(--text);
   font: inherit;
   font-weight: 600;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chip.active {
@@ -583,7 +597,7 @@ details.card[open] > summary {
   grid-auto-columns: 1fr;
   gap: 4px;
   padding: 4px;
-  background: #0B0D11;
+  background: #0b0d11;
   border: 1px solid var(--line);
   border-radius: var(--radius-input);
 }
@@ -597,7 +611,9 @@ details.card[open] > summary {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .segmented button:active {
@@ -606,7 +622,7 @@ details.card[open] > summary {
 
 .segmented button.active {
   background: var(--signal);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 /* --- Formularze ---------------------------------------------------------------- */
@@ -629,7 +645,7 @@ textarea {
   padding: 10px 14px;
   border-radius: var(--radius-input);
   border: 1.5px solid var(--edge);
-  background: #0B0D11;
+  background: #0b0d11;
   color: var(--text);
   font: inherit;
 }
@@ -713,7 +729,7 @@ textarea {
 .rx-mode-info {
   padding: 10px 14px;
   border-radius: var(--radius-input);
-  background: #0B0D11;
+  background: #0b0d11;
   border-left: 3px solid var(--accent-light);
 }
 

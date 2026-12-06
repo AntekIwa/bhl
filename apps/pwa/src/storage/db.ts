@@ -118,7 +118,10 @@ export async function saveClientRecord(record: ClientWalletRecord): Promise<void
 }
 
 /** Zapisuje nowy stan portfela, nie dotykając klucza prywatnego ani snapshotu. */
-export async function saveClientWallet(profileId: string, wallet: ClientWalletState | null): Promise<ClientWalletRecord> {
+export async function saveClientWallet(
+  profileId: string,
+  wallet: ClientWalletState | null,
+): Promise<ClientWalletRecord> {
   const db = await getDb();
   const tx = db.transaction("client_wallet", "readwrite");
   const current = await tx.store.get(profileId);

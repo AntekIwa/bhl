@@ -146,13 +146,55 @@ function checkQr2SpecInvariants(qrText, commit, merchantType) {
 }
 
 const SCENARIOS = [
-  { id: "cuj1_klos_45", label: "CUJ 1: Sklep Spożywczy Kłos · 45 PLN (Żywność)", merchantId: 2, amountGrosze: 4500, category: ProductCategory.CATEGORY_FOOD },
-  { id: "cuj2_apteka_centrum_rx", label: "CUJ 2: Apteka Centrum · e-Recepta (0 PLN)", merchantId: 1, amountGrosze: 0, category: ProductCategory.CATEGORY_PRESCRIPTION },
-  { id: "cuj2_apteka_wola_rx", label: "CUJ 2 Atak: Apteka Wola · e-Recepta (0 PLN)", merchantId: 4, amountGrosze: 0, category: ProductCategory.CATEGORY_PRESCRIPTION },
-  { id: "cuj3_klos_80", label: "CUJ 3: Sklep Spożywczy Kłos · 80 PLN (Żywność)", merchantId: 2, amountGrosze: 8000, category: ProductCategory.CATEGORY_FOOD },
-  { id: "cuj3_rog_80", label: "CUJ 3 Atak: Piekarnia Róg · 80 PLN (Żywność)", merchantId: 3, amountGrosze: 8000, category: ProductCategory.CATEGORY_FOOD },
-  { id: "attack_over_tx", label: "Atak limitu: Kłos · 85 PLN (> 80 PLN max_tx)", merchantId: 2, amountGrosze: 8500, category: ProductCategory.CATEGORY_FOOD },
-  { id: "attack_non_pharmacy_rx", label: "Atak roli: Sklep Kłos żąda e-Recepty (niedozwolone)", merchantId: 2, amountGrosze: 0, category: ProductCategory.CATEGORY_PRESCRIPTION },
+  {
+    id: "cuj1_klos_45",
+    label: "CUJ 1: Sklep Spożywczy Kłos · 45 PLN (Żywność)",
+    merchantId: 2,
+    amountGrosze: 4500,
+    category: ProductCategory.CATEGORY_FOOD,
+  },
+  {
+    id: "cuj2_apteka_centrum_rx",
+    label: "CUJ 2: Apteka Centrum · e-Recepta (0 PLN)",
+    merchantId: 1,
+    amountGrosze: 0,
+    category: ProductCategory.CATEGORY_PRESCRIPTION,
+  },
+  {
+    id: "cuj2_apteka_wola_rx",
+    label: "CUJ 2 Atak: Apteka Wola · e-Recepta (0 PLN)",
+    merchantId: 4,
+    amountGrosze: 0,
+    category: ProductCategory.CATEGORY_PRESCRIPTION,
+  },
+  {
+    id: "cuj3_klos_80",
+    label: "CUJ 3: Sklep Spożywczy Kłos · 80 PLN (Żywność)",
+    merchantId: 2,
+    amountGrosze: 8000,
+    category: ProductCategory.CATEGORY_FOOD,
+  },
+  {
+    id: "cuj3_rog_80",
+    label: "CUJ 3 Atak: Piekarnia Róg · 80 PLN (Żywność)",
+    merchantId: 3,
+    amountGrosze: 8000,
+    category: ProductCategory.CATEGORY_FOOD,
+  },
+  {
+    id: "attack_over_tx",
+    label: "Atak limitu: Kłos · 85 PLN (> 80 PLN max_tx)",
+    merchantId: 2,
+    amountGrosze: 8500,
+    category: ProductCategory.CATEGORY_FOOD,
+  },
+  {
+    id: "attack_non_pharmacy_rx",
+    label: "Atak roli: Sklep Kłos żąda e-Recepty (niedozwolone)",
+    merchantId: 2,
+    amountGrosze: 0,
+    category: ProductCategory.CATEGORY_PRESCRIPTION,
+  },
 ];
 
 function renderConsoleHtml() {
@@ -330,7 +372,12 @@ async function main() {
           Date.now(),
         );
         term.state = created.nextState;
-        const svg = await QRCode.toString(created.qrText, { type: "svg", errorCorrectionLevel: "L", margin: 3, width: 320 });
+        const svg = await QRCode.toString(created.qrText, {
+          type: "svg",
+          errorCorrectionLevel: "L",
+          margin: 3,
+          width: 320,
+        });
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
           JSON.stringify({
@@ -534,7 +581,9 @@ async function main() {
       for (const ip of lanIps) {
         console.log(`  -> http://${ip}:${actualPwaPort}`);
       }
-      console.log("  Uwaga: kamera QR na telefonie po Wi-Fi wymaga HTTPS (użyj np. tunelu cloudflared/ngrok albo USB adb reverse).");
+      console.log(
+        "  Uwaga: kamera QR na telefonie po Wi-Fi wymaga HTTPS (użyj np. tunelu cloudflared/ngrok albo USB adb reverse).",
+      );
       console.log("  Bez HTTPS nadal działa tryb fallback (kopiuj/wklej kod MT1:...).");
     }
   }

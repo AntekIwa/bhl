@@ -42,9 +42,7 @@ describe("Komponenty UI (SSR smoke tests)", () => {
     expect(okHtml).toContain("Gossip: 8 wpisów");
     expect(okHtml).not.toContain("ponad budżet");
 
-    const overHtml = renderToStaticMarkup(
-      <QrDisplay text="MT1:xyz" frameRawBytes={QR_FRAME_MAX_RAW_BYTES + 10} />,
-    );
+    const overHtml = renderToStaticMarkup(<QrDisplay text="MT1:xyz" frameRawBytes={QR_FRAME_MAX_RAW_BYTES + 10} />);
     expect(overHtml).toContain(`ponad budżet ${QR_FRAME_MAX_RAW_BYTES} B!`);
   });
 

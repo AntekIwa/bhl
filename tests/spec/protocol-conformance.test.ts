@@ -150,7 +150,11 @@ describe("1. Niezmienniki kryptograficzne i separacja domenowa", () => {
     expect(exactMax.commit.ok).toBe(true);
 
     // 80,01 PLN (8001 gr) MUSI zostać odrzucone
-    const reqOverTx = await klos.createRequest(BANK_TIER_MAX_TX_GROSZE + 1, ProductCategory.CATEGORY_FOOD, world.advance(10));
+    const reqOverTx = await klos.createRequest(
+      BANK_TIER_MAX_TX_GROSZE + 1,
+      ProductCategory.CATEGORY_FOOD,
+      world.advance(10),
+    );
     expect(await clientParseRequest(bankPhone.requireWallet(), reqOverTx.qrText, world.trust, world.clockSec)).toEqual(
       expect.objectContaining({ ok: false, error: ErrorCode.TX_LIMIT_EXCEEDED }),
     );
@@ -163,9 +167,9 @@ describe("1. Niezmienniki kryptograficzne i separacja domenowa", () => {
 
     expect((await world.transact(socialPhone, 2, 5000, ProductCategory.CATEGORY_WATER)).commit.ok).toBe(true);
     const reqOverSocial = await klos.createRequest(3001, ProductCategory.CATEGORY_WATER, world.advance(10));
-    expect(await clientParseRequest(socialPhone.requireWallet(), reqOverSocial.qrText, world.trust, world.clockSec)).toEqual(
-      expect.objectContaining({ ok: false, error: ErrorCode.WALLET_LIMIT_EXCEEDED }),
-    );
+    expect(
+      await clientParseRequest(socialPhone.requireWallet(), reqOverSocial.qrText, world.trust, world.clockSec),
+    ).toEqual(expect.objectContaining({ ok: false, error: ErrorCode.WALLET_LIMIT_EXCEEDED }));
   });
 
   it("wygasła e-Recepta zostaje odrzucona kodem EXPIRED_CERTIFICATE według zegara apteki", async () => {
@@ -205,7 +209,13 @@ describe("1. Niezmienniki kryptograficzne i separacja domenowa", () => {
 
     // Złośliwy klient podmienia kwotę w prompt na 100 gr zamiast 5000 gr
     const tamperedPrompt = { ...prompt.value, amountGrosze: 100 };
-    const signed = await clientProcessRequestAndSign(phone.requireWallet(), tamperedPrompt, phone.client, {}, world.clockSec * 1000);
+    const signed = await clientProcessRequestAndSign(
+      phone.requireWallet(),
+      tamperedPrompt,
+      phone.client,
+      {},
+      world.clockSec * 1000,
+    );
 
     const commit = await klos.verifyAndCommit(signed.qrText, world.trust, world.clockSec);
     expect(commit.ok).toBe(false);

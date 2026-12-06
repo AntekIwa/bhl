@@ -11,9 +11,7 @@ const from = 'import * as $protobuf from "protobufjs/minimal.js";';
 // w runtime, zgodnie z wygenerowanym .d.ts (timestampy Unix mieszczą się w 2^53).
 // Musi się wykonać PRZED definicją wiadomości, bo domyślne wartości pól liczone są przy ładowaniu modułu.
 const to =
-  'import $protobuf from "protobufjs/minimal.js";\n' +
-  "$protobuf.util.Long = undefined;\n" +
-  "$protobuf.configure();";
+  'import $protobuf from "protobufjs/minimal.js";\n' + "$protobuf.util.Long = undefined;\n" + "$protobuf.configure();";
 
 if (src.includes(to)) {
   console.log("[proto-postprocess] już poprawione");

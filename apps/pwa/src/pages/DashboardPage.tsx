@@ -59,12 +59,7 @@ function readToken(): string | null {
 
 class UnauthorizedError extends Error {}
 
-async function staffFetch<T>(
-  token: string,
-  path: string,
-  method: "GET" | "POST" = "GET",
-  body?: unknown,
-): Promise<T> {
+async function staffFetch<T>(token: string, path: string, method: "GET" | "POST" = "GET", body?: unknown): Promise<T> {
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body !== undefined) headers["content-type"] = "application/json";
   const res = await fetch(path, {
@@ -190,7 +185,10 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
       setError(
         navigator.onLine
           ? `${t("Centrala niedostępna", "Central server unavailable")} (${err instanceof Error ? err.message : String(err)})`
-          : t("Brak sieci — pokazuję ostatni zapisany obraz sytuacji", "No network — showing the last saved situation picture"),
+          : t(
+              "Brak sieci — pokazuję ostatni zapisany obraz sytuacji",
+              "No network — showing the last saved situation picture",
+            ),
       );
     } finally {
       setLoading(false);
@@ -243,14 +241,22 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
                   `Dane z ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · odświeżanie co ${REFRESH_MS / 1000} s`,
                   `Data from ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · refreshing every ${REFRESH_MS / 1000} s`,
                 )
-              : t("Brak danych — czekam na pierwszą synchronizację terminali", "No data — waiting for the first terminal sync")}
+              : t(
+                  "Brak danych — czekam na pierwszą synchronizację terminali",
+                  "No data — waiting for the first terminal sync",
+                )}
           </p>
         </div>
         <div className="dash-actions">
           <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
             {loading ? t("Odświeżam…", "Refreshing…") : t("Odśwież", "Refresh")}
           </button>
-          <button type="button" className="dash-btn dash-btn-secondary" disabled={loading} onClick={() => void resetDemo()}>
+          <button
+            type="button"
+            className="dash-btn dash-btn-secondary"
+            disabled={loading}
+            onClick={() => void resetDemo()}
+          >
             Reset demo
           </button>
           <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
@@ -356,8 +362,8 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
           <h2>{t("Alerty", "Alerts")}</h2>
           <span className="dash-collapse-count">
             <span className="dash-status">⛔ {byWallet.length + data.rxClones.length}</span>
-            {t("podwójne wydania", "double spending")}: {byWallet.length} · {t("klony e-Recept", "cloned e-Prescriptions")}:{" "}
-            {data.rxClones.length}
+            {t("podwójne wydania", "double spending")}: {byWallet.length} ·{" "}
+            {t("klony e-Recept", "cloned e-Prescriptions")}: {data.rxClones.length}
           </span>
           <span className="dash-collapse-hint">{open ? t("Zwiń", "Collapse") : t("Rozwiń", "Expand")}</span>
         </summary>
@@ -371,40 +377,46 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
                   {t("Podwójne wydanie", "Double spending")} — {first.displayName}
                 </p>
                 <p>
-                  {t("Konto do windykacji", "Account for recovery")}: <strong className="dash-mono">{first.bankAccountId}</strong> ·{" "}
-                  {t("portfel", "wallet")}{" "}
+                  {t("Konto do windykacji", "Account for recovery")}:{" "}
+                  <strong className="dash-mono">{first.bankAccountId}</strong> · {t("portfel", "wallet")}{" "}
                   <span className="dash-mono">{first.walletId.slice(0, 16)}…</span>
                 </p>
                 <ul className="dash-attempts">
                   {forks.map((f) => (
                     <li key={f.id}>
                       tx_seq {f.conflictingSeq}: {t("najpierw", "first at")} <strong>{f.merchantA}</strong>,{" "}
-                      {t("potem ponownie w", "then again at")} <strong>{f.merchantB}</strong> · {formatPln(f.amountGrosze)}
+                      {t("potem ponownie w", "then again at")} <strong>{f.merchantB}</strong> ·{" "}
+                      {formatPln(f.amountGrosze)}
                       <details>
-                        <summary>{t("Dowód: 2 paragony podpisane kluczem urządzenia", "Evidence: 2 receipts signed with the device key")}</summary>
+                        <summary>
+                          {t(
+                            "Dowód: 2 paragony podpisane kluczem urządzenia",
+                            "Evidence: 2 receipts signed with the device key",
+                          )}
+                        </summary>
                         <p className="dash-mono dash-proof">A: {f.receiptAB64Url}</p>
                         <p className="dash-mono dash-proof">B: {f.receiptBB64Url}</p>
-                    </details>
-                  </li>
-                ))}
-              </ul>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+          {data.rxClones.map((c) => (
+            <li key={`rx-${c.rxNullifierHex}`} className="dash-alert">
+              <p className="dash-alert-title">
+                <span className="dash-status">⛔ {t("KRYTYCZNE", "CRITICAL")}</span>{" "}
+                {t("Sklonowana e-Recepta", "Cloned e-Prescription")}
+              </p>
+              <p>
+                {t("Najpierw", "First at")} <strong>{c.merchantA}</strong>, {t("potem ponownie w", "then again at")}{" "}
+                <strong>{c.merchantB}</strong> · {t("ślepy hash", "blind hash")}{" "}
+                <span className="dash-mono">{c.rxNullifierHex}</span> ({t("bez danych pacjenta", "no patient data")})
+              </p>
             </li>
-          );
-        })}
-        {data.rxClones.map((c) => (
-          <li key={`rx-${c.rxNullifierHex}`} className="dash-alert">
-            <p className="dash-alert-title">
-              <span className="dash-status">⛔ {t("KRYTYCZNE", "CRITICAL")}</span>{" "}
-              {t("Sklonowana e-Recepta", "Cloned e-Prescription")}
-            </p>
-            <p>
-              {t("Najpierw", "First at")} <strong>{c.merchantA}</strong>, {t("potem ponownie w", "then again at")}{" "}
-              <strong>{c.merchantB}</strong> · {t("ślepy hash", "blind hash")}{" "}
-              <span className="dash-mono">{c.rxNullifierHex}</span> ({t("bez danych pacjenta", "no patient data")})
-            </p>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </ul>
       </details>
     </section>
   );
@@ -428,7 +440,10 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
     <section className="dash-card" aria-label={t("Zużycie per dzielnica", "Consumption per district")}>
       <h2>{t("Wydane towary per dzielnica", "Goods handed out per district")}</h2>
       <p className="dash-muted dash-small">
-        {t("Liczba rozliczonych transakcji (długość słupka) · kwota", "Number of settled transactions (bar length) · amount")}
+        {t(
+          "Liczba rozliczonych transakcji (długość słupka) · kwota",
+          "Number of settled transactions (bar length) · amount",
+        )}
       </p>
       <ul className="dash-legend" aria-label={t("Legenda", "Legend")}>
         {CATEGORIES.map((c) => (
@@ -562,7 +577,12 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
 // ---------------------------------------------------------------------------
 
 const timeFmt = (sec: number) =>
-  new Date(sec * 1000).toLocaleString(locale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(sec * 1000).toLocaleString(locale(), {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 /** Aktywacja terminali: sztab wydaje jednorazowy kod, kasjer wpisuje go w widoku Terminala. */
 function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (notice?: string | null) => void }) {
@@ -572,7 +592,8 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
 
   const handle = useCallback(
     (err: unknown) => {
-      if (err instanceof UnauthorizedError) onUnauthorized(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
+      if (err instanceof UnauthorizedError)
+        onUnauthorized(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
       else setError(err instanceof Error ? err.message : String(err));
     },
     [onUnauthorized],
@@ -608,7 +629,11 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
       return;
     }
     try {
-      const code = await staffFetch<ActivationCodeResponse>(token, `/api/admin/merchants/${m.merchantId}/activation-code`, "POST");
+      const code = await staffFetch<ActivationCodeResponse>(
+        token,
+        `/api/admin/merchants/${m.merchantId}/activation-code`,
+        "POST",
+      );
       setCodes((c) => ({ ...c, [m.merchantId]: code }));
       await load();
     } catch (err) {
@@ -692,7 +717,8 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
                       </span>
                     ) : m.activationCodeExpiresAtSec !== null ? (
                       <span className="dash-muted dash-small">
-                        {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}{" "}
+                        {t("kod wydany, ważny do", "code issued, valid until")}{" "}
+                        {timeFmt(m.activationCodeExpiresAtSec)}{" "}
                       </span>
                     ) : null}{" "}
                     <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>

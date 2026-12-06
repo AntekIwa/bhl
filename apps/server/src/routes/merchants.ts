@@ -55,7 +55,8 @@ const hashCode = (normalized: string) => createHash("sha256").update(`MTARCZA_AC
 
 function generateActivationCode(): string {
   let code = "";
-  for (let i = 0; i < ACTIVATION_CODE_LENGTH; i++) code += ACTIVATION_CODE_ALPHABET[randomInt(ACTIVATION_CODE_ALPHABET.length)];
+  for (let i = 0; i < ACTIVATION_CODE_LENGTH; i++)
+    code += ACTIVATION_CODE_ALPHABET[randomInt(ACTIVATION_CODE_ALPHABET.length)];
   return code;
 }
 
@@ -64,7 +65,9 @@ export function listEnrolledMerchants(
   db: DatabaseSync,
   directory: ReadonlyMap<number, DemoMerchant>,
 ): MerchantDirectoryEntry[] {
-  const rows = db.prepare("SELECT merchant_id, pubkey_b64url, enrolled_at_sec FROM merchant_keys ORDER BY merchant_id").all() as unknown as KeyRow[];
+  const rows = db
+    .prepare("SELECT merchant_id, pubkey_b64url, enrolled_at_sec FROM merchant_keys ORDER BY merchant_id")
+    .all() as unknown as KeyRow[];
   return rows.flatMap((r) => {
     const meta = directory.get(r.merchant_id);
     return meta ? [{ ...meta, pubkeyB64Url: r.pubkey_b64url }] : [];
@@ -73,9 +76,13 @@ export function listEnrolledMerchants(
 
 export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db } = ctx;
-  const findCode = db.prepare("SELECT code_hash, expires_at_sec, failed_attempts FROM merchant_activation_codes WHERE merchant_id = ?");
+  const findCode = db.prepare(
+    "SELECT code_hash, expires_at_sec, failed_attempts FROM merchant_activation_codes WHERE merchant_id = ?",
+  );
   const deleteCode = db.prepare("DELETE FROM merchant_activation_codes WHERE merchant_id = ?");
-  const failCode = db.prepare("UPDATE merchant_activation_codes SET failed_attempts = failed_attempts + 1 WHERE merchant_id = ?");
+  const failCode = db.prepare(
+    "UPDATE merchant_activation_codes SET failed_attempts = failed_attempts + 1 WHERE merchant_id = ?",
+  );
   const upsertCode = db.prepare(
     `INSERT INTO merchant_activation_codes (merchant_id, code_hash, expires_at_sec, failed_attempts) VALUES (?, ?, ?, 0)
      ON CONFLICT (merchant_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at_sec = excluded.expires_at_sec, failed_attempts = 0`,
@@ -85,7 +92,9 @@ export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): v
      ON CONFLICT (merchant_id) DO UPDATE SET pubkey_b64url = excluded.pubkey_b64url, enrolled_at_sec = excluded.enrolled_at_sec`,
   );
   const allKeys = db.prepare("SELECT merchant_id, pubkey_b64url, enrolled_at_sec FROM merchant_keys");
-  const allCodes = db.prepare("SELECT merchant_id, expires_at_sec FROM merchant_activation_codes WHERE expires_at_sec > ?");
+  const allCodes = db.prepare(
+    "SELECT merchant_id, expires_at_sec FROM merchant_activation_codes WHERE expires_at_sec > ?",
+  );
 
   app.get("/api/merchants/directory", async (): Promise<MerchantDirectoryResponse> => ({
     // Informacyjnie: klienci i tak używają klucza CA przypiętego w bundlu, nie tego z sieci.
@@ -96,7 +105,9 @@ export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): v
   app.post<{ Body: EnrollMerchantRequest }>("/api/merchants/enroll", async (req, reply) => {
     const { merchantId, activationCode, pubkeyB64Url } = (req.body ?? {}) as Partial<EnrollMerchantRequest>;
     if (!Number.isInteger(merchantId) || typeof activationCode !== "string" || typeof pubkeyB64Url !== "string") {
-      return reply.code(400).send(errorBody(ErrorCode.MALFORMED_FRAME, "Wymagane: merchantId, activationCode, pubkeyB64Url"));
+      return reply
+        .code(400)
+        .send(errorBody(ErrorCode.MALFORMED_FRAME, "Wymagane: merchantId, activationCode, pubkeyB64Url"));
     }
     const meta = ctx.directory.get(merchantId!);
     if (!meta) return reply.code(404).send(errorBody(ErrorCode.MERCHANT_UNKNOWN, `Nieznany punkt ${merchantId}`));
@@ -125,7 +136,9 @@ export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): v
       return "ok";
     });
     if (outcome === "invalid") {
-      return reply.code(403).send(errorBody("INVALID_ACTIVATION_CODE", "Nieprawidłowy, wykorzystany lub wygasły kod aktywacyjny"));
+      return reply
+        .code(403)
+        .send(errorBody("INVALID_ACTIVATION_CODE", "Nieprawidłowy, wykorzystany lub wygasły kod aktywacyjny"));
     }
 
     await ctx.reloadTrust();
@@ -133,15 +146,23 @@ export function registerMerchantRoutes(app: FastifyInstance, ctx: AppContext): v
     return res;
   });
 
-  app.post<{ Params: { merchantId: string } }>("/api/admin/merchants/:merchantId/activation-code", async (req, reply) => {
-    const meta = ctx.directory.get(Number(req.params.merchantId));
-    if (!meta) return reply.code(404).send(errorBody(ErrorCode.MERCHANT_UNKNOWN, `Nieznany punkt ${req.params.merchantId}`));
-    const code = generateActivationCode();
-    const expiresAtSec = ctx.now() + ACTIVATION_CODE_TTL_SEC;
-    upsertCode.run(meta.merchantId, hashCode(code).toString("hex"), expiresAtSec);
-    const res: ActivationCodeResponse = { merchantId: meta.merchantId, activationCode: formatActivationCode(code), expiresAtSec };
-    return res;
-  });
+  app.post<{ Params: { merchantId: string } }>(
+    "/api/admin/merchants/:merchantId/activation-code",
+    async (req, reply) => {
+      const meta = ctx.directory.get(Number(req.params.merchantId));
+      if (!meta)
+        return reply.code(404).send(errorBody(ErrorCode.MERCHANT_UNKNOWN, `Nieznany punkt ${req.params.merchantId}`));
+      const code = generateActivationCode();
+      const expiresAtSec = ctx.now() + ACTIVATION_CODE_TTL_SEC;
+      upsertCode.run(meta.merchantId, hashCode(code).toString("hex"), expiresAtSec);
+      const res: ActivationCodeResponse = {
+        merchantId: meta.merchantId,
+        activationCode: formatActivationCode(code),
+        expiresAtSec,
+      };
+      return res;
+    },
+  );
 
   app.get("/api/admin/merchants", async (): Promise<AdminMerchantsResponse> => {
     const keys = new Map((allKeys.all() as unknown as KeyRow[]).map((r) => [r.merchant_id, r.enrolled_at_sec]));

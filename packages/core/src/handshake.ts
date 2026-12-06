@@ -475,9 +475,7 @@ export async function clientProcessRequestAndSign(
 
   const updatedPrescriptions =
     opts.prescriptionId !== undefined
-      ? wallet.prescriptions.map((p) =>
-          p.prescriptionId === opts.prescriptionId ? { ...p, dispensed: true } : p,
-        )
+      ? wallet.prescriptions.map((p) => (p.prescriptionId === opts.prescriptionId ? { ...p, dispensed: true } : p))
       : wallet.prescriptions;
 
   const nextWallet: ClientWalletState = {
@@ -849,11 +847,7 @@ export async function openPaymentReceipt(
   let rxNullifierHex: string | undefined;
   let drugLabel: string | undefined;
   if (receipt.prescription_cert) {
-    const rxPayloadRes = await verifyAndOpenEnvelope(
-      receipt.prescription_cert,
-      PayloadType.PAYLOAD_RX_CERT,
-      trust,
-    );
+    const rxPayloadRes = await verifyAndOpenEnvelope(receipt.prescription_cert, PayloadType.PAYLOAD_RX_CERT, trust);
     if (!rxPayloadRes.ok) {
       return rxPayloadRes;
     }

@@ -37,11 +37,17 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   try {
     res = await fetch(path, init);
   } catch {
-    throw new ApiError(t("Brak połączenia z Centralą (tryb offline?)", "No connection to the central server (offline?)"), 0);
+    throw new ApiError(
+      t("Brak połączenia z Centralą (tryb offline?)", "No connection to the central server (offline?)"),
+      0,
+    );
   }
   if (!res.ok) {
     let code: ErrorCode | undefined;
-    let message = t(`Centrala odpowiedziała błędem HTTP ${res.status}`, `The central server returned HTTP error ${res.status}`);
+    let message = t(
+      `Centrala odpowiedziała błędem HTTP ${res.status}`,
+      `The central server returned HTTP error ${res.status}`,
+    );
     try {
       const body = (await res.json()) as { error?: string; code?: string; message?: string };
       const raw = body.code ?? body.error;

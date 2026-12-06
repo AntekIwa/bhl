@@ -7,13 +7,7 @@
 // w subtle.sign/verify/digest/importKey. Bajty z protobufjs (subarray bufora) należy skopiować:
 // `new Uint8Array(bytes)` daje Uint8Array<ArrayBuffer> — przy okazji odcina offset współdzielonego bufora.
 
-import {
-  CA_SIGNER_ID,
-  DOMAIN_PREFIX,
-  RAW_PUBKEY_BYTES,
-  SHORT_HASH_BYTES,
-  SIGNATURE_BYTES,
-} from "./constants.js";
+import { CA_SIGNER_ID, DOMAIN_PREFIX, RAW_PUBKEY_BYTES, SHORT_HASH_BYTES, SIGNATURE_BYTES } from "./constants.js";
 import { PayloadType, fromBase64Url } from "./proto.js";
 import type { SignedEnvelope } from "./proto.js";
 import { ErrorCode } from "./types.js";
@@ -264,12 +258,7 @@ export async function verifyAndOpenEnvelope(
   const preimage = buildSignaturePreimage(expectedType, envelope.payload);
   let valid = false;
   try {
-    valid = await subtle.verify(
-      ECDSA_SIGN_ALG,
-      verifyKey,
-      toBufferBytes(envelope.signature),
-      toBufferBytes(preimage),
-    );
+    valid = await subtle.verify(ECDSA_SIGN_ALG, verifyKey, toBufferBytes(envelope.signature), toBufferBytes(preimage));
   } catch {
     valid = false;
   }

@@ -18,7 +18,8 @@ const TONE_GAP_MS = 90;
 let audioCtx: AudioContext | null = null;
 
 function playTones(tones: ReadonlyArray<readonly [number, number]>): void {
-  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Ctor =
+    window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return;
   audioCtx ??= new Ctor();
   const ctx = audioCtx;

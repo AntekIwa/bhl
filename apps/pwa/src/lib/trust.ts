@@ -85,7 +85,11 @@ export function getMerchantContext(merchant: DemoMerchant): Promise<MerchantCont
 export async function activateTerminal(merchant: DemoMerchant, activationCode: string): Promise<void> {
   const keys = await generateDeviceKeyPair();
   const publicKeyRawB64Url = toBase64Url(await exportRawPubKey(keys.publicKey));
-  const res = await enrollMerchant({ merchantId: merchant.merchantId, activationCode, pubkeyB64Url: publicKeyRawB64Url });
+  const res = await enrollMerchant({
+    merchantId: merchant.merchantId,
+    activationCode,
+    pubkeyB64Url: publicKeyRawB64Url,
+  });
   await saveTerminalKey({
     merchantId: merchant.merchantId,
     privateKey: keys.privateKey,
