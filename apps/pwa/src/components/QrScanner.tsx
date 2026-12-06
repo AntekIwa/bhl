@@ -10,6 +10,17 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { QR_PREFIX } from "@mtarcza/core";
 import { useWakeLock } from "../lib/hooks";
 
+// html5-qrcode wywołuje video.play() bez obsługi odrzucenia. Gdy klient wyjdzie ze skanera, zanim kamera
+// ruszy („Wróć”, anulowanie), przeglądarka przerywa play() — to nieszkodliwe, ale wyglądało jak nieobsłużony błąd.
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (e) => {
+    const r: unknown = e.reason;
+    if (r instanceof DOMException && r.name === "AbortError" && /play\(\) request was interrupted/.test(r.message)) {
+      e.preventDefault();
+    }
+  });
+}
+
 /** Ostatnie zatrzymanie kamery: nowy start czeka, aż poprzednia instancja zwolni kamerę (StrictMode / remount). */
 let lastStop: Promise<void> = Promise.resolve();
 

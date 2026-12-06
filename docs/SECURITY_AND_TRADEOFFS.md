@@ -119,3 +119,37 @@ To kluczowe pytanie architektoniczne. Oto **uczciwe porównanie** (`NO_SYNC` vs 
 | **QR w MVP zamiast BLE** | Działa w przeglądarce na każdym telefonie bez instalacji | Mała paczka (~40 wpisów) = wolniejszy Gossip dla starych wpisów | Wysoki w MVP, **znika** w natywnej apce z BLE/Wi-Fi Direct |
 | **Gwarancja rozliczenia dla sklepów (Floor Limit)** | Sklepy i apteki nie boją się otwierać w blackoucie | Państwo/bank bierze na siebie drobny % straty od niewypłacalnych oszustów | Niski (~0,5–1% obrotu w 1-dniowym kryzysie) |
 | **Pseudonim `wallet_id` w Gossipie** | Zgodność z RODO (sklepy nie znają PESEL-u klientów) | Centrala musi zmapować oszusta dopiero po powrocie sieci | Niski — brak realnego minusa w trakcie kryzysu |
+
+---
+
+## 4. Zabezpieczenia wdrożone w MVP i znane ograniczenia
+
+Stan kodu na 6.12.2026. Każdy punkt jest sprawdzony w implementacji, nie tylko zaplanowany.
+
+### Wdrożone
+
+| Zagrożenie | Zabezpieczenie | Gdzie |
+| --- | --- | --- |
+| Podrobiony paragon lub zmiana 1 bajtu | Podpis ECDSA P-256 na surowych bajtach koperty, domena `MTARCZA_V1:`, kotwica CA wbudowana w aplikację | `packages/core` (handshake, envelope) |
+| Podwójne wydanie (Rollback, dwa telefony) | Łańcuch `tx_seq` + `prev_tx_hash`, Gossip z flagą FORK, w Centrali para dowodowa paragonów i konto do windykacji | `packages/core`, `apps/server/src/routes/sync.ts` |
+| „Sprytny oszust” podbijający `tx_seq` przy zamrożonej sumie wydatków | Centrala sprawdza monotoniczność `cumulative_spent_grosze` względem sąsiednich `tx_seq` | `apps/server/src/routes/sync.ts` |
+| Klon darmowej e-Recepty | 8-bajtowy nullifier `SHA256(id‖salt)[0..8]` w CRDT, `RX_ALREADY_DISPENSED` offline, klony raportowane w Centrali | `packages/core`, Panel Sztabu |
+| e-Recepta realizowana w sklepie | Kategoria `PRESCRIPTION` przyjmowana tylko od punktów typu apteka (klient i terminal) | `packages/core/src/handshake.ts` |
+| Drugi telefon z tym samym PESEL-em | 7-dniowa dzierżawa jednego urządzenia, `409 Conflict` przy próbie wydania drugiego certyfikatu | `apps/server/src/routes/certificates.ts` |
+| Fałszywy terminal | Terminal działa dopiero po aktywacji jednorazowym kodem ze sztabu (24 h, blokada po 5 błędnych próbach); klucz prywatny powstaje na telefonie jako `CryptoKey` z `extractable: false`; bundel PWA jest sprawdzany pod kątem kluczy prywatnych przy każdym buildzie | `apps/server/src/routes/merchants.ts`, `apps/pwa/scripts/check-no-private-keys.mjs` |
+| Podgląd danych sztabu | `/api/dashboard/*` i `/api/admin/*` wymagają tokenu sztabu (porównanie skrótów w stałym czasie); serwer produkcyjny nie wystartuje bez ustawionego tokenu | `apps/server/src/auth.ts` |
+| Pomyłka ról w kryzysie | Klient, kasjer i sztab widzą tylko swój ekran; narzędzia ataku tylko w trybie prezentera | `apps/pwa/src/lib/roles.ts` |
+| Wyciek danych medycznych i PESEL-u | W Gossipie tylko skróty: `wallet_id_short`, nullifier recepty; nazwa leku tylko w certyfikacie klienta i paragonie apteki; testy audytują bajty QR | `tests/spec/protocol-conformance.test.ts` |
+
+### Znane ograniczenia (do domknięcia po hackathonie)
+
+| Ograniczenie | Skutek | Poprawka |
+| --- | --- | --- |
+| Certyfikat e-Recepty nie zawiera `wallet_id` | Kopię certyfikatu recepty da się dołączyć do paragonu z innego portfela (klon i tak wykrywa nullifier — jedna realizacja na receptę) | Dodać `wallet_id` do `PrescriptionCertificate`, terminal porównuje z portfelem płacącym |
+| `POST /api/certificates/revoke` bez podpisu urządzenia | Kto zna `peselHash` i `walletId`, może unieważnić czyjś certyfikat | Żądanie podpisane kluczem portfela |
+| Ważność e-Recepty liczona od pobrania certyfikatu | Ponowne pobranie certyfikatu przedłuża ważność recepty o 30 dni | Liczyć od daty wystawienia recepty |
+| Brak limitu zapytań na adres IP | Wydawanie certyfikatów i próby aktywacji ograniczone tylko per kod (5 prób) | Rate limiting w Fastify |
+| Ostatni obraz sytuacji sztabu w `localStorage` | Konta do windykacji zostają w przeglądarce, jeśli ktoś zamknie ją bez „Wyloguj” (token jest w `sessionStorage`) | Trzymać obraz w `sessionStorage` lub szyfrować |
+| Demonstracyjny klucz CA w repozytorium | Każdy może podpisać certyfikat ważny dla tej instancji | Klucz CA w HSM Centrali, rotacja kotwic w aktualizacji aplikacji |
+| Tryb prezentera `?demo=1` dostępny dla każdego | Zwykły użytkownik może włączyć narzędzia Snapshot/Rollback (to tylko symulacja ataku na własnym portfelu) | Włączać wyłącznie po zalogowaniu sztabu na urządzeniu |
+| Rollback offline w dwóch aptekach bez kuriera Gossipu | Lek może zostać wydany dwa razy, zanim wiadomość dotrze; wykrycie i windykacja po synchronizacji | Ograniczenie świadome: limit kwot, PESEL, odpowiedzialność ex-post (sekcja 2) |

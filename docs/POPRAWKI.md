@@ -1,6 +1,6 @@
-# Poprawki: automatyczna synchronizacja terminala i blokada wygaszania ekranu
+# Poprawki: automatyczna synchronizacja terminala, blokada wygaszania ekranu, wibracja przy wyniku
 
-Dwie poprawki z listy „przed oddaniem”, istotne dla kryteriów *odporność* (synchronizacja po odzyskaniu łącza)
+Trzy poprawki z listy „przed oddaniem”, istotne dla kryteriów *odporność* (synchronizacja po odzyskaniu łącza)
 oraz *design i łatwość interakcji* (obsługa w kolejce, bez dodatkowych kliknięć).
 
 ---
@@ -92,6 +92,24 @@ Nowy hook `useWakeLock(active)` w `lib/hooks.ts` korzysta ze **Screen Wake Lock 
 
 Wymagania: bezpieczny kontekst (HTTPS lub `localhost`). Spełnia go zarówno tunel Cloudflare, jak i `adb reverse`.
 
+## 3. Wibracja i dźwięk przy wyniku na terminalu
+
+### Problem
+
+Kasjer w hałasie i stresie nie zawsze patrzy w ekran, a zielony i czerwony ekran wyniku to jedyny sygnał.
+
+### Rozwiązanie
+
+`signalResult(ok)` w `lib/feedback.ts` jest wywoływane raz, w chwili pokazania wyniku transakcji:
+
+| Wynik | Wibracja | Dźwięk |
+|---|---|---|
+| zaakceptowano | jeden krótki impuls (80 ms) | jeden wysoki, krótki ton |
+| odrzucono | trzy długie impulsy (3 × 300 ms) | dwa niskie tony |
+
+Wzory są celowo nie do pomylenia. Brak Vibration API (iOS), brak Web Audio albo zablokowany dźwięk
+nie zgłaszają błędu: zostaje sam ekran wyniku.
+
 ---
 
 ## Testy
@@ -100,6 +118,9 @@ Wymagania: bezpieczny kontekst (HTTPS lub `localhost`). Spełnia go zarówno tun
 |---|---|
 | `apps/pwa/test/terminalSync.test.ts` (3) | decyzja automatu: wysyła tylko, gdy terminal jest aktywny, online i bezczynny oraz ma niewysłane dane |
 | `apps/pwa/test/db.test.ts`, „markSyncedDelta…” | odejmowane są tylko wysłane przepływy; kod w toku i przejścia dodane w trakcie wysyłki zostają |
+| `apps/pwa/test/feedback.test.ts` (3) | różne wzory wibracji; brak API lub błąd audio nie przerywa obsługi |
+| `tests/e2e/terminal-resilience-and-feedback.spec.ts` (2) | ponowienie przy niedostępnej Centrali bez duplikatów; Wake Lock tylko przy QR i skanerze; wibracja przy akceptacji i odrzuceniu |
+| `tests/e2e/multi-phone-cuj.spec.ts`, test 4 | synchronizacja bez klikania po powrocie sieci |
 | E2E w przeglądarce, 19 sprawdzeń | scenariusze poniżej |
 
 Scenariusze E2E (headless Chromium, prawdziwe UI i Centrala):
@@ -132,7 +153,9 @@ i odczekaj dłużej niż ustawiony czas wygaszania.
 | `apps/pwa/src/storage/db.ts` | `markSyncedDelta`: zapis po synchronizacji w jednej transakcji, bez nadpisywania stanu |
 | `apps/pwa/src/lib/hooks.ts` | `useWakeLock(active)` |
 | `apps/pwa/src/components/QrDisplay.tsx`, `QrScanner.tsx` | włączenie blokady wygaszania |
-| `apps/pwa/test/terminalSync.test.ts` (nowy), `apps/pwa/test/db.test.ts` | testy |
+| `apps/pwa/src/lib/feedback.ts` (nowy) | wibracja i ton wyniku |
+| `apps/pwa/test/terminalSync.test.ts`, `feedback.test.ts` (nowe), `apps/pwa/test/db.test.ts` | testy jednostkowe |
+| `tests/e2e/terminal-resilience-and-feedback.spec.ts` (nowy) | testy E2E |
 
 ## Jak sprawdzić ręcznie
 

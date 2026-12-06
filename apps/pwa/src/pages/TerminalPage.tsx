@@ -27,6 +27,7 @@ import {
 import { QrDisplay } from "../components/QrDisplay";
 import { QrScanner } from "../components/QrScanner";
 import { StatusScreen } from "../components/StatusScreen";
+import { signalResult } from "../lib/feedback";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
@@ -175,6 +176,7 @@ export function TerminalPage() {
       setState(result.nextState);
       setLog(await listSettlements(merchant.merchantId));
       setView({ kind: "result", result });
+      signalResult(result.ok);
     });
 
   const nextCustomer = () => {

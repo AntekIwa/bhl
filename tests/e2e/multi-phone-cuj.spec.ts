@@ -117,7 +117,8 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       await phoneHonest.reloadAndMeasureMs();
       expect(await phoneHonest.visibleText()).toContain("255,00 PLN");
       await termMokotow.reloadAndMeasureMs();
-      expect(await termMokotow.visibleText()).toContain("Rejestr rozliczeniowy (1)");
+      // Rejestr wczytuje się z IndexedDB chwilę po pasku górnym: czekamy na niego zamiast czytać tekst od razu.
+      await termMokotow.page.getByText("Rejestr rozliczeniowy (1)").waitFor({ state: "visible", timeout: 10_000 });
 
       // --- FAZA 4: Idempotentne „Pokaż kod ponownie” + „Anuluj (wycofaj numer tx)” (pieniądze) ---
       const abortQr1 = await termMokotow.createTerminalSaleQr("20", "Woda");
@@ -387,7 +388,9 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       // 2. Nieaktywowany terminal nie ma formularza sprzedaży; zły kod jest odrzucany, dobry aktywuje
       await term.openRole("terminal");
       expect(await term.page.locator("input.amount-input").count()).toBe(0);
+      // Odrzucony kod: błąd sieci (400/403) i błąd akcji logowany przez useAction są tu oczekiwane.
       term.allowExpectedConsoleError(/status of 400|status of 403/i);
+      term.allowExpectedConsoleError(/Nieprawidłowy, wykorzystany lub wygasły kod aktywacyjny/);
       await term.page.locator("input.activation-input").fill("BAD0-CODE");
       await term.page.locator("button:has-text('Aktywuj terminal')").click();
       await term.page.locator(".banner-error").waitFor({ state: "visible", timeout: 10_000 });

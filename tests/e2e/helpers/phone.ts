@@ -141,6 +141,12 @@ export class SimulatedPhone {
   }
 
   async selectClientProfile(profileId: DemoProfileId): Promise<void> {
+    // Ekran klienta renderuje się po wczytaniu portfela z IndexedDB: czekamy na którykolwiek wybór profilu,
+    // zanim sprawdzimy, czy to tryb demo (inaczej wyścig: panel demo jeszcze nie istnieje).
+    await this.page
+      .locator("details.demo-panel, section.card select")
+      .first()
+      .waitFor({ state: "visible", timeout: 10_000 });
     const demoDetails = this.page.locator("details.demo-panel");
     if ((await demoDetails.count()) > 0) {
       await this.openDemoPanel();

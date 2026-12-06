@@ -99,3 +99,53 @@ message GossipBatch {
   repeated RxNullifierRecord rx_records = 3;     // Portfel 2: Zużyte e-Recepty (9 B/wpis, RODO-safe)
 }
 ```
+
+---
+
+## 6. Architektura wdrożona w MVP
+
+```
+Telefon klienta (/)  ── QR #1: żądanie zapłaty + Gossip ──▶  Telefon kasjera (/terminal)
+portfel, e-Recepty    ◀── QR #2: podpisany paragon ────────  rejestr paragonów, CRDT
+        │                                                          │
+        │ online: certyfikat 7 dni                                 │ online: aktywacja, /api/sync
+        │ + katalog aktywnych terminali                            │ (sam, po powrocie sieci)
+        ▼                                                          ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Centrala (Fastify + node:sqlite): CA, katalog terminali, rozliczenia,        │
+│ wykrywanie forków i klonów e-Recept, telemetria                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+                                      ▲
+                                      │ token sztabu
+                          Laptop sztabu (/dashboard)
+```
+
+Wszystkie trzy role korzystają z `@mtarcza/core` (Protobuf, kryptografia, CRDT), więc klient, terminal
+i Centrala weryfikują dokładnie ten sam format.
+
+### Endpointy Centrali
+
+| Endpoint | Kto | Po co |
+| --- | --- | --- |
+| `POST /api/certificates/issue`, `/revoke` | klient | 7-dniowy certyfikat portfela (dzierżawa jednego telefonu) + certyfikaty e-Recept |
+| `GET /api/merchants/directory` | klient, terminal | katalog kluczy publicznych **aktywnych** terminali (kotwice zaufania offline) |
+| `POST /api/merchants/enroll` | terminal | aktywacja: jednorazowy kod + klucz publiczny wygenerowany na telefonie |
+| `POST /api/sync` | terminal | paragony i przepływy między dzielnicami; idempotentne (`tx_hash`, `upload_hash`) |
+| `GET /api/dashboard/telemetry` | sztab (token) | obraz sytuacji |
+| `GET /api/admin/merchants`, `POST /api/admin/merchants/:id/activation-code` | sztab (token) | stan i kody aktywacji terminali |
+
+### Cykl życia terminala
+
+1. **Online, przed kryzysem:** sztab generuje kod `XXXX-XXXX` (24 h, jednorazowy). Kasjer wpisuje go na telefonie,
+   telefon tworzy parę kluczy (prywatny nie do wyeksportowania) i wysyła klucz publiczny do Centrali.
+2. Klienci pobierający certyfikat zabierają aktualny katalog aktywnych terminali, więc offline rozpoznają ich podpisy.
+3. **Offline:** sprzedaż i wydawanie leków; paragony i Gossip zapisane w IndexedDB terminala.
+4. **Powrót sieci:** terminal sam wysyła niewysłane paragony ~2 s po zdarzeniu `online` i po każdym kliencie,
+   z ponowieniem co 30 s; zapis po wysyłce działa w jednej transakcji IndexedDB i nie nadpisuje nowszego stanu
+   (szczegóły: [POPRAWKI.md](./POPRAWKI.md)).
+
+### Wdrożenie na pokaz
+
+`scripts/tunnel.sh start` uruchamia osobną Centralę (własna baza, losowy token sztabu), zbudowaną PWA i Cloudflare
+Quick Tunnel: telefony dostają adres HTTPS (wymagany dla kamery i Service Workera) bez konta i domeny.
+Instrukcja: [setup.md](../setup.md).
