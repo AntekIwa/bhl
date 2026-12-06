@@ -59,6 +59,12 @@ function readToken(): string | null {
 
 class UnauthorizedError extends Error {}
 
+class HttpStatusError extends Error {
+  constructor(public readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
 async function staffFetch<T>(
   token: string,
   path: string,
@@ -74,7 +80,7 @@ async function staffFetch<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401) throw new UnauthorizedError();
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new HttpStatusError(res.status);
   return (await res.json()) as T;
 }
 
@@ -136,6 +142,9 @@ function StaffLogin({
   return (
     <div className="dash">
       <form className="dash-login" onSubmit={(e) => void submit(e)}>
+        <span className="dash-eyebrow">
+          <span className="wallet-flag" aria-hidden="true" /> mObywatel · mTarcza
+        </span>
         <h1>{t("Sztab kryzysowy", "Crisis staff")}</h1>
         <p className="dash-muted">
           {t(
@@ -149,7 +158,10 @@ function StaffLogin({
           type="password"
           autoComplete="current-password"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setError(null);
+            setValue(e.target.value);
+          }}
           autoFocus
         />
         {error && (
@@ -225,6 +237,16 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         onLogout(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
+        return;
+      }
+      if (err instanceof HttpStatusError && err.status === 403) {
+        setError(
+          t(
+            "Reset demo jest wyłączony na serwerze produkcyjnym (NODE_ENV=production).",
+            "Demo reset is disabled on a production server (NODE_ENV=production).",
+          ),
+        );
+        setLoading(false);
         return;
       }
       setError(err instanceof Error ? err.message : String(err));

@@ -412,7 +412,13 @@ export function ClientPage() {
             <label className="field">
               {/* W produkcji tożsamość potwierdza logowanie do mObywatela; tu wybór profilu testowego. */}
               <span>{t("Tożsamość (symulacja logowania mObywatelem)", "Identity (simulated mObywatel login)")}</span>
-              <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
+              <select
+                value={profileId}
+                onChange={(e) => {
+                  action.clearError();
+                  setProfileId(e.target.value as DemoProfileId);
+                }}
+              >
                 {DEMO_CITIZENS.map((c) => (
                   <option key={c.profileId} value={c.profileId}>
                     {c.displayName}
@@ -521,7 +527,13 @@ export function ClientPage() {
           <div className="stack">
             <label className="field">
               <span>{t("Profil obywatela", "Citizen profile")}</span>
-              <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
+              <select
+                value={profileId}
+                onChange={(e) => {
+                  action.clearError();
+                  setProfileId(e.target.value as DemoProfileId);
+                }}
+              >
                 {DEMO_CITIZENS.map((c) => (
                   <option key={c.profileId} value={c.profileId}>
                     {c.displayName}

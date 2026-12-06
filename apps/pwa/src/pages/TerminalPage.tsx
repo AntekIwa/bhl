@@ -268,13 +268,24 @@ export function TerminalPage() {
 
       let res = await fetchBatch(staffToken);
       if (res.status === 401) {
-        const entered = window.prompt("Podaj kod dostępu do panelu Sztabu (MTARCZA_STAFF_TOKEN):", "");
+        const entered = window.prompt(
+          t(
+            "Podaj kod dostępu do panelu Sztabu (MTARCZA_STAFF_TOKEN):",
+            "Enter the crisis staff panel access code (MTARCZA_STAFF_TOKEN):",
+          ),
+          "",
+        );
         if (!entered?.trim()) return;
         staffToken = entered.trim();
         res = await fetchBatch(staffToken);
       }
       if (!res.ok) {
-        throw new Error(`Nie udało się pobrać kodów aktywacyjnych (HTTP ${res.status})`);
+        throw new Error(
+          t(
+            `Nie udało się pobrać kodów aktywacyjnych (HTTP ${res.status})`,
+            `Could not fetch activation codes (HTTP ${res.status})`,
+          ),
+        );
       }
       sessionStorage.setItem(STAFF_TOKEN_KEY, staffToken);
       const { codes } = (await res.json()) as BatchActivationCodesResponse;
@@ -363,6 +374,7 @@ export function TerminalPage() {
           <select
             value={merchantId}
             onChange={(e) => {
+              action.clearError();
               setActivationCode("");
               setMerchantId(Number(e.target.value));
             }}
@@ -419,7 +431,10 @@ export function TerminalPage() {
               spellCheck={false}
               placeholder="XXXX-XXXX"
               value={activationCode}
-              onChange={(e) => setActivationCode(e.target.value)}
+              onChange={(e) => {
+                action.clearError();
+                setActivationCode(e.target.value);
+              }}
             />
           </label>
           <button
@@ -491,6 +506,14 @@ export function TerminalPage() {
                   </button>
                 ))}
               </div>
+              {amountGrosze !== null && amountGrosze > 8000 && (
+                <p className="small text-warning" role="status">
+                  {t(
+                    "Kwota przekracza standardowy limit 80,00 PLN na jedną transakcję (portfel klienta może ją odrzucić).",
+                    "Amount exceeds the standard 80.00 PLN per-transaction limit (the customer's wallet may reject it).",
+                  )}
+                </p>
+              )}
               <div className="segmented" role="group" aria-label={t("Kategoria", "Category")}>
                 {SALE_CATEGORIES.map((c) => (
                   <button key={c} type="button" className={category === c ? "active" : ""} onClick={() => setCategory(c)}>
