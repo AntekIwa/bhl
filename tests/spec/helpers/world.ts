@@ -8,7 +8,6 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
-  DEMO_MERCHANT_DIRECTORY,
   ProductCategory,
   buildSyncUpload,
   buildTrustAnchors,
@@ -186,7 +185,7 @@ export class VirtualWorld {
   }
 
   static async create(t0Sec = DEFAULT_T0_SEC): Promise<VirtualWorld> {
-    let clockRef = t0Sec;
+    const clockRef = t0Sec;
     const worldHolder: { world?: VirtualWorld } = {};
     const { app, ctx } = await buildApp({
       dbPath: ":memory:",

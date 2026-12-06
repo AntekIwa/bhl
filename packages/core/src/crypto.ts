@@ -256,7 +256,7 @@ export async function verifyAndOpenEnvelope(
   }
 
   const preimage = buildSignaturePreimage(expectedType, envelope.payload);
-  let valid = false;
+  let valid: boolean;
   try {
     valid = await subtle.verify(ECDSA_SIGN_ALG, verifyKey, toBufferBytes(envelope.signature), toBufferBytes(preimage));
   } catch {

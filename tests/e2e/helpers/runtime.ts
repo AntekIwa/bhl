@@ -122,7 +122,7 @@ export async function startPwaProxyServer(
       const relPath = reqUrl.pathname === "/" ? "index.html" : reqUrl.pathname.replace(/^\/+/, "");
       const safePath = path.resolve(PWA_DIST_DIR, relPath);
       const insideDist = safePath.startsWith(PWA_DIST_DIR);
-      let filePath =
+      const filePath =
         insideDist && existsSync(safePath) && statSync(safePath).isFile()
           ? safePath
           : path.join(PWA_DIST_DIR, "index.html");

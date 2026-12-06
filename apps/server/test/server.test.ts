@@ -512,7 +512,7 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
 
     // Uczciwy klient przenosi gossip z Mokotowa na Wolę (1 przejście dzielnic).
     honest = (await klos.pay(honest, honestPhone, 1500, ProductCategory.CATEGORY_WATER)).wallet;
-    honest = (await marketWola.pay(honest, honestPhone, 2000, ProductCategory.CATEGORY_FOOD)).wallet;
+    await marketWola.pay(honest, honestPhone, 2000, ProductCategory.CATEGORY_FOOD);
 
     // Oszust cofa aplikację i płaci w Punkcie Wody (Wola), do którego żaden klient nie doniósł jeszcze gossipu.
     const punktWody = await Terminal.open(6);
@@ -585,7 +585,7 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     const snapshot = structuredClone(fraud);
     expect((await klos.pay(fraud, fraudPhone, 8000)).result.ok).toBe(true);
     honest = (await klos.pay(honest, honestPhone, 1000)).wallet;
-    honest = (await rog.pay(honest, honestPhone, 500)).wallet;
+    await rog.pay(honest, honestPhone, 500);
 
     fraud = rollback(snapshot);
     const blocked = await rog.pay(fraud, fraudPhone, 8000);
@@ -654,7 +654,7 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
 
     await klos.pay(structuredClone(snapshot), fraudPhone, 8000);
     honest = (await klos.pay(honest, honestPhone, 1000)).wallet;
-    honest = (await rog.pay(honest, honestPhone, 1000)).wallet;
+    await rog.pay(honest, honestPhone, 1000);
     expect((await rog.pay(rollback(snapshot), fraudPhone, 8000)).result.ok).toBe(false);
     expect((await punktWody.pay(rollback(snapshot), fraudPhone, 8000)).result.ok).toBe(true);
 

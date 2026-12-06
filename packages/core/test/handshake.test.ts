@@ -135,7 +135,6 @@ describe("Handshake 2 QR (CUJ 1–4 i błędy protokołu)", () => {
     );
     expect(commit1.ok).toBe(true);
     if (!commit1.ok) return;
-    klosState = commit1.nextState;
     expect(commit1.logEntry.status).toBe("ACCEPTED");
     expect(commit1.amountGrosze).toBe(4500);
 

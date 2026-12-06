@@ -411,7 +411,7 @@ async function main() {
 
       if (url.pathname === "/__device-api/sync" && req.method === "POST") {
         const report = {};
-        for (const [id, term] of terminals.entries()) {
+        for (const term of terminals.values()) {
           const unsynced = term.log.filter((e) => !e.synced);
           if (unsynced.length === 0 && Object.keys(term.state.flowCounts).length === 0) continue;
           const uploadBytes = await buildSyncUpload(
