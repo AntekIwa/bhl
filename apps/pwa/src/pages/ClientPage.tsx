@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   DEMO_CITIZENS,
+  ErrorCode,
   ProductCategory,
   clientCancelPending,
   clientParseRequest,
@@ -23,7 +24,6 @@ import {
   type ClientPaymentPrompt,
   type ClientWalletState,
   type DemoProfileId,
-  type ErrorCode,
 } from "@mtarcza/core";
 import { QrDisplay } from "../components/QrDisplay";
 import { QrScanner } from "../components/QrScanner";
@@ -49,6 +49,12 @@ type View =
   | { kind: "confirm"; prompt: ClientPaymentPrompt }
   | { kind: "qr"; qrText: string; frameRawBytes: number; title: string }
   | { kind: "error"; code: ErrorCode; detail?: string };
+
+/** Błędy QR #1, które znikają po pobraniu aktualnego katalogu terminali (nowy punkt albo nowy klucz punktu). */
+const STALE_DIRECTORY_ERRORS: ReadonlySet<ErrorCode> = new Set([
+  ErrorCode.MERCHANT_UNKNOWN,
+  ErrorCode.INVALID_SIGNATURE,
+]);
 
 export function ClientPage() {
   const [profileId, setProfileId] = useLocalStorage<DemoProfileId>("mtarcza.client.profile", "senior");
@@ -136,7 +142,13 @@ export function ClientPage() {
   const onScanned = (qrText: string) =>
     action.run(async () => {
       if (!wallet) return;
-      const res = await clientParseRequest(wallet, qrText, await getTrustAnchors(), nowSec());
+      let res = await clientParseRequest(wallet, qrText, await getTrustAnchors(), nowSec());
+      // Katalog na telefonie może być sprzed aktywacji (albo ponownej aktywacji) tego terminala:
+      // przy sieci pobieramy aktualny i sprawdzamy ten sam kod jeszcze raz. Parsowanie nie zmienia portfela.
+      if (!res.ok && STALE_DIRECTORY_ERRORS.has(res.error) && navigator.onLine) {
+        await tryRefreshMerchantDirectory();
+        res = await clientParseRequest(wallet, qrText, await getTrustAnchors(), nowSec());
+      }
       if (!res.ok) {
         setView({ kind: "error", code: res.error, detail: res.detail });
         return;

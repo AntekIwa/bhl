@@ -12,6 +12,9 @@ import { tryRefreshMerchantDirectory } from "./lib/trust";
 import { isDemoMode, visibleRoles, type Role } from "./lib/roles";
 import { setLang, t, useLang } from "./lib/i18n";
 
+/** Co ile odświeżać katalog terminali, gdy jest sieć (np. punkt aktywowany przed chwilą). */
+const DIRECTORY_REFRESH_MS = 60_000;
+
 const ROUTES: Record<Role, { path: string; label: () => string }> = {
   client: { path: "/", label: () => t("Klient", "Customer") },
   terminal: { path: "/terminal", label: () => "Terminal" },
@@ -62,11 +65,21 @@ export function App() {
   const lang = useLang();
 
   // Katalog kluczy aktywowanych terminali: pobierany, gdy jest sieć, i trzymany offline w IndexedDB.
+  // Odświeżany także okresowo i po powrocie do aplikacji, bo zdarzenie `online` przychodzi tylko przy
+  // zmianie stanu sieci: aplikacja otwarta od dawna nie poznałaby terminali aktywowanych w międzyczasie.
   useEffect(() => {
-    void tryRefreshMerchantDirectory();
-    const onOnline = () => void tryRefreshMerchantDirectory();
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    const refresh = () => {
+      if (navigator.onLine && document.visibilityState === "visible") void tryRefreshMerchantDirectory();
+    };
+    refresh();
+    const id = window.setInterval(refresh, DIRECTORY_REFRESH_MS);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   useEffect(() => {
