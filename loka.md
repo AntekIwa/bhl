@@ -28,6 +28,12 @@ Każde odnowienie to kolejne 300 zł do wydania offline, które zapłaci fundusz
 Jeśli ten sam telefon ma aktywny certyfikat, Centrala podpisuje nowy z tym samym `wallet_id`
 (albo zwraca istniejący certyfikat), zamiast losować nowy portfel.
 
+> **Status: wdrożone.** Dopóki telefon ma ważny portfel (także unieważniony), każde wydanie na nim, czyli
+> odnowienie albo zwrot i ponowne pobranie, zwraca ten sam `wallet_id` z przedłużoną ważnością, bez nowego
+> limitu. Nowy portfel powstaje dopiero po wygaśnięciu. Klient przenosi `tx_seq`, sumę wydatków i wydane
+> e-Recepty (`createClientWalletState(..., previous)`), a PWA przy zwrocie zachowuje stan jako
+> `retiredWallet`. Odnowienie nie doładowuje limitu.
+
 **Zalety**
 - Mała zmiana, tylko w `certificates.ts`, bez zmian w protokole i w kodzie QR.
 - Wydatki ze starego i nowego certyfikatu trafiają do jednego łańcucha `tx_seq`, więc istniejące

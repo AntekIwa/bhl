@@ -309,9 +309,9 @@ describe("3. Maszyna stanów Centrali (dzierżawa 7-dniowa, handover, idempotenc
     expect(conflict.statusCode).toBe(409);
     expect(conflict.json().code).toBe(ErrorCode.ACTIVE_LEASE_CONFLICT);
 
-    // Ten sam telefon może odnowić certyfikat (dostaje nowy wallet_id)
+    // Ten sam telefon może odnowić certyfikat (ten sam wallet_id — odnowienie nie daje nowego limitu)
     const wA2 = await world.issue(phoneA);
-    expect(wA2.walletId).not.toBe(wA1.walletId);
+    expect(wA2.walletId).toBe(wA1.walletId);
 
     // Zapisujemy stan starego telefonu przed unieważnieniem, unieważniamy i przenosimy na phoneB
     phoneA.takeSnapshot();

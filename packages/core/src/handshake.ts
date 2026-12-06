@@ -96,12 +96,17 @@ export function createTerminalState(merchantId: number, districtId: number): Ter
 /**
  * Buduje stan portfela z odpowiedzi POST /api/certificates/issue: weryfikuje podpis CA na certyfikacie
  * i receptach, sprawdza zgodność client_pubkey z kluczem urządzenia. txSeq = 0, prevTxHash = genesis.
+ *
+ * Odnowienie: Centrala zwraca ten sam wallet_id dla tego samego telefonu, dopóki portfel jest ważny.
+ * Jeśli `previous` ma ten sam wallet_id, stan wydatków (txSeq, prevTxHash, suma, pendingTx, gossip, wydane
+ * e-Recepty) jest przenoszony — inaczej numeracja zaczęłaby się od 1 i uczciwy klient wywołałby fork.
  */
 export async function createClientWalletState(
   profileId: string,
   issued: IssueCertResponse,
   client: ClientContext,
   trust: TrustAnchors,
+  previous?: ClientWalletState | null,
 ): Promise<Result<ClientWalletState>> {
   let certEnv: SignedEnvelope;
   try {
@@ -172,6 +177,12 @@ export async function createClientWalletState(
   const walletId = toHex(cert.wallet_id);
   const walletIdShortHex = toHex(await computeWalletIdShort(cert.wallet_id));
 
+  const carried = previous && previous.walletId === walletId ? previous : null;
+  if (carried) {
+    const dispensed = new Set(carried.prescriptions.filter((p) => p.dispensed).map((p) => p.prescriptionId));
+    for (const p of prescriptions) p.dispensed = dispensed.has(p.prescriptionId);
+  }
+
   return {
     ok: true,
     value: {
@@ -184,12 +195,12 @@ export async function createClientWalletState(
       maxTotalGrosze: cert.max_total_grosze,
       maxTxGrosze: cert.max_tx_grosze,
       validUntilSec: Number(cert.valid_until_sec),
-      txSeq: 0,
-      prevTxHashHex: GENESIS_TX_HASH_HEX,
-      cumulativeSpentGrosze: 0,
-      pendingTx: null,
+      txSeq: carried?.txSeq ?? 0,
+      prevTxHashHex: carried?.prevTxHashHex ?? GENESIS_TX_HASH_HEX,
+      cumulativeSpentGrosze: carried?.cumulativeSpentGrosze ?? 0,
+      pendingTx: carried?.pendingTx ?? null,
       prescriptions,
-      carriedGossipB64Url: null,
+      carriedGossipB64Url: carried?.carriedGossipB64Url ?? null,
     },
   };
 }

@@ -118,12 +118,13 @@ export function ClientPage() {
         issued,
         { privateKey: rec.privateKey, publicKeyRaw: fromBase64Url(rec.publicKeyRawB64Url) },
         await getTrustAnchors(),
+        rec.wallet ?? rec.retiredWallet ?? null, // ten sam wallet_id -> kontynuacja tx_seq i sumy wydatków
       );
       if (!res.ok) {
         setView({ kind: "error", code: res.error, detail: res.detail });
         return;
       }
-      await saveClientRecord({ ...rec, wallet: res.value, rollbackSnapshot: null });
+      await saveClientRecord({ ...rec, wallet: res.value, retiredWallet: null, rollbackSnapshot: null });
       // Jesteśmy online: zabierz na blackout aktualny katalog aktywowanych terminali.
       await tryRefreshMerchantDirectory();
       if (profileIdRef.current === profileId) await reload();
@@ -134,8 +135,8 @@ export function ClientPage() {
       if (!wallet) return;
       const target = profileId;
       await revokeCertificate({ peselHash: citizen.peselHash, walletId: wallet.walletId });
-      await saveClientWallet(target, null);
-      await saveRollbackSnapshot(target, null);
+      const rec = await loadClientRecord(target);
+      if (rec) await saveClientRecord({ ...rec, wallet: null, retiredWallet: wallet, rollbackSnapshot: null });
       if (profileIdRef.current === target) await reload();
     });
 
