@@ -336,7 +336,10 @@ export function TerminalPage() {
     <div className="stack">
       <section className="card terminal-head stack">
         <label className="field">
-          <span>Punkt sprzedaży</span>
+          <span className="field-head">
+            <span>Punkt sprzedaży</span>
+            <span className="small muted">ID {merchant.merchantId} · {merchant.districtName}</span>
+          </span>
           <select
             value={merchantId}
             onChange={(e) => {
@@ -362,17 +365,14 @@ export function TerminalPage() {
             })}
           </select>
         </label>
-        <p className="muted small">
-          ID {merchant.merchantId} · {merchant.districtName} · {merchant.merchantType}
-        </p>
         {demo && activatedIds !== null && activatedIds.length < DEMO_MERCHANTS.length && (
           <button
             type="button"
-            className="btn btn-secondary btn-block"
+            className="btn btn-ghost btn-compact"
             disabled={!online || action.busy}
             onClick={() => void activateAllDemo()}
           >
-            {online ? "Aktywuj wszystkie punkty demo (1 klik)" : "Aktywacja wymaga sieci"}
+            {online ? "Aktywuj wszystkie punkty demo" : "Aktywacja wymaga sieci"}
           </button>
         )}
       </section>
@@ -382,10 +382,7 @@ export function TerminalPage() {
       {activatedIds !== null && !activated && (
         <section className="card stack" aria-label="Aktywacja terminala">
           <p className="card-title">Aktywuj terminal punktu „{merchant.name}”</p>
-          <p className="muted">
-            Terminal przyjmuje płatności dopiero po aktywacji. Kod aktywacyjny wydaje sztab kryzysowy (panel Sztabu →
-            Terminale). Telefon wygeneruje własny klucz podpisu, który nigdy go nie opuści. Aktywacja wymaga sieci.
-          </p>
+          <p className="muted">Wpisz jednorazowy kod ze Sztabu, aby aktywować ten punkt online.</p>
           <label className="field">
             <span>Kod aktywacyjny</span>
             <input
@@ -410,7 +407,7 @@ export function TerminalPage() {
       )}
 
       {activated && view.kind === "form" && (
-        <section className="card stack">
+        <section className="card pos-form">
           {isPharmacy && (
             <div className="segmented" role="group" aria-label="Rodzaj transakcji">
               <button type="button" className={!rxMode ? "active" : ""} onClick={() => setRxMode(false)}>
@@ -424,8 +421,7 @@ export function TerminalPage() {
 
           {rxMode ? (
             <p className="rx-mode-info">
-              Realizacja darmowej e-Recepty. Klient wybierze receptę w telefonie; apteka sprawdzi podpis i
-              ślepy hash recepty offline.
+              Darmowa realizacja e-Recepty offline. Apteka weryfikuje podpis i ślepy hash.
             </p>
           ) : (
             <>
@@ -441,7 +437,12 @@ export function TerminalPage() {
               </label>
               <div className="chips">
                 {QUICK_AMOUNTS_PLN.map((pln) => (
-                  <button key={pln} type="button" className="chip" onClick={() => setAmountInput(String(pln))}>
+                  <button
+                    key={pln}
+                    type="button"
+                    className={amountInput === String(pln) ? "chip active" : "chip"}
+                    onClick={() => setAmountInput(String(pln))}
+                  >
                     {pln} zł
                   </button>
                 ))}
@@ -515,26 +516,26 @@ export function TerminalPage() {
         </section>
       )}
 
-      {activated && view.kind === "form" && state && (
+      {activated && view.kind === "form" && state && (() => {
+        const forkCount = state.crdt.wallets.filter((w) => (w.flags & FLAG_FORK_DETECTED) !== 0).length;
+        return (
         <>
           <section className="card stack">
-            <p className="card-title">Stan lokalny terminala</p>
+            <p className="card-title-muted">Stan lokalny terminala</p>
             <div className="stats">
-              <div>
+              <div className={state.crdt.wallets.length === 0 ? "stat-zero" : ""}>
                 <span className="stat-value">{state.crdt.wallets.length}</span>
                 <span className="stat-label">portfeli w CRDT</span>
               </div>
-              <div>
-                <span className="stat-value">
-                  {state.crdt.wallets.filter((w) => (w.flags & FLAG_FORK_DETECTED) !== 0).length}
-                </span>
+              <div className={forkCount > 0 ? "stat-danger" : "stat-zero"}>
+                <span className="stat-value">{forkCount}</span>
                 <span className="stat-label">z flagą FORK</span>
               </div>
-              <div>
+              <div className={state.crdt.rxNullifiers.length === 0 ? "stat-zero" : ""}>
                 <span className="stat-value">{state.crdt.rxNullifiers.length}</span>
                 <span className="stat-label">zużytych e-Recept</span>
               </div>
-              <div>
+              <div className={unsynced.length > 0 ? "stat-warn" : "stat-zero"}>
                 <span className="stat-value">{unsynced.length}</span>
                 <span className="stat-label">do synchronizacji</span>
               </div>
@@ -556,7 +557,7 @@ export function TerminalPage() {
             )}
             <button
               type="button"
-              className="btn btn-secondary btn-block"
+              className="btn btn-secondary btn-compact btn-block"
               disabled={!online || action.busy || syncing || (unsynced.length === 0 && flowEntries.length === 0)}
               onClick={() => void sync()}
             >
@@ -579,37 +580,42 @@ export function TerminalPage() {
           </section>
 
           <section className="card">
-            <p className="card-title">Rejestr rozliczeniowy ({log.length})</p>
             {log.length === 0 ? (
-              <p className="muted">Brak transakcji.</p>
+              <div className="section-head">
+                <p className="card-title-muted">Rejestr rozliczeniowy ({log.length})</p>
+                <span className="muted small">Brak transakcji.</span>
+              </div>
             ) : (
-              <table className="log-table">
-                <thead>
-                  <tr>
-                    <th>Godz.</th>
-                    <th>Kwota</th>
-                    <th>Kat.</th>
-                    <th>Status</th>
-                    <th>Sync</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {log.map((e) => (
-                    <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
-                      <td>{formatTime(e.createdAtMs)}</td>
-                      <td>{formatPln(e.amountGrosze)}</td>
-                      <td>{categoryLabel(e.category)}</td>
-                      <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? "ODRZUCONO")}</td>
-                      <td>{e.synced ? "✓" : "–"}</td>
+              <>
+                <p className="card-title-muted">Rejestr rozliczeniowy ({log.length})</p>
+                <table className="log-table">
+                  <thead>
+                    <tr>
+                      <th>Godz.</th>
+                      <th>Kwota</th>
+                      <th>Kat.</th>
+                      <th>Status</th>
+                      <th>Sync</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {log.map((e) => (
+                      <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
+                        <td>{formatTime(e.createdAtMs)}</td>
+                        <td>{formatPln(e.amountGrosze)}</td>
+                        <td>{categoryLabel(e.category)}</td>
+                        <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? "ODRZUCONO")}</td>
+                        <td>{e.synced ? "✓" : "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
             )}
             {demo && (
               <button
                 type="button"
-                className="btn btn-ghost btn-block"
+                className="btn btn-ghost btn-compact"
                 disabled={action.busy}
                 onClick={() => void reset()}
               >
@@ -618,7 +624,8 @@ export function TerminalPage() {
             )}
           </section>
         </>
-      )}
+        );
+      })()}
     </div>
   );
 }

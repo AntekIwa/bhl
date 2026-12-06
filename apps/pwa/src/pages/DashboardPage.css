@@ -23,7 +23,7 @@
   background: var(--dash-bg);
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
   font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -237,7 +237,7 @@
 
 .dash-kpi-label {
   color: var(--dash-muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .dash-kpi-critical {

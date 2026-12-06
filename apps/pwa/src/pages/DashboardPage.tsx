@@ -473,8 +473,7 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
     <section className="dash-card" aria-label="Rozliczenia sklepów">
       <h2>Rozliczenia sklepów</h2>
       <p className="dash-muted dash-small">
-        Każdy paragon przyjęty offline jest wypłacany. Przy podwójnym wydaniu kwotę pokrywa fundusz gwarancyjny,
-        a Centrala ściąga ją z konta oszusta. Paragony odrzucone offline przez terminal idą wyłącznie do audytu.
+        Przyjęte paragony offline podlegają wypłacie. Podwójne wydania pokrywa fundusz gwarancyjny.
       </p>
       <table className="dash-table">
         <thead>
@@ -583,9 +582,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
     <section className="dash-card" aria-label="Terminale">
       <h2>Terminale</h2>
       <p className="dash-muted dash-small">
-        Punkt przyjmuje płatności dopiero po aktywacji terminala. Wygeneruj jednorazowy kod (ważny 24 h) i przekaż go
-        kasjerowi: wpisuje go w widoku Terminal, a telefon rejestruje w Centrali własny klucz podpisu. Klienci pobierają
-        listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.
+        Wygeneruj jednorazowy kod (24 h) i przekaż kasjerowi. Aktywuj punkty przed wydaniem certyfikatów klientom.
       </p>
       {hasInactive && (
         <p className="dash-batch-row">

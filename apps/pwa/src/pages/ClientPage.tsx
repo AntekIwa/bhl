@@ -317,9 +317,11 @@ export function ClientPage() {
         <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "home" })}>
           Odrzuć
         </button>
-        <p className="muted small">
-          Kod sklepu: {prompt.frameRawBytes} B · Gossip: {prompt.gossipRecordCount} wpisów
-        </p>
+        {demo && (
+          <p className="muted small">
+            Kod sklepu: {prompt.frameRawBytes} B · Gossip: {prompt.gossipRecordCount} wpisów
+          </p>
+        )}
       </div>
     );
   }
@@ -349,7 +351,10 @@ export function ClientPage() {
     <div className="stack">
       {wallet ? (
         <section className="card wallet-card" aria-label="Portfel offline">
-          <p className="muted">Saldo offline · {citizen.displayName}</p>
+          <div className="field-head muted">
+            <span>Saldo offline</span>
+            <span className="small">{citizen.displayName}</span>
+          </div>
           <p className="balance">{formatPln(balance)}</p>
           <p className={expired ? "text-danger" : "muted"}>
             {expired ? "Certyfikat wygasł " : "Certyfikat ważny do "}
@@ -359,7 +364,12 @@ export function ClientPage() {
             <ul className="rx-list">
               {wallet.prescriptions.map((rx) => (
                 <li key={rx.prescriptionId} className={rx.dispensed ? "muted" : ""}>
-                  <span aria-hidden="true">💊</span> {rx.drugLabel} — 0 PLN {rx.dispensed ? "(zrealizowana)" : "(aktywna)"}
+                  <svg className="rx-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="currentColor" />
+                  </svg>
+                  <span>
+                    {rx.drugLabel} — 0 PLN {rx.dispensed ? "(zrealizowana)" : "(aktywna)"}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -368,9 +378,7 @@ export function ClientPage() {
       ) : (
         <section className="card stack">
           <p className="card-title">Brak aktywnego portfela offline</p>
-          <p className="muted">
-            Pobierz 7-dniowy certyfikat, póki działa internet. Potem zapłacisz bez sieci i prądu w sklepie.
-          </p>
+          <p className="muted">Pobierz 7-dniowy certyfikat online, aby płacić bez sieci i prądu.</p>
           {!demo && (
             <label className="field">
               {/* W produkcji tożsamość potwierdza logowanie do mObywatela; tu wybór profilu testowego. */}
