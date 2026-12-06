@@ -25,7 +25,7 @@
    - Otwórz `https://<host>/dashboard` → wpisz kod `sztab-demo` → potwierdź stan „Brak wykrytych nadużyć” i zielone kropki aktywnych terminali.
 5. **Przełącz w tryb samolotowy** (na telefonach fizycznych lub DevTools → Network → Offline na telefonach Klienta i Terminala). *Widać czerwony badge `OFFLINE` — aplikacja ładuje się z Service Workera.*
 
-> **Szybki powrót do czystego stanu przed kolejną próbą:** na `/dashboard` kliknij **„Reset demo”** (czyści transakcje, alerty i certyfikaty obywateli, ale **zachowuje aktywowane klucze terminali**, więc nie musisz aktywować punktów ponownie!).
+> **Szybki powrót do czystego stanu przed kolejną próbą:** na laptopie uruchom `scripts/tunnel.sh reset` (przywraca czysty stan zapisany przez `scripts/tunnel.sh snapshot`: bez transakcji, alertów i certyfikatów obywateli, ale **z aktywowanymi kluczami terminali**, więc nie musisz aktywować punktów ponownie). Adres tunelu się nie zmienia. Na telefonach wyczyść dane strony. Panel Sztabu nie ma przycisku resetu.
 
 ---
 
@@ -61,4 +61,4 @@
 
 - **Brak Wi-Fi na sali:** uruchom serwer lokalnie na laptopie (`127.0.0.1:3001` + `4173`) — całe demo (2 okna przeglądarki lub 2 profile Chrome obok siebie) działa lokalnie bez internetu, a tryb samolotowy symulujesz przez Chrome DevTools → Network → Offline.
 - **Brak HTTPS / ciemno na sali dla kamery:** w `QrDisplay` i `QrScanner` zawsze działa rozwijany fallback **„Skopiuj / Wklej kod tekstowy `MT1:...`”** (1 klik kopiuj, 1 klik wklej).
-- **W razie pomyłki w kolejności na scenie:** kliknij **„Reset demo”** na `/dashboard` lub miej otwartą w tle gotową kartę z nagranym 60-sekundowym backupem wideo.
+- **W razie pomyłki w kolejności na scenie:** uruchom `scripts/tunnel.sh reset` w terminalu laptopa (kilka sekund) lub miej otwartą w tle gotową kartę z nagranym 60-sekundowym backupem wideo.

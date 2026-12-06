@@ -1,9 +1,10 @@
 // Panel Sztabu Kryzysowego (moduł 19) — GET /api/dashboard/telemetry.
 // Czysty CSS (zero bibliotek wykresów). Ostatni odczyt jest cache'owany w localStorage,
 // więc panel otwiera się także offline (z oznaczeniem wieku danych).
-// Części panelu są w ./dashboard/.
+// Części panelu są w ./dashboard/. Panel nie ma przycisku resetu: czysty stan pokazu przywraca
+// `scripts/tunnel.sh reset` (lokalnie: POST /api/admin/demo/reset z tokenem sztabu).
 import { useCallback, useEffect, useState } from "react";
-import type { DemoResetResponse, TelemetryDashboardResponse } from "@mtarcza/core";
+import type { TelemetryDashboardResponse } from "@mtarcza/core";
 import { locale, t } from "../lib/i18n";
 import {
   CACHE_KEY,
@@ -13,7 +14,6 @@ import {
   fetchTelemetry,
   readCache,
   readToken,
-  staffFetch,
 } from "./dashboard/shared";
 import type { Cached } from "./dashboard/shared";
 import { StaffLogin } from "./dashboard/StaffLogin";
@@ -92,31 +92,6 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
 
   const data = cached?.data;
 
-  const resetDemo = async () => {
-    if (
-      !window.confirm(
-        t(
-          "Wyczyścić wszystkie transakcje, alerty i certyfikaty obywateli? (Aktywowane terminale zostają zachowane.)",
-          "Clear all transactions, alerts, and citizen certificates? (Activated terminals remain kept.)",
-        ),
-      )
-    ) {
-      return;
-    }
-    setLoading(true);
-    try {
-      await staffFetch<DemoResetResponse>(token, "/api/admin/demo/reset", "POST", { resetMerchants: false });
-      await refresh();
-    } catch (err) {
-      if (err instanceof UnauthorizedError) {
-        onLogout(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
-        return;
-      }
-      setError(err instanceof Error ? err.message : String(err));
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="dash">
       <header className="dash-head">
@@ -137,14 +112,6 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
         <div className="dash-actions">
           <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
             {loading ? t("Odświeżam…", "Refreshing…") : t("Odśwież", "Refresh")}
-          </button>
-          <button
-            type="button"
-            className="dash-btn dash-btn-secondary"
-            disabled={loading}
-            onClick={() => void resetDemo()}
-          >
-            Reset demo
           </button>
           <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
             {t("Wyloguj", "Sign out")}

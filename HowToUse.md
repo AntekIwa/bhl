@@ -104,7 +104,7 @@ Każda rola widzi tylko swój ekran. Kasjer i sztab wchodzą bezpośrednim adres
 5. **Odcięcie sieci:** włącz tryb samolotowy albo w Chrome DevTools ustaw *Network → Offline*. Przed tym ruchem na
    każdym urządzeniu jest potrzebne co najmniej jedno wejście na stronę online, żeby Service Worker zapisał aplikację.
 
-**Reset przed kolejną próbą:** w `/dashboard` kliknij **„Reset demo”**. Czyści transakcje, alerty i certyfikaty, a zostawia aktywowane terminale.
+**Reset przed kolejną próbą:** na komputerze z tunelem uruchom `scripts/tunnel.sh reset`. Przywraca czysty stan zapisany wcześniej przez `scripts/tunnel.sh snapshot`: bez transakcji, alertów i certyfikatów, z aktywowanymi terminalami. Adres się nie zmienia. Na telefonach wyczyść dane strony. Panel Sztabu nie ma przycisku resetu (lokalnie, w trybie dev, reset to `POST /api/admin/demo/reset` z tokenem sztabu).
 Bez resetu kolejne zwroty certyfikatu i zmiany telefonu w ciągu tygodnia skończą się odmową
 `429 HANDOVER_LIMIT_EXCEEDED`.
 
@@ -210,8 +210,8 @@ npm run test -w @mtarcza/server
 | Klient: „Nieznany punkt” | Terminal aktywowano po pobraniu certyfikatu. Klient online ponownie pobiera certyfikat albo katalog terminali. |
 | Kamera nie działa na telefonie | Brak HTTPS. Użyj `scripts/tunnel.sh start` albo kopiuj i wklejaj kody `MT1:`. |
 | Aplikacja nie ładuje się offline | Urządzenie nie otworzyło strony online po buildzie albo używasz `dev:pwa` (bez Service Workera). Użyj wariantu B lub C. |
-| `409 ACTIVE_LEASE_CONFLICT` | Profil ma certyfikat na innym urządzeniu. „Zwróć certyfikat” tam albo „Reset demo”. |
-| `429 HANDOVER_LIMIT_EXCEEDED` | Wyczerpany limit zmian telefonu. „Reset demo” w Panelu Sztabu. |
+| `409 ACTIVE_LEASE_CONFLICT` | Profil ma certyfikat na innym urządzeniu. „Zwróć certyfikat” tam albo `scripts/tunnel.sh reset`. |
+| `429 HANDOVER_LIMIT_EXCEEDED` | Wyczerpany limit zmian telefonu. `scripts/tunnel.sh reset` na komputerze z tunelem. |
 | Brak przycisków snapshot i Rollback | Brak trybu prezentera. Otwórz adres z `?demo=1`. |
 | Sztab: „Nieprawidłowy kod dostępu” | Kod to `sztab-demo`, wartość `MTARCZA_STAFF_TOKEN` albo zawartość `.tunnel/token` (tunel). |
 | E2E: „Nie znaleziono przeglądarki” | Zainstaluj Chrome albo ustaw `PLAYWRIGHT_EXECUTABLE_PATH`. |

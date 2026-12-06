@@ -19,9 +19,8 @@
 //    trzeba potem aktywować ponownie (np. „Aktywuj wszystkie punkty demo”);
 //  - do tabeli citizens trafiają fikcyjni obywatele „Symulowany …” (PESEL-hash = SHA-256("SIM-…"));
 //  - przed zmianami robiona jest kopia bazy (VACUUM INTO) obok pliku bazy.
-// Sprzątanie: „Reset demo” w Panelu Sztabu, potem `--cleanup` (usuwa fikcyjnych obywateli).
-// Instancja z scripts/tunnel.sh działa z NODE_ENV=production, gdzie „Reset demo” zwraca 403: tam zatrzymaj
-// Centralę i przywróć kopię bazy wypisaną na początku przebiegu.
+// Sprzątanie: na instancji z tunelu `scripts/tunnel.sh reset` (przywraca czysty stan pokazu). Lokalnie (dev):
+// POST /api/admin/demo/reset z tokenem sztabu, potem `--cleanup` (usuwa fikcyjnych obywateli).
 //
 // Uruchomienie (z katalogu repo, po npm run build):
 //   npx tsx scripts/simulate-clients.ts                                  # scenariusz bazowy
@@ -196,8 +195,8 @@ if (opt.cleanup) {
     .get() as { n: number };
   if (Number(leases.n) > 0) {
     console.error(
-      `W bazie są jeszcze certyfikaty symulowanych klientów (${leases.n}). Najpierw „Reset demo” w Panelu Sztabu ` +
-        "(na instancji z tunelu: przywróć kopię bazy).",
+      `W bazie są jeszcze certyfikaty symulowanych klientów (${leases.n}). Najpierw reset: ` +
+        "scripts/tunnel.sh reset (tunel) albo POST /api/admin/demo/reset (dev).",
     );
     process.exit(1);
   }
@@ -563,9 +562,7 @@ async function run(): Promise<void> {
   );
   if (opt.save) saveRun(path.resolve(opt.save), tel, phones);
   console.log("\nPamiętaj: terminale fizycznych telefonów trzeba aktywować ponownie.");
-  console.log(
-    "Sprzątanie: „Reset demo”, potem --cleanup; na instancji z tunelu (produkcja, reset = 403) przywróć kopię bazy z początku przebiegu.",
-  );
+  console.log("Sprzątanie: scripts/tunnel.sh reset (tunel) albo POST /api/admin/demo/reset i --cleanup (dev).");
 }
 
 /** Ile ataków przechodzi, zanim pierwszy terminal zablokuje atakującego (kula śnieżna flagi FORK). */

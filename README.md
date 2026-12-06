@@ -5,7 +5,7 @@ Repozytorium projektowe na hackathon **BEST Hacking League 2026** (ścieżka Sof
 **mTarcza** — offline-first moduł kryzysowy mObywatela: płatności i realizacja darmowych e-Recept na zwykłych
 smartfonach podczas blackoutu (bez prądu i internetu), z ochroną przed podwójnym wydaniem przez
 *Piggyback Gossip* przenoszony przez telefony klientów między sklepami, oraz rozliczeniem i obrazem
-sytuacji dla sztabu kryzysowego po powrocie sieci. Szczegóły: [dokument projektowy](./docs/designs/mtarcza-offline-payments.md).
+sytuacji dla sztabu kryzysowego po powrocie sieci. Pełny opis: **[dokumentacja projektu](./docs/DOKUMENTACJA.md)**.
 
 ## Architektura (monorepo TypeScript, npm workspaces)
 
@@ -87,6 +87,7 @@ opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-pay
 
 ## Dokumentacja projektu
 
+- **[Dokumentacja projektu: rozwiązanie, technologie, architektura, testy, uruchomienie](./docs/DOKUMENTACJA.md)** (zacznij tutaj)
 - [Treść zadania, zasady i kryteria oceniania](./ZADANIE.md)
 - [Finalny dokument projektowy (Architecture & Implementation Plan)](./docs/designs/mtarcza-offline-payments.md)
 - [Aktualny stan projektu (Single Source of Truth)](./docs/PROJECT_STATE.md)

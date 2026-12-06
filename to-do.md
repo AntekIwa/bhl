@@ -19,7 +19,7 @@ Kolejność: najpierw sekcje 1 i 2. Jeśli zostanie ponad godzina, to sekcja 3. 
 
 - [ ] **Przejść cały scenariusz z `docs/DEMO_RUNBOOK.md` na fizycznych telefonach** po nowych zmianach:
   płatność, podwójne wydanie, klon e-Recepty, panel sztabu.
-- [ ] **Klikać „Reset demo” przed każdą próbą.** Bez resetu kilka zwrotów certyfikatu i zmian telefonu
+- [ ] **Uruchamiać `scripts/tunnel.sh reset` przed każdą próbą** (raz wcześniej `scripts/tunnel.sh snapshot` na czystym stanie). Bez resetu kilka zwrotów certyfikatu i zmian telefonu
   w ciągu tygodnia na tym samym profilu skończy się odmową `429 HANDOVER_LIMIT_EXCEEDED`, bo działa nowy limit.
   Reset czyści dzierżawy, więc problem znika.
 - [ ] **Własny token sztabu, jeśli serwer jest wystawiony przez publiczny tunel.** Domyślny `sztab-demo` jest

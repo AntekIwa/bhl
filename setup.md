@@ -61,6 +61,14 @@ zwykle nie występuje.
 | `scripts/tunnel.sh status` | pokazuje, które procesy działają, i bieżący adres |
 | `scripts/tunnel.sh stop` | zatrzymuje wszystkie trzy procesy |
 | `scripts/tunnel.sh restart [--build]` | stop + start; **adres się zmienia** |
+| `scripts/tunnel.sh snapshot` | zapisuje bieżącą bazę jako czysty stan pokazu (`.tunnel/public.sqlite.czysta-demo`) |
+| `scripts/tunnel.sh reset` | przywraca czysty stan pokazu; restartuje samą Centralę, **adres się nie zmienia** |
+
+**Reset przed próbą.** Panel Sztabu nie ma przycisku resetu, a Centrala z tunelu działa w trybie produkcyjnym,
+więc `POST /api/admin/demo/reset` zwraca 403. Raz przygotuj czysty stan (aktywowane terminale, zero transakcji)
+i zapisz go: `scripts/tunnel.sh snapshot`. Przed każdą próbą uruchom `scripts/tunnel.sh reset` i wyczyść dane
+strony na telefonach, żeby terminale nie wysłały starych paragonów. Poprzednia baza zostaje w
+`.tunnel/public.sqlite.przed-resetem`.
 
 ## Ustawienia (zmienne środowiskowe)
 
