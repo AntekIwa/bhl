@@ -1,4 +1,7 @@
 % mTarcza — prezentacja konkursowa (szkic). Kompilacja: latexmk -xelatex mtarcza.tex
+% Limit 5 minut: 3 min mówienia (ok. 350 słów) + 2 min demo. 8 slajdów głównych, scenariusz z czasem w \note{}.
+%   0:00 tytuł · 0:05 problem · 0:35 rozwiązanie · 1:10 oszust · 1:40 DEMO · 3:40 wyniki · 4:10 wdrożenie · 4:35 koniec (zapas 15 s)
+% Po \appendix: slajdy zapasowe na pytania (nie są pokazywane w 5 minutach).
 % Wymaga: XeLaTeX, krój Atkinson Hyperlegible (ten sam co w aplikacji).
 % Notatki dla mówcy są w \note{...}; podgląd z notatkami: odkomentuj \setbeameroption poniżej.
 \documentclass[aspectratio=169,11pt]{beamer}
@@ -12,6 +15,7 @@
 \usepackage{array}
 \usepackage{ragged2e}
 \usepackage{etoolbox}
+\usepackage{appendixnumberbeamer} % numeracja „x / 8” liczy tylko główną część
 \usetikzlibrary{positioning,arrows.meta,calc}
 \pgfplotsset{compat=1.18}
 % Liczby na wykresach krojem tekstu (bez trybu matematycznego i jego szeryfowych cyfr).
@@ -113,7 +117,7 @@
   \vfill
   {\small\color{paper!70} [Nazwa zespołu] \quad·\quad BHL 2026 \quad·\quad 6 grudnia 2026}
   \vspace*{0.6cm}
-  \note{Jedno zdanie otwarcia: „Co zrobisz, gdy jutro o 8:00 zgaśnie prąd w całym kraju, a lodówka i portfel są puste?”}
+  \note{[0:00–0:05, 5 s] „Dzień dobry, jesteśmy [zespół]. To jest mTarcza.”}
 \end{frame}
 \end{darkframe}
 
@@ -132,29 +136,7 @@
       Nic technicznie nie powstrzymuje wykupienia tej samej recepty w pięciu aptekach.};
   \end{tikzpicture}
   \zrodlo{ENTSO-E; Ookla; Banco de España; The Guardian; Asedas. Szczegóły: docs/EVIDENCE\_AND\_DATA.md}
-  \note{Problem jest realny, pokojowy i europejski — nie scenariusz wojenny. Ludzie stali w kolejkach z latarkami telefonów.}
-\end{frame}
-
-% ===========================================================================
-\begin{frame}{Czego nie da się zrobić — i nie udajemy, że się da}
-  \vspace{0.6em}
-  \begin{columns}[T]
-    \column{0.47\textwidth}
-      {\large\bfseries Zero oszustw przy pełnej dostępności}\par\vspace{0.2em}
-      {\color{muted} Bez łączności nikt nie widzi całego stanu naraz (twierdzenie CAP). Wybieramy dostępność i ograniczamy ryzyko.}
-      \vspace{1.1em}
-
-      {\large\bfseries Nowe terminale w każdym sklepie}\par\vspace{0.2em}
-      {\color{muted} Mała apteka nie kupi POS-a z agregatem. Terminalem jest zwykły telefon z powerbankiem.}
-    \column{0.47\textwidth}
-      {\large\bfseries Hasła i skomplikowany interfejs}\par\vspace{0.2em}
-      {\color{muted} 80-letni senior w stresie musi zapłacić jednym kliknięciem.}
-      \vspace{1.1em}
-
-      {\large\bfseries Bluetooth stale w tle}\par\vspace{0.2em}
-      {\color{muted} 10–15\,\% baterii w 10 h samego skanowania; iOS na to nie pozwala.}
-  \end{columns}
-  \note{Mentor prosił o jawny trade-off: to jest slajd „czego fizycznie nie zrobimy”. Kolejne slajdy pokazują, co wybraliśmy zamiast.}
+  \note{[0:05–0:35, 30 s] „28 kwietnia 2025 roku Hiszpania i Portugalia straciły prąd: pięćdziesiąt milionów ludzi, do szesnastu godzin. W kilka minut padły karty, Bizum i bankomaty, a po paru godzinach także zasięg. Otwarte sklepy brały tylko gotówkę. A w Polsce, gdy pada system e-Recept, pacjent podpisuje kartkę — i nic nie powstrzyma go przed wykupieniem tej samej recepty w pięciu aptekach.”}
 \end{frame}
 
 % ===========================================================================
@@ -172,32 +154,11 @@
 
   \raggedright
   \begin{itemize}
-    \item \textbf{Przed kryzysem:} 7-dniowy certyfikat z mObywatela, pobierany jednym kliknięciem.
-    \item \textbf{Po powrocie sieci:} terminal sam wysyła paragony do Centrali i sklep dostaje pieniądze.
+    \item \textbf{Przed kryzysem:} 7-dniowy certyfikat z mObywatela, powiązany z kontem bankowym — 300 zł, najwyżej 80 zł na zakup.
+    \item \textbf{e-Recepty osobno:} między aptekami krąży tylko 8-bajtowy skrót recepty, bez danych pacjenta.
+    \item \textbf{Po powrocie sieci:} terminal sam rozlicza się z Centralą.
   \end{itemize}
-  \note{Kod QR\,2 niesie też małą paczkę informacji o innych portfelach — o tym za chwilę. Rozmiar kodu mieści się w budżecie skanowalnym przez zwykły telefon.}
-\end{frame}
-
-% ===========================================================================
-\begin{frame}{Dwa portfele: pieniądze dla wszystkich, darmowe leki bez danych medycznych}
-  \vspace{0.6em}
-  \begin{columns}[T]
-    \column{0.47\textwidth}
-      {\large\bfseries Portfel pieniędzy}\par\vspace{0.5em}
-      \begin{itemize}
-        \item Powiązany z kontem bankowym — limit pochodzi z realnych środków, nie ze „słupa”.
-        \item \textbf{300 zł} na blackout, \textbf{80 zł} na jedną transakcję.
-        \item Zakupy wody, żywności i leków.
-      \end{itemize}
-    \column{0.47\textwidth}
-      {\large\bfseries Portfel uprawnień}\par\vspace{0.5em}
-      \begin{itemize}
-        \item e-Recepty i bezpłatne leki 65+ (0 zł).
-        \item Realizacja tylko w aptece.
-        \item Między aptekami krąży \textbf{8-bajtowy ślepy skrót} recepty — bez nazwy leku i danych pacjenta.
-      \end{itemize}
-  \end{columns}
-  \note{Symulacja pokazała, że synchronizowanie samych pieniędzy nie chroni recept: sklonowana recepta przechodzi zawsze. Dlatego drugi portfel.}
+  \note{[0:35–1:10, 35 s] „mTarcza to moduł mObywatela. Zanim zgaśnie prąd, jednym kliknięciem pobierasz certyfikat na 7 dni, powiązany z kontem bankowym: do 300 złotych, najwyżej 80 na zakup. Potem płacisz bez internetu po obu stronach: kasjer pokazuje kod QR, skanujesz go, klikasz Zapłać i pokazujesz swój kod. Terminal — zwykły telefon sklepu — sprawdza podpisy offline. Recepty mają osobny portfel, bez danych medycznych.”}
 \end{frame}
 
 % ===========================================================================
@@ -220,11 +181,28 @@
 
   \raggedright
   \begin{itemize}
-    \item Wymiana odbywa się \textbf{tylko przy kasie} — sklepy działają jak skrzynki przekaźnikowe. Zero baterii w tle.
-    \item Po powrocie sieci Centrala ma \textbf{dwa paragony podpisane kluczem telefonu oszusta}: sklep dostaje pieniądze z funduszu gwarancyjnego, a kwota jest ściągana z konta oszusta.
+    \item Wymiana \textbf{tylko przy kasie}, bez Bluetootha w tle: 0,03\,\% baterii na 10 h zamiast 11\,\%.
+    \item Po powrocie sieci Centrala ma \textbf{dwa paragony podpisane telefonem oszusta}: sklep dostaje pieniądze, a oszust oddaje je z konta.
   \end{itemize}
-  \note{To jest model „throwbox” z badań nad sieciami DTN (Zhao i in., 2006). Pokażemy to na żywo w demo.}
+  \note{[1:10–1:40, 30 s] „Bez sieci oszust może cofnąć aplikację i wydać te same pieniądze drugi raz. Łapią go uczciwi klienci: każdy kod QR niesie małą paczkę informacji o innych portfelach, więc wiadomość wędruje od sklepu do sklepu razem z ludźmi — tylko przy kasie, bez Bluetootha, bez zużywania baterii. Po powrocie sieci mamy dwa podpisane paragony: sklep dostaje pieniądze, oszust je oddaje.”}
 \end{frame}
+
+% ===========================================================================
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{1.0cm}
+  {\color{signal}\large Demo na żywo · 2 minuty}\par\vspace{0.3em}
+  {\fontsize{32}{36}\selectfont\bfseries Cztery telefony, zero internetu}\par\vspace{1.0cm}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.55em}
+    \item[\color{signal}\bfseries 1] Zakup za 45 zł — zielony ekran, offline.
+    \item[\color{signal}\bfseries 2] Klon darmowej e-Recepty w drugiej aptece — {\color{signal}odrzucony}.
+    \item[\color{signal}\bfseries 3] Oszust cofa aplikację i płaci drugi raz — {\color{signal}podwójne wydanie wykryte}.
+    \item[\color{signal}\bfseries 4] Wraca sieć — terminale same się rozliczają, sztab widzi oszusta i mapę braków.
+  \end{enumerate}
+  \note{[1:40–3:40, 2 min] „Cztery telefony w trybie samolotowym.” (1) Zakup 45 zł — zielony ekran, ok. 25 s. (2) Ta sama e-Recepta w drugiej aptece — czerwony ekran, ok. 25 s. (3) Oszust cofa aplikację i płaci drugi raz — podwójne wydanie wykryte offline, ok. 35 s. (4) Włączamy sieć — terminale same się rozliczają, panel sztabu pokazuje oszusta z kontem do windykacji i mapę braków, ok. 35 s. Plan B: nagranie wideo. Przed pokazem: świeża baza, naładowane telefony, ?demo=1.}
+\end{frame}
+\end{darkframe}
 
 % ===========================================================================
 \begin{frame}{Synchronizacja przy kasie obcina straty z oszustw o 94\,\%}
@@ -251,7 +229,88 @@
       \bignum[okgreen]{0}{fałszywych blokad uczciwych klientów}
   \end{columns}
   \zrodlo{symulacja Monte Carlo, 100 powtórzeń na wariant, 2 000 klientów, 40 punktów (simulation/wnioski.md)}
-  \note{Już najtańszy wariant — paczka 800 bajtów w kodzie QR — daje prawie cały efekt. Pełny stan jest niepraktyczny (do 40 KB), a niewiele lepszy.}
+  \note{[3:40–4:10, 30 s] „Sprawdziliśmy to symulacją: 2000 klientów, 40 punktów, 10 godzin blackoutu, 100 powtórzeń. Bez synchronizacji oszust wyłudza średnio prawie 2900 złotych. Z paczką 800 bajtów w kodzie QR — 167. To 94 procent mniej. Złapaliśmy każdego oszusta i nie zablokowaliśmy ani jednego uczciwego klienta.”}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Wdrożenie to aktualizacja istniejącej aplikacji, nie nowy system}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.31\textwidth}\bignum{13 mln}{użytkowników mObywatela dostaje moduł zwykłą aktualizacją}
+    \column{0.31\textwidth}\bignum{7 dni}{płatności kartą offline w Szwecji od lipca 2026 — regulator już akceptuje to ryzyko}
+    \column{0.31\textwidth}\bignum{102 mld}{zł w Programie Ochrony Ludności 2027–2031; do tego wymogi UE CER i NIS2}
+  \end{columns}
+  \vspace{1.0em}
+  Korzystamy z tego, co już działa: infrastruktury kluczy mObywatela, weryfikacji tożsamości przez banki (mojeID, KIR) i zespołu COI.
+  \zrodlo{Ministerstwo Cyfryzacji / COI; Sveriges Riksbank; ustawa o Programie Ochrony Ludności i Obrony Cywilnej}
+  \note{[4:10–4:35, 25 s] „To nie jest nowy system. 13 milionów ludzi ma już mObywatela — moduł trafia do nich zwykłą aktualizacją. Szwecja od lipca dopuszcza płatności kartą offline do 7 dni, więc regulator akceptuje to ryzyko. Pieniądze są w Programie Ochrony Ludności: 102 miliardy złotych.”}
+\end{frame}
+
+% ===========================================================================
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{1.1cm}
+  \shield{1.1cm}\par\vspace{0.5cm}
+  {\fontsize{24}{30}\selectfont\bfseries Gdy zgaśnie prąd,\\ludzie nadal kupią wodę i leki,\\a oszust zostanie złapany.}\par
+  \vfill
+  {\large\color{signal} mTarcza}\quad{\color{paper!70}Dziękujemy — pytania?}
+  \vspace*{0.8cm}
+  \note{[4:35–4:45, 10 s] „Gdy zgaśnie prąd, ludzie nadal kupią wodę i leki, a oszust zostanie złapany. Dziękujemy.” Zapas: ok. 15 s.}
+\end{frame}
+\end{darkframe}
+
+% ===========================================================================
+\appendix
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{2.4cm}
+  {\color{signal}\large Zapas na pytania}\par\vspace{0.3em}
+  {\fontsize{28}{32}\selectfont\bfseries Szczegóły i ograniczenia}
+\end{frame}
+\end{darkframe}
+
+% ===========================================================================
+\begin{frame}{Czego nie da się zrobić — i nie udajemy, że się da}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      {\large\bfseries Zero oszustw przy pełnej dostępności}\par\vspace{0.2em}
+      {\color{muted} Bez łączności nikt nie widzi całego stanu naraz (twierdzenie CAP). Wybieramy dostępność i ograniczamy ryzyko.}
+      \vspace{1.1em}
+
+      {\large\bfseries Nowe terminale w każdym sklepie}\par\vspace{0.2em}
+      {\color{muted} Mała apteka nie kupi POS-a z agregatem. Terminalem jest zwykły telefon z powerbankiem.}
+    \column{0.47\textwidth}
+      {\large\bfseries Hasła i skomplikowany interfejs}\par\vspace{0.2em}
+      {\color{muted} 80-letni senior w stresie musi zapłacić jednym kliknięciem.}
+      \vspace{1.1em}
+
+      {\large\bfseries Bluetooth stale w tle}\par\vspace{0.2em}
+      {\color{muted} 10–15\,\% baterii w 10 h samego skanowania; iOS na to nie pozwala.}
+  \end{columns}
+  \note{Mentor prosił o jawny trade-off: to jest slajd „czego fizycznie nie zrobimy”. Kolejne slajdy pokazują, co wybraliśmy zamiast.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Dwa portfele: pieniądze dla wszystkich, darmowe leki bez danych medycznych}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      {\large\bfseries Portfel pieniędzy}\par\vspace{0.5em}
+      \begin{itemize}
+        \item Powiązany z kontem bankowym — limit pochodzi z realnych środków, nie ze „słupa”.
+        \item \textbf{300 zł} na blackout, \textbf{80 zł} na jedną transakcję.
+        \item Zakupy wody, żywności i leków.
+      \end{itemize}
+    \column{0.47\textwidth}
+      {\large\bfseries Portfel uprawnień}\par\vspace{0.5em}
+      \begin{itemize}
+        \item e-Recepty i bezpłatne leki 65+ (0 zł).
+        \item Realizacja tylko w aptece.
+        \item Między aptekami krąży \textbf{8-bajtowy ślepy skrót} recepty — bez nazwy leku i danych pacjenta.
+      \end{itemize}
+  \end{columns}
+  \note{Symulacja pokazała, że synchronizowanie samych pieniędzy nie chroni recept: sklonowana recepta przechodzi zawsze. Dlatego drugi portfel.}
 \end{frame}
 
 % ===========================================================================
@@ -306,23 +365,6 @@
 \end{frame}
 
 % ===========================================================================
-\begin{darkframe}
-\begin{frame}[plain]
-  \vspace*{1.0cm}
-  {\color{signal}\large Demo na żywo}\par\vspace{0.3em}
-  {\fontsize{32}{36}\selectfont\bfseries Cztery telefony, zero internetu}\par\vspace{1.0cm}
-  \begin{enumerate}
-    \setlength{\itemsep}{0.55em}
-    \item[\color{signal}\bfseries 1] Zakup za 45 zł — zielony ekran, offline.
-    \item[\color{signal}\bfseries 2] Klon darmowej e-Recepty w drugiej aptece — {\color{signal}odrzucony}.
-    \item[\color{signal}\bfseries 3] Oszust cofa aplikację i płaci drugi raz — {\color{signal}podwójne wydanie wykryte}.
-    \item[\color{signal}\bfseries 4] Wraca sieć — terminale same się rozliczają, sztab widzi oszusta i mapę braków.
-  \end{enumerate}
-  \note{Plan B: nagranie wideo z demo na laptopie. Przed pokazem: świeża baza Centrali, telefony naładowane, tryb ?demo=1.}
-\end{frame}
-\end{darkframe}
-
-% ===========================================================================
 \begin{frame}{To nie makieta: aplikacja działa na zwykłych telefonach}
   \vspace{0.6em}
   \begin{columns}[T]
@@ -353,32 +395,7 @@
     Odnowienie certyfikatu & Stary certyfikat działa offline do końca ważności. Nowy powinien zaczynać się dopiero po nim. \\
     Wersja pokazowa & Klucz urzędu certyfikacji w repozytorium, brak limitów zapytań — do zmiany przed wdrożeniem. \\
   \end{tabularx}
-  \note{Uczciwość inżynierska — ten sam duch co slajd 3. Pełna lista: docs/SECURITY\_AND\_TRADEOFFS.md, sekcja 4.}
+  \note{Uczciwość inżynierska, jak slajd „Czego nie da się zrobić”. Pełna lista: docs/SECURITY\_AND\_TRADEOFFS.md, sekcja 4.}
 \end{frame}
-
-% ===========================================================================
-\begin{frame}{Wdrożenie to aktualizacja istniejącej aplikacji, nie nowy system}
-  \vspace{0.6em}
-  \begin{columns}[T]
-    \column{0.31\textwidth}\bignum{13 mln}{użytkowników mObywatela dostaje moduł zwykłą aktualizacją}
-    \column{0.31\textwidth}\bignum{7 dni}{płatności kartą offline w Szwecji od lipca 2026 — regulator już akceptuje to ryzyko}
-    \column{0.31\textwidth}\bignum{102 mld}{zł w Programie Ochrony Ludności 2027–2031; do tego wymogi UE CER i NIS2}
-  \end{columns}
-  \vspace{1.0em}
-  Korzystamy z tego, co już działa: infrastruktury kluczy mObywatela, weryfikacji tożsamości przez banki (mojeID, KIR) i zespołu COI.
-  \zrodlo{Ministerstwo Cyfryzacji / COI; Sveriges Riksbank; ustawa o Programie Ochrony Ludności i Obrony Cywilnej}
-\end{frame}
-
-% ===========================================================================
-\begin{darkframe}
-\begin{frame}[plain]
-  \vspace*{1.1cm}
-  \shield{1.1cm}\par\vspace{0.5cm}
-  {\fontsize{24}{30}\selectfont\bfseries Gdy zgaśnie prąd,\\ludzie nadal kupią wodę i leki,\\a oszust zostanie złapany.}\par
-  \vfill
-  {\large\color{signal} mTarcza}\quad{\color{paper!70}Dziękujemy — pytania?}
-  \vspace*{0.8cm}
-\end{frame}
-\end{darkframe}
 
 \end{document}
