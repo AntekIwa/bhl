@@ -4,7 +4,27 @@
 
 ---
 
+## 0. Przykłady na slajdzie 2 (Polska i awaria płatności bez blackoutu)
+
+- **Szczecin, 7–8 kwietnia 2008:** mokry śnieg i silny wiatr zerwały linie, cała aglomeracja bez prądu. Ok. **500 tys. osób**, w mieście 2–3 dni, w okolicznych miejscowościach dłużej. Źródła podają różne liczby i czasy (2–5 dni), dlatego na slajdzie: „0,5 mln, kilka dni”.
+  - [money.pl: Dekadę temu zgasł cały Szczecin](https://www.money.pl/gospodarka/blackout-w-polsce-zdarzyl-sie-naprawde-dekade-temu-zgasl-caly-szczecin-nie-bylo-niczego-6396070270957185a.html)
+  - [TVN24: Prąd już w 90 proc. szczecińskich domów](https://tvn24.pl/polska/prad-juz-w-90-proc-szczecinskich-domow-ra54519-ls3706127)
+  - [enerad.pl: Co to jest blackout](https://enerad.pl/co-to-jest-blackout/)
+- **Powódź, wrzesień 2024 (Kłodzko, Nysa, Jelenia Góra):** banki zamykały oddziały i wyłączały bankomaty; wyłączonych było ok. 30 bankomatów Euronet i 150 PlanetCash. Kłodzko przez kilka dni bez prądu i wody pitnej. **Nie** mamy źródła na to, że sklepy przyjmowały tylko gotówkę — nie mówić tego na scenie.
+  - [money.pl: Ułatwienia banków dla powodzian](https://direct.money.pl/artykuly/porady/ulatwienia-bankow-dla-powodzian)
+  - [Erste Bank: Powódź — niedostępność placówek](https://www.erste.pl/aktualnosci/aktualnosci-lista/powodz-niedostepnosc-placowek)
+  - [Polsat News: sytuacja w Kłodzku, 23.09.2024](https://www.polsatnews.pl/wiadomosc/2024-09-23/tony-smieci-w-klodzku-ale-mieszkancy-maja-kolejny-problem-polewamy-woda/)
+- **Kanada, 8 lipca 2022 (awaria Rogers):** awaria jednego operatora wyłączyła płatności kartą debetową Interac i przelewy Interac e-Transfer w całym kraju na cały dzień, niezależnie od dostawcy internetu sklepu. Część sklepów zamknięto.
+  - [Interac: oświadczenie po awarii Rogers](https://interac.ca/en/content/news/interac-statement-on-rogers-outage)
+  - [CBC: Rogers outages stop B.C. residents from making payments](https://www.cbc.ca/1.6514932)
+  - [Wikipedia: 2022 Rogers Communications outage](https://en.wikipedia.org/wiki/2022_Rogers_Communications_outage)
+- **Na Q&A — Ukraina, grudzień 2022 (POWER BANKING):** Narodowy Bank Ukrainy z 14 bankami systemowymi zbudował sieć ponad 1 000 oddziałów działających w blackoucie (w 2026 r. ponad 2 400). Przykład, że regulator traktuje blackout poważnie; to nie przykład awarii płatności.
+  - [NBU: POWER BANKING](https://bank.gov.ua/en/news/all/za-initsiativi-natsionalnogo-banku-stvorena-spilna-bankivska-mereja-power-banking-yaka-pratsyuvatime-navit-v-umovah-blekautu)
+  - [Kyiv Post](https://www.kyivpost.com/uk/amp/post/6118)
+
 ## 1. Skala problemu: Blackout na Półwyspie Iberyjskim (28 kwietnia 2025)
+
+> Nie używamy na prezentacji (przykład zbyt często cytowany przez inne drużyny). Zostaje jako tło na Q&A.
 - **Czas trwania i zasięg:** ~10–16 godzin bez prądu, **ponad 50 mln ludzi** w Hiszpanii i Portugalii (*ENTSO-E*, *Wikipedia*).
 - **Paraliż sieci i 112:** Po 2–4 godzinach (wyczerpanie baterii BTS) stabilny zasięg spadł do **~40% użytkowników**, prędkość sieci spadła o **>70%** (*Ookla* / *Capacity*). Hiszpania wprowadziła po awarii wymóg min. 4h autonomii BTS.
 - **Sklepy, gotówka i kolejki:**
