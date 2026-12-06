@@ -18,8 +18,12 @@ export const TIER_SOCIAL = 2 as const;
 
 /** Budżet całej ramki QrFrame (raw, przed Base64url) — szybki skan w półmroku. */
 export const QR_FRAME_MAX_RAW_BYTES = 650;
-/** Budżet podpisanej koperty GossipBatch w ramce QR. */
-export const GOSSIP_BATCH_MAX_RAW_BYTES = 400;
+/**
+ * Budżet podpisanej koperty GossipBatch w ramce QR.
+ * Maks. koperta PaymentReceipt z e-Receptą ma ~484 B, więc 160 B na Gossip gwarantuje,
+ * że nawet pełny QR #2 z e-Receptą i nasyconym Gossipem zawsze mieści się w 650 B.
+ */
+export const GOSSIP_BATCH_MAX_RAW_BYTES = 160;
 /**
  * Narzut SignedEnvelope wokół GossipBatch: payload_type (2) + signer_id (2) + tag/len payload (3)
  * + podpis 64 B z tag/len (66) + tag/len pola `gossip` w QrFrame (3) = 76 B.

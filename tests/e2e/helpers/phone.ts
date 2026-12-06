@@ -86,8 +86,9 @@ export class SimulatedPhone {
     await this.context.close();
   }
 
-  async openRole(role: AppRole): Promise<void> {
-    await this.page.goto(`${this.baseUrl}${ROLE_PATH[role]}`, { waitUntil: "domcontentloaded" });
+  async openRole(role: AppRole, opts?: { demo?: boolean }): Promise<void> {
+    const query = opts?.demo === true ? "?demo=1" : opts?.demo === false ? "?demo=0" : "";
+    await this.page.goto(`${this.baseUrl}${ROLE_PATH[role]}${query}`, { waitUntil: "domcontentloaded" });
     await this.page.locator("header.topbar").waitFor({ state: "visible", timeout: 15_000 });
   }
 
@@ -140,8 +141,15 @@ export class SimulatedPhone {
   }
 
   async selectClientProfile(profileId: DemoProfileId): Promise<void> {
-    await this.openDemoPanel();
-    await this.page.locator("details.demo-panel select").selectOption(profileId);
+    const demoDetails = this.page.locator("details.demo-panel");
+    if ((await demoDetails.count()) > 0) {
+      await this.openDemoPanel();
+      await demoDetails.locator("select").selectOption(profileId);
+    } else {
+      const normalSelect = this.page.locator("section.card select");
+      await normalSelect.waitFor({ state: "visible", timeout: 10_000 });
+      await normalSelect.selectOption(profileId);
+    }
     // Czekamy aż stan portfela przeładuje się z IndexedDB
     await this.page.locator("p:has-text('Ładowanie portfela')").waitFor({ state: "hidden", timeout: 10_000 }).catch(() => {});
   }
@@ -176,6 +184,44 @@ export class SimulatedPhone {
   async selectMerchant(merchantId: number): Promise<void> {
     await this.page.locator("section.terminal-head select").selectOption(String(merchantId));
     await this.page.locator(`text=ID ${merchantId} ·`).waitFor({ state: "visible", timeout: 10_000 });
+    await this.page.locator("input.activation-input, input.amount-input, button:has-text('e-Recepta (0 PLN)')").first().waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
+  }
+
+  /** Logowanie sztabu na /dashboard i oczekiwanie na sekcję Terminale. */
+  async loginStaff(token = "sztab-demo"): Promise<void> {
+    const tokenInput = this.page.locator("#staff-token");
+    if (await tokenInput.isVisible().catch(() => false)) {
+      await tokenInput.fill(token);
+      await this.page.locator("form.dash-login button[type='submit']").click();
+    }
+    await this.page.locator("section[aria-label='Terminale']").waitFor({ state: "visible", timeout: 10_000 });
+  }
+
+  /** Wydaje kod aktywacyjny dla wybranego punktu z panelu Sztabu (/dashboard). */
+  async issueActivationCodeFromDashboard(merchantId: number): Promise<string> {
+    const row = this.page.locator(`section[aria-label='Terminale'] tr[data-merchant-id='${merchantId}']`);
+    await row.waitFor({ state: "visible", timeout: 10_000 });
+    await row.locator("button").click();
+    const codeEl = row.locator("span.dash-code");
+    await codeEl.waitFor({ state: "visible", timeout: 10_000 });
+    return ((await codeEl.textContent()) ?? "").trim();
+  }
+
+  /** Aktywuje punkt na /terminal za pomocą kodu ze sztabu. */
+  async activateTerminal(merchantId: number, activationCode: string): Promise<void> {
+    await this.selectMerchant(merchantId);
+    const input = this.page.locator("input.activation-input");
+    await input.waitFor({ state: "visible", timeout: 10_000 });
+    await input.fill(activationCode);
+    await this.page.locator("button:has-text('Aktywuj terminal')").click();
+    await input.waitFor({ state: "hidden", timeout: 10_000 });
+    await this.page.locator("input.amount-input, button:has-text('e-Recepta (0 PLN)')").first().waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
   }
 
   async createTerminalSaleQr(amountPln: string, categoryLabel?: "Woda" | "Żywność" | "Leki"): Promise<DisplayedQr> {

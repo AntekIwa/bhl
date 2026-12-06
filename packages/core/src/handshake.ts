@@ -328,6 +328,14 @@ export async function clientParseRequest(
     return { ok: false, error: ErrorCode.MERCHANT_UNKNOWN, detail: `Unknown merchant ${req.merchant_id}` };
   }
 
+  if (req.category === ProductCategory.CATEGORY_PRESCRIPTION && merchantEntry.merchantType !== "PHARMACY") {
+    return {
+      ok: false,
+      error: ErrorCode.MALFORMED_FRAME,
+      detail: "Only PHARMACY merchants can request CATEGORY_PRESCRIPTION",
+    };
+  }
+
   if (wallet.validUntilSec <= nowSec) {
     return { ok: false, error: ErrorCode.EXPIRED_CERTIFICATE, detail: "Wallet certificate expired" };
   }
@@ -462,6 +470,7 @@ export async function clientProcessRequestAndSign(
       merchantNonceHex: prompt.merchantNonceHex,
       amountGrosze: prompt.amountGrosze,
       category: prompt.category,
+      prescriptionId: opts.prescriptionId,
       txSeq: nextTxSeq,
       txHashHex,
       qrText,
@@ -483,10 +492,16 @@ export function clientCancelPending(wallet: ClientWalletState): ClientWalletStat
   if (!wallet.pendingTx) {
     return wallet;
   }
+  const cancelledRxId = wallet.pendingTx.prescriptionId;
+  const prescriptions =
+    cancelledRxId !== undefined
+      ? wallet.prescriptions.map((p) => (p.prescriptionId === cancelledRxId ? { ...p, dispensed: false } : p))
+      : wallet.prescriptions;
   return {
     ...wallet,
     cumulativeSpentGrosze: Math.max(0, wallet.cumulativeSpentGrosze - wallet.pendingTx.amountGrosze),
     pendingTx: null,
+    prescriptions,
   };
 }
 
@@ -590,6 +605,16 @@ export async function merchantVerifyAndCommit(
       error: ErrorCode.MALFORMED_FRAME,
       detail: "Missing prescription_cert for CATEGORY_PRESCRIPTION",
       nextState: state,
+    };
+  }
+
+  const selfEntry = trust.merchants.get(merchant.merchantId)?.entry;
+  if (opened.rxNullifierHex && (selfEntry?.merchantType !== "PHARMACY" || opened.category !== ProductCategory.CATEGORY_PRESCRIPTION)) {
+    return {
+      ok: false,
+      error: ErrorCode.MALFORMED_FRAME,
+      detail: "Prescription certificate is only valid at PHARMACY for CATEGORY_PRESCRIPTION",
+      nextState: consumedState,
     };
   }
 

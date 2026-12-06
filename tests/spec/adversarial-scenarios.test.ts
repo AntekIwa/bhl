@@ -174,7 +174,7 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
 
   it("SCENARIUSZ E (Sprytny oszust — podbija tx_seq 1->2->3->4, ale zamraża cumulative_spent=8000): wykryty offline (z Gossipem) ORAZ w Centrali (bez Gossipu!)", async () => {
     // Podprzypadek E1: Z kurierem Gossip (offline) -> terminal musi wykryć cumulative < known_spent + amount!
-    const sneakyOnline = await VirtualPhone.create("test01");
+    const sneakyOnline = await VirtualPhone.create("client1");
     const courier = await VirtualPhone.create("honest");
     await world.issue(sneakyOnline);
     await world.issue(courier);
@@ -204,7 +204,7 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
 
     // Podprzypadek E2: BEZ kuriera (odizolowane sklepy) — oszust wydaje 4 x 80 PLN = 320 PLN (> limit 300 PLN!)
     // z monotonicznymi tx_seq = 1, 2, 3, 4 i zmanipulowanym cumulative_spent = 8000 w każdym sklepie!
-    const sneakyDisconnected = await VirtualPhone.create("test02");
+    const sneakyDisconnected = await VirtualPhone.create("client2");
     await world.issue(sneakyDisconnected);
 
     const shops = [1, 4, 5, 6] as const; // 4 odizolowane sklepy (bez kuriera między nimi)
@@ -268,12 +268,12 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
     expect((await world.transact(fraud, 1, 8000, ProductCategory.CATEGORY_MEDICINE)).commit.ok).toBe(true);
 
     // 5 kolejnych kurierów przenosi stan wzdłuż łańcucha: 1 -> 2 (hop=1) -> 3 (hop=2) -> 4 (hop=3) -> 5 (hop=4) -> 6 (hop=5 ODRZUCONY!)
-    const hops: Array<[number, number, "test01" | "test02" | "test03" | "test04" | "test05"]> = [
-      [1, 2, "test01"],
-      [2, 3, "test02"],
-      [3, 4, "test03"],
-      [4, 5, "test04"],
-      [5, 6, "test05"],
+    const hops: Array<[number, number, "client1" | "client2" | "client3" | "client4" | "client5"]> = [
+      [1, 2, "client1"],
+      [2, 3, "client2"],
+      [3, 4, "client3"],
+      [4, 5, "client4"],
+      [5, 6, "client5"],
     ];
     for (const [fromId, toId, profile] of hops) {
       const c = await VirtualPhone.create(profile);
@@ -314,10 +314,9 @@ describe("Symulacje zachowania aktorów (oszust nie oszukuje vs oszust oszukuje)
     const rxId = senior.requireWallet().prescriptions[0]!.prescriptionId;
     expect((await world.transact(senior, 1, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId })).commit.ok).toBe(true);
 
-    // 3. Powódź: 10 kolejnych uczciwych portfeli kupuje w Aptece Centrum (nowsze receivedAt!)
-    for (const pid of ["test01", "test02", "test03", "test04", "test05", "test06", "test07", "test08", "test09", "test10"] as const) {
-      const p = await VirtualPhone.create(pid);
-      await world.issue(p);
+    // 3. Powódź: 12 kolejnych uczciwych portfeli kupuje w Aptece Centrum (nowsze receivedAt!)
+    for (let i = 1; i <= 12; i++) {
+      const p = await world.createExtraIssuedPhone(`flood-${i}`);
       await world.transact(p, 1, 500, ProductCategory.CATEGORY_MEDICINE);
     }
 

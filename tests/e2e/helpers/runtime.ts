@@ -1,7 +1,7 @@
 // Runtime E2E: uruchamia prawdziwy backend (@mtarcza/server z tymczasową bazą SQLite)
 // oraz serwer produkcyjnego bundla PWA (apps/pwa/dist z Service Workerem i proxy /api -> backend),
 // a także wykrywa lokalną przeglądarkę Chromium (Chrome / Edge) dla Playwright.
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright-core";
 import type { FastifyInstance } from "fastify";
+import { DEV_STAFF_TOKEN } from "../../../apps/server/src/auth.js";
 import { buildApp } from "../../../apps/server/src/app.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,22 @@ export function findSystemBrowserExecutable(): string {
   for (const candidate of candidates) {
     if (candidate && existsSync(candidate)) return candidate;
   }
+
+  // Fallback: przeglądarka pobrana przez Playwright (~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome)
+  const pwCacheDir = path.join(os.homedir(), ".cache/ms-playwright");
+  if (existsSync(pwCacheDir)) {
+    for (const entry of readdirSync(pwCacheDir).sort().reverse()) {
+      if (!entry.startsWith("chromium-")) continue;
+      for (const sub of ["chrome-linux64/chrome", "chrome-linux/chrome"]) {
+        const candidate = path.join(pwCacheDir, entry, sub);
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+
+  const pwDefault = chromium.executablePath();
+  if (pwDefault && existsSync(pwDefault)) return pwDefault;
+
   throw new Error(
     "Nie znaleziono przeglądarki Chrome/Edge/Chromium. Ustaw zmienną PLAYWRIGHT_EXECUTABLE_PATH lub zainstaluj Chrome.",
   );
@@ -85,6 +102,7 @@ export async function startPwaProxyServer(apiBaseUrl: string, host = "127.0.0.1"
         const headers: Record<string, string> = {};
         if (req.headers["content-type"]) headers["content-type"] = String(req.headers["content-type"]);
         if (req.headers.accept) headers.accept = String(req.headers.accept);
+        if (req.headers.authorization) headers.authorization = String(req.headers.authorization);
 
         const upstream = await fetch(`${apiBaseUrl}${reqUrl.pathname}${reqUrl.search}`, {
           method: req.method,
@@ -143,6 +161,7 @@ export async function startPwaProxyServer(apiBaseUrl: string, host = "127.0.0.1"
 export interface E2eRuntime {
   baseUrl: string;
   apiUrl: string;
+  staffToken: string;
   browser: Browser;
   close(): Promise<void>;
 }
@@ -151,7 +170,7 @@ export async function startE2eRuntime(): Promise<E2eRuntime> {
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), "mtarcza-e2e-"));
   const dbPath = path.join(tmpDir, "centrala.sqlite");
 
-  const { app } = await buildApp({ dbPath, logger: false });
+  const { app } = await buildApp({ dbPath, logger: false, staffToken: DEV_STAFF_TOKEN });
   await app.listen({ host: "127.0.0.1", port: 0 });
   const apiAddr = app.server.address() as AddressInfo;
   const apiUrl = `http://127.0.0.1:${apiAddr.port}`;
@@ -172,6 +191,7 @@ export async function startE2eRuntime(): Promise<E2eRuntime> {
   return {
     baseUrl: pwa.url,
     apiUrl,
+    staffToken: DEV_STAFF_TOKEN,
     browser,
     async close() {
       await browser.close().catch(() => {});

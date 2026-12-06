@@ -1,7 +1,9 @@
 // Wirtualny świat wielu telefonów i terminali + żywa instancja Centrali (:memory: SQLite).
 // Umożliwia testowanie pełnych scenariuszy uczciwych i adwersarialnych (oszust oszukuje / nie oszukuje)
 // oraz weryfikację bajtów na drucie i przejść stanów bez przeglądarki.
+import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
 import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
@@ -18,10 +20,10 @@ import {
   exportRawPubKey,
   flowCountsToEdges,
   generateDeviceKeyPair,
-  importJwkKeyPair,
   merchantCreateRequest,
   merchantVerifyAndCommit,
   toBase64Url,
+  type ActivationCodeResponse,
   type ClientContext,
   type ClientPaymentPrompt,
   type ClientWalletState,
@@ -31,6 +33,7 @@ import {
   type DemoProfileId,
   type IssueCertResponse,
   type MerchantContext,
+  type MerchantDirectoryResponse,
   type Result,
   type SyncResponse,
   type TelemetryDashboardResponse,
@@ -40,6 +43,8 @@ import {
 import { buildApp } from "../../../apps/server/src/app.js";
 
 export const DEFAULT_T0_SEC = 1_796_500_000;
+export const SPEC_STAFF_TOKEN = "spec-staff-token";
+export const SPEC_STAFF_HEADERS = { authorization: `Bearer ${SPEC_STAFF_TOKEN}` } as const;
 
 export interface HandshakeTrace {
   reqQrText: string;
@@ -113,10 +118,9 @@ export class VirtualTerminal {
     this.state = createTerminalState(meta.merchantId, meta.districtId);
   }
 
-  static async open(merchantId: number): Promise<VirtualTerminal> {
+  static open(merchantId: number, privateKey: CryptoKey): VirtualTerminal {
     const meta = DEMO_MERCHANTS.find((m) => m.merchantId === merchantId);
     if (!meta) throw new Error(`Unknown merchantId: ${merchantId}`);
-    const { privateKey } = await importJwkKeyPair(meta.privateKeyJwk);
     return new VirtualTerminal(meta, {
       merchantId: meta.merchantId,
       districtId: meta.districtId,
@@ -183,26 +187,58 @@ export class VirtualTerminal {
 export class VirtualWorld {
   clockSec: number;
   readonly app: FastifyInstance;
-  readonly trust: TrustAnchors;
+  readonly db: DatabaseSync;
+  trust: TrustAnchors;
   readonly terminals = new Map<number, VirtualTerminal>();
 
-  private constructor(clockSec: number, app: FastifyInstance, trust: TrustAnchors) {
+  private constructor(clockSec: number, app: FastifyInstance, db: DatabaseSync, trust: TrustAnchors) {
     this.clockSec = clockSec;
     this.app = app;
+    this.db = db;
     this.trust = trust;
   }
 
   static async create(t0Sec = DEFAULT_T0_SEC): Promise<VirtualWorld> {
     let clockRef = t0Sec;
     const worldHolder: { world?: VirtualWorld } = {};
-    const { app } = await buildApp({
+    const { app, ctx } = await buildApp({
       dbPath: ":memory:",
       now: () => worldHolder.world?.clockSec ?? clockRef,
+      staffToken: SPEC_STAFF_TOKEN,
     });
-    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, DEMO_MERCHANT_DIRECTORY);
-    const world = new VirtualWorld(t0Sec, app, trust);
+    const dirRes = await app.inject({ method: "GET", url: "/api/merchants/directory" });
+    const dir = dirRes.json<MerchantDirectoryResponse>();
+    const trust = await buildTrustAnchors(CA_PUBKEY_B64URL, dir.merchants);
+    const world = new VirtualWorld(t0Sec, app, ctx.db, trust);
     worldHolder.world = world;
     return world;
+  }
+
+  /** Tworzy i wydaje certyfikat dla dodatkowego testowego obywatela w bazie :memory: (np. powódź Gossipu). */
+  async createExtraIssuedPhone(label: string, tier: 1 | 2 = 1): Promise<VirtualPhone> {
+    const peselHash = createHash("sha256").update(`EXTRA-${label}`).digest("hex");
+    const citizen: DemoCitizen = {
+      profileId: "honest",
+      displayName: `Extra ${label}`,
+      peselHash,
+      bankAccountId: `PL-EXTRA-${label}`,
+      tier,
+      prescriptions: [],
+    };
+    this.db
+      .prepare("INSERT OR IGNORE INTO citizens (pesel_hash, display_name, bank_account_id, tier) VALUES (?, ?, ?, ?)")
+      .run(citizen.peselHash, citizen.displayName, citizen.bankAccountId, tier);
+    const kp = await generateDeviceKeyPair(false);
+    const publicKeyRaw = await exportRawPubKey(kp.publicKey);
+    const phone = new VirtualPhone("honest", citizen, { privateKey: kp.privateKey, publicKeyRaw });
+    await this.issue(phone, tier);
+    return phone;
+  }
+
+  async refreshTrust(): Promise<void> {
+    const dirRes = await this.app.inject({ method: "GET", url: "/api/merchants/directory" });
+    const dir = dirRes.json<MerchantDirectoryResponse>();
+    this.trust = await buildTrustAnchors(CA_PUBKEY_B64URL, dir.merchants);
   }
 
   async close(): Promise<void> {
@@ -217,7 +253,27 @@ export class VirtualWorld {
   async terminal(merchantId: number): Promise<VirtualTerminal> {
     let term = this.terminals.get(merchantId);
     if (!term) {
-      term = await VirtualTerminal.open(merchantId);
+      const codeRes = await this.app.inject({
+        method: "POST",
+        url: `/api/admin/merchants/${merchantId}/activation-code`,
+        headers: SPEC_STAFF_HEADERS,
+      });
+      if (codeRes.statusCode !== 200) {
+        throw new Error(`Activation code failed for merchant ${merchantId}: ${codeRes.statusCode} ${codeRes.body}`);
+      }
+      const { activationCode } = codeRes.json<ActivationCodeResponse>();
+      const kp = await generateDeviceKeyPair(false);
+      const pubkeyB64Url = toBase64Url(await exportRawPubKey(kp.publicKey));
+      const enrollRes = await this.app.inject({
+        method: "POST",
+        url: "/api/merchants/enroll",
+        payload: { merchantId, activationCode, pubkeyB64Url },
+      });
+      if (enrollRes.statusCode !== 200) {
+        throw new Error(`Enroll failed for merchant ${merchantId}: ${enrollRes.statusCode} ${enrollRes.body}`);
+      }
+      await this.refreshTrust();
+      term = VirtualTerminal.open(merchantId, kp.privateKey);
       this.terminals.set(merchantId, term);
     }
     return term;
@@ -335,7 +391,11 @@ export class VirtualWorld {
   }
 
   async telemetry(): Promise<TelemetryDashboardResponse> {
-    const res = await this.app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
+    const res = await this.app.inject({
+      method: "GET",
+      url: "/api/dashboard/telemetry",
+      headers: SPEC_STAFF_HEADERS,
+    });
     if (res.statusCode !== 200) throw new Error(`Telemetry failed (${res.statusCode}): ${res.body}`);
     return res.json<TelemetryDashboardResponse>();
   }

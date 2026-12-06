@@ -183,6 +183,8 @@ export interface PendingClientTx {
   merchantNonceHex: string;
   amountGrosze: number;
   category: ProductCategory;
+  /** ID realizowanej e-Recepty (przywraca dispensed=false przy anulowaniu). */
+  prescriptionId?: string;
   txSeq: number;
   txHashHex: string;
   /** Pełny tekst QR #2 (`MT1:` + Base64url(QrFrame(receipt, old_gossip))). */

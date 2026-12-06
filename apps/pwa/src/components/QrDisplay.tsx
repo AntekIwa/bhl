@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { QR_FRAME_MAX_RAW_BYTES } from "@mtarcza/core";
+import { useWakeLock } from "../lib/hooks";
 
 export interface QrDisplayProps {
   /** Pełny tekst `MT1:...`. */
@@ -18,6 +19,8 @@ export function QrDisplay({ text, frameRawBytes, gossipRecordCount, caption }: Q
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // Kod musi być widoczny, aż druga strona go zeskanuje — ekran nie gaśnie.
+  useWakeLock(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;

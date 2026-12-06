@@ -40,10 +40,17 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
         tx_seq, prev_tx_hash, rx_nullifier, status, raw_envelope_b64url, merchant_timestamp_sec, synced_at_sec)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  // Najwcześniejszy (wg zegara sklepu) inny paragon tego samego portfela i tx_seq — para dowodowa forka.
+  // Najwcześniejszy (wg zegara sklepu) sprzeczny paragon tego samego portfela:
+  // - ten sam tx_seq (klasyczny fork), LUB
+  // - złamanie monotoniczności cumulative_spent_grosze względem sąsiedniego tx_seq (sprytny oszust podbijający tx_seq).
   const findFirstSeqConflict = db.prepare(
     `SELECT merchant_id, raw_envelope_b64url, rx_nullifier FROM settled_transactions
-     WHERE wallet_id = ? AND tx_seq = ? AND tx_hash <> ?
+     WHERE wallet_id = ? AND tx_hash <> ?
+       AND (
+         tx_seq = ?
+         OR (tx_seq < ? AND (? < cumulative_spent_grosze + CASE WHEN ? > 0 THEN ? ELSE 0 END OR ? < cumulative_spent_grosze))
+         OR (tx_seq > ? AND (cumulative_spent_grosze < ? + CASE WHEN amount_grosze > 0 THEN amount_grosze ELSE 0 END OR cumulative_spent_grosze < ?))
+       )
      ORDER BY merchant_timestamp_sec, tx_hash LIMIT 1`,
   );
   const findFirstRxUse = db.prepare(
@@ -92,7 +99,8 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
       if (
         !opened.ok ||
         opened.value.merchantId !== merchantId || // terminal rozlicza wyłącznie własne paragony
-        opened.value.amountGrosze > opened.value.maxTxGrosze
+        opened.value.amountGrosze > opened.value.maxTxGrosze ||
+        opened.value.cumulativeSpentGrosze > opened.value.maxTotalGrosze
       ) {
         invalidRejected++;
         continue;
@@ -148,7 +156,19 @@ export function registerSyncRoutes(app: FastifyInstance, ctx: AppContext): void 
 
         // Podwójne wydanie pieniędzy: ten sam wallet_id i tx_seq, inny tx_hash. Para z najwcześniejszym paragonem
         // grupy (nie z każdym), a para dwóch realizacji tej samej e-Recepty jest już raportowana jako klon.
-        const other = findFirstSeqConflict.get(r.walletId, r.txSeq, r.txHashHex) as
+        const other = findFirstSeqConflict.get(
+          r.walletId,
+          r.txHashHex,
+          r.txSeq,
+          r.txSeq,
+          r.cumulativeSpentGrosze,
+          r.amountGrosze,
+          r.amountGrosze,
+          r.cumulativeSpentGrosze,
+          r.txSeq,
+          r.cumulativeSpentGrosze,
+          r.cumulativeSpentGrosze,
+        ) as
           | { merchant_id: number; raw_envelope_b64url: string; rx_nullifier: string | null }
           | undefined;
         if (other && !(rxClone && other.rx_nullifier === r.rxNullifierHex)) {
