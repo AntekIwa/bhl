@@ -1,5 +1,6 @@
 // Klient HTTP Centrali (działa tylko online: przed blackoutem i po powrocie sieci).
 // Ścieżki względne: Vite proxy /api -> http://localhost:3001 (dev i preview).
+import { getLang, t } from "./i18n";
 import {
   ErrorCode,
   type EnrollMerchantRequest,
@@ -23,21 +24,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Komunikaty Centrali bez ErrorCode protokołu (te tłumaczy format.ts) — po angielsku. */
+const SERVER_MESSAGES_EN: Record<string, string> = {
+  INVALID_ACTIVATION_CODE: "Invalid, used or expired activation code",
+  CITIZEN_UNKNOWN: "Unknown citizen",
+  BAD_REQUEST: "Invalid request",
+  INVALID_PUBKEY: "Invalid device key",
+};
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, init);
   } catch {
-    throw new ApiError("Brak połączenia z Centralą (tryb offline?)", 0);
+    throw new ApiError(t("Brak połączenia z Centralą (tryb offline?)", "No connection to the central server (offline?)"), 0);
   }
   if (!res.ok) {
     let code: ErrorCode | undefined;
-    let message = `Centrala odpowiedziała błędem HTTP ${res.status}`;
+    let message = t(`Centrala odpowiedziała błędem HTTP ${res.status}`, `The central server returned HTTP error ${res.status}`);
     try {
       const body = (await res.json()) as { error?: string; code?: string; message?: string };
       const raw = body.code ?? body.error;
       if (raw && raw in ErrorCode) code = raw as ErrorCode;
       if (body.message) message = body.message;
+      if (getLang() === "en" && raw && raw in SERVER_MESSAGES_EN) message = SERVER_MESSAGES_EN[raw]!;
     } catch {
       /* body nie jest JSON-em */
     }

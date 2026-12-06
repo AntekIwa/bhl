@@ -10,11 +10,12 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { TerminalPage } from "./pages/TerminalPage";
 import { tryRefreshMerchantDirectory } from "./lib/trust";
 import { isDemoMode, visibleRoles, type Role } from "./lib/roles";
+import { setLang, t, useLang } from "./lib/i18n";
 
-const ROUTES: Record<Role, { path: string; label: string }> = {
-  client: { path: "/", label: "Klient" },
-  terminal: { path: "/terminal", label: "Terminal" },
-  dashboard: { path: "/dashboard", label: "Sztab" },
+const ROUTES: Record<Role, { path: string; label: () => string }> = {
+  client: { path: "/", label: () => t("Klient", "Customer") },
+  terminal: { path: "/terminal", label: () => "Terminal" },
+  dashboard: { path: "/dashboard", label: () => t("Sztab", "Crisis staff") },
 };
 
 function roleFromLocation(): Role {
@@ -29,6 +30,8 @@ function roleFromLocation(): Role {
 
 export function App() {
   const [role, setRole] = useState<Role>(roleFromLocation);
+  // Przełączenie języka przerysowuje całe drzewo (teksty czytają bieżący język przy renderze).
+  const lang = useLang();
 
   // Katalog kluczy aktywowanych terminali: pobierany, gdy jest sieć, i trzymany offline w IndexedDB.
   useEffect(() => {
@@ -74,20 +77,29 @@ export function App() {
           </svg>
           <span>
             <span className="brand-name">mTarcza</span>
-            <span className="brand-sub">moduł kryzysowy mObywatela</span>
+            <span className="brand-sub">{t("moduł kryzysowy mObywatela", "mObywatel crisis module")}</span>
           </span>
         </div>
         <div className="topbar-right">
           {demo && (
-            <span className="demo-badge" title="Tryb prezentera: wyłącz adresem ?demo=0">
+            <span className="demo-badge" title={t("Tryb prezentera: wyłącz adresem ?demo=0", "Presenter mode: turn off with ?demo=0")}>
               DEMO
             </span>
           )}
+          <button
+            type="button"
+            className="lang-toggle"
+            lang={lang === "pl" ? "en" : "pl"}
+            aria-label={lang === "pl" ? "Switch to English" : "Przełącz na polski"}
+            onClick={() => setLang(lang === "pl" ? "en" : "pl")}
+          >
+            {lang === "pl" ? "EN" : "PL"}
+          </button>
           <NetworkBadge />
         </div>
       </header>
       {tabs.length > 1 && (
-        <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }} aria-label="Rola">
+        <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }} aria-label={t("Rola", "Role")}>
           {tabs.map((r) => (
             <a
               key={r}
@@ -99,7 +111,7 @@ export function App() {
                 navigate(r);
               }}
             >
-              {ROUTES[r].label}
+              {ROUTES[r].label()}
             </a>
           ))}
         </nav>

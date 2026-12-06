@@ -10,21 +10,25 @@ import {
   type TelemetryDashboardResponse,
 } from "@mtarcza/core";
 import { STAFF_TOKEN_KEY } from "../lib/roles";
+import { getLang, locale, t } from "../lib/i18n";
 import "./DashboardPage.css";
 
 const CACHE_KEY = "mtarcza.dashboard.lastTelemetry";
 const REFRESH_MS = 5000;
 
 /** Kolejność i kolory kategorii są stałe (kolor = kategoria, nigdy ranga). Paleta zwalidowana na #000. */
-const CATEGORIES: Array<{ id: number; label: string; slot: number }> = [
-  { id: ProductCategory.CATEGORY_WATER, label: "Woda", slot: 1 },
-  { id: ProductCategory.CATEGORY_FOOD, label: "Żywność", slot: 2 },
-  { id: ProductCategory.CATEGORY_MEDICINE, label: "Leki", slot: 3 },
-  { id: ProductCategory.CATEGORY_PRESCRIPTION, label: "e-Recepty", slot: 4 },
+const CATEGORIES: Array<{ id: number; label: () => string; slot: number }> = [
+  { id: ProductCategory.CATEGORY_WATER, label: () => t("Woda", "Water"), slot: 1 },
+  { id: ProductCategory.CATEGORY_FOOD, label: () => t("Żywność", "Food"), slot: 2 },
+  { id: ProductCategory.CATEGORY_MEDICINE, label: () => t("Leki", "Medicine"), slot: 3 },
+  { id: ProductCategory.CATEGORY_PRESCRIPTION, label: () => t("e-Recepty", "e-Prescriptions"), slot: 4 },
 ];
 
-const pln = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const formatPln = (grosze: number) => `${pln.format(grosze / 100)} PLN`;
+const pln = {
+  pl: new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
+const formatPln = (grosze: number) => `${pln[getLang()].format(grosze / 100)} PLN`;
 
 interface Cached {
   data: TelemetryDashboardResponse;
@@ -105,10 +109,10 @@ function StaffLogin({
     } catch (err) {
       setError(
         err instanceof UnauthorizedError
-          ? "Nieprawidłowy kod dostępu"
+          ? t("Nieprawidłowy kod dostępu", "Invalid access code")
           : navigator.onLine
-            ? `Centrala niedostępna (${err instanceof Error ? err.message : String(err)})`
-            : "Logowanie wymaga połączenia z Centralą",
+            ? `${t("Centrala niedostępna", "Central server unavailable")} (${err instanceof Error ? err.message : String(err)})`
+            : t("Logowanie wymaga połączenia z Centralą", "Signing in requires a connection to the central server"),
       );
     } finally {
       setBusy(false);
@@ -118,9 +122,14 @@ function StaffLogin({
   return (
     <div className="dash">
       <form className="dash-login" onSubmit={(e) => void submit(e)}>
-        <h1>Sztab kryzysowy</h1>
-        <p className="dash-muted">Panel tylko dla pracowników sztabu. Podaj kod dostępu otrzymany od operatora Centrali.</p>
-        <label htmlFor="staff-token">Kod dostępu</label>
+        <h1>{t("Sztab kryzysowy", "Crisis staff")}</h1>
+        <p className="dash-muted">
+          {t(
+            "Panel tylko dla pracowników sztabu. Podaj kod dostępu otrzymany od operatora Centrali.",
+            "For crisis staff only. Enter the access code you received from the central server operator.",
+          )}
+        </p>
+        <label htmlFor="staff-token">{t("Kod dostępu", "Access code")}</label>
         <input
           id="staff-token"
           type="password"
@@ -135,7 +144,7 @@ function StaffLogin({
           </p>
         )}
         <button type="submit" className="dash-btn" disabled={busy || !value.trim()}>
-          {busy ? "Sprawdzam…" : "Zaloguj"}
+          {busy ? t("Sprawdzam…", "Checking…") : t("Zaloguj", "Sign in")}
         </button>
       </form>
     </div>
@@ -156,13 +165,18 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
       setError(null);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
-        onLogout("Sesja wygasła albo kod dostępu został zmieniony — zaloguj się ponownie");
+        onLogout(
+          t(
+            "Sesja wygasła albo kod dostępu został zmieniony — zaloguj się ponownie",
+            "Session expired or the access code was changed — sign in again",
+          ),
+        );
         return;
       }
       setError(
         navigator.onLine
-          ? `Centrala niedostępna (${err instanceof Error ? err.message : String(err)})`
-          : "Brak sieci — pokazuję ostatni zapisany obraz sytuacji",
+          ? `${t("Centrala niedostępna", "Central server unavailable")} (${err instanceof Error ? err.message : String(err)})`
+          : t("Brak sieci — pokazuję ostatni zapisany obraz sytuacji", "No network — showing the last saved situation picture"),
       );
     } finally {
       setLoading(false);
@@ -183,19 +197,22 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
     <div className="dash">
       <header className="dash-head">
         <div>
-          <h1>Sztab kryzysowy</h1>
+          <h1>{t("Sztab kryzysowy", "Crisis staff")}</h1>
           <p className="dash-muted">
             {cached
-              ? `Dane z ${new Date(cached.fetchedAtMs).toLocaleTimeString("pl-PL")} · odświeżanie co ${REFRESH_MS / 1000} s`
-              : "Brak danych — czekam na pierwszą synchronizację terminali"}
+              ? t(
+                  `Dane z ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · odświeżanie co ${REFRESH_MS / 1000} s`,
+                  `Data from ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · refreshing every ${REFRESH_MS / 1000} s`,
+                )
+              : t("Brak danych — czekam na pierwszą synchronizację terminali", "No data — waiting for the first terminal sync")}
           </p>
         </div>
         <div className="dash-actions">
           <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
-            {loading ? "Odświeżam…" : "Odśwież"}
+            {loading ? t("Odświeżam…", "Refreshing…") : t("Odśwież", "Refresh")}
           </button>
           <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
-            Wyloguj
+            {t("Wyloguj", "Sign out")}
           </button>
         </div>
       </header>
@@ -230,14 +247,21 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
   const guaranteed = data.settlements.reduce((s, m) => s + m.fundGuaranteedGrosze, 0);
   const fraudWallets = new Set(data.detectedForks.map((f) => f.walletId)).size;
   return (
-    <section className="dash-kpis" aria-label="Podsumowanie">
+    <section className="dash-kpis" aria-label={t("Podsumowanie", "Summary")}>
       <div className="dash-kpi">
         <span className="dash-kpi-value">{formatPln(settled)}</span>
-        <span className="dash-kpi-label">do wypłaty sklepom ({txCount} transakcji)</span>
+        <span className="dash-kpi-label">
+          {t(`do wypłaty sklepom (${txCount} transakcji)`, `to pay out to shops (${txCount} transactions)`)}
+        </span>
       </div>
       <div className={`dash-kpi ${guaranteed > 0 ? "dash-kpi-critical" : ""}`}>
         <span className="dash-kpi-value">{formatPln(guaranteed)}</span>
-        <span className="dash-kpi-label">pokrywa fundusz gwarancyjny — do windykacji od oszustów</span>
+        <span className="dash-kpi-label">
+          {t(
+            "pokrywa fundusz gwarancyjny — do windykacji od oszustów",
+            "covered by the guarantee fund — to be recovered from fraudsters",
+          )}
+        </span>
       </div>
       <div className={`dash-kpi ${fraudWallets > 0 ? "dash-kpi-critical" : ""}`}>
         <span className="dash-kpi-value">
@@ -245,8 +269,13 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
           {fraudWallets}
         </span>
         <span className="dash-kpi-label">
-          {fraudWallets === 1 ? "portfel" : "portfeli"} z podwójnym wydaniem ({data.detectedForks.length}{" "}
-          {data.detectedForks.length === 1 ? "próba" : "prób"})
+          {getLang() === "en"
+            ? `${fraudWallets === 1 ? "wallet" : "wallets"} with double spending (${data.detectedForks.length} ${
+                data.detectedForks.length === 1 ? "attempt" : "attempts"
+              })`
+            : `${fraudWallets === 1 ? "portfel" : "portfeli"} z podwójnym wydaniem (${data.detectedForks.length} ${
+                data.detectedForks.length === 1 ? "próba" : "prób"
+              })`}
         </span>
       </div>
       <div className={`dash-kpi ${data.rxClones.length > 0 ? "dash-kpi-critical" : ""}`}>
@@ -254,7 +283,7 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
           {data.rxClones.length > 0 && <span aria-hidden="true">⛔ </span>}
           {data.rxClones.length}
         </span>
-        <span className="dash-kpi-label">sklonowanych e-Recept</span>
+        <span className="dash-kpi-label">{t("sklonowanych e-Recept", "cloned e-Prescriptions")}</span>
       </div>
     </section>
   );
@@ -271,33 +300,35 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
   if (byWallet.length === 0 && data.rxClones.length === 0) {
     return (
       <section className="dash-card">
-        <h2>Alerty</h2>
-        <p className="dash-ok">✓ Brak wykrytych nadużyć</p>
+        <h2>{t("Alerty", "Alerts")}</h2>
+        <p className="dash-ok">✓ {t("Brak wykrytych nadużyć", "No abuse detected")}</p>
       </section>
     );
   }
   return (
-    <section className="dash-card" aria-label="Alerty">
-      <h2>Alerty</h2>
+    <section className="dash-card" aria-label={t("Alerty", "Alerts")}>
+      <h2>{t("Alerty", "Alerts")}</h2>
       <ul className="dash-alerts">
         {byWallet.map((forks) => {
           const first = forks[0]!;
           return (
             <li key={`fork-${first.walletId}`} className="dash-alert">
               <p className="dash-alert-title">
-                <span className="dash-status">⛔ KRYTYCZNE</span> Podwójne wydanie — {first.displayName}
+                <span className="dash-status">⛔ {t("KRYTYCZNE", "CRITICAL")}</span>{" "}
+                {t("Podwójne wydanie", "Double spending")} — {first.displayName}
               </p>
               <p>
-                Konto do windykacji: <strong className="dash-mono">{first.bankAccountId}</strong> · portfel{" "}
+                {t("Konto do windykacji", "Account for recovery")}: <strong className="dash-mono">{first.bankAccountId}</strong> ·{" "}
+                {t("portfel", "wallet")}{" "}
                 <span className="dash-mono">{first.walletId.slice(0, 16)}…</span>
               </p>
               <ul className="dash-attempts">
                 {forks.map((f) => (
                   <li key={f.id}>
-                    tx_seq {f.conflictingSeq}: najpierw <strong>{f.merchantA}</strong>, potem ponownie w{" "}
-                    <strong>{f.merchantB}</strong> · {formatPln(f.amountGrosze)}
+                    tx_seq {f.conflictingSeq}: {t("najpierw", "first at")} <strong>{f.merchantA}</strong>,{" "}
+                    {t("potem ponownie w", "then again at")} <strong>{f.merchantB}</strong> · {formatPln(f.amountGrosze)}
                     <details>
-                      <summary>Dowód: 2 paragony podpisane kluczem urządzenia</summary>
+                      <summary>{t("Dowód: 2 paragony podpisane kluczem urządzenia", "Evidence: 2 receipts signed with the device key")}</summary>
                       <p className="dash-mono dash-proof">A: {f.receiptAB64Url}</p>
                       <p className="dash-mono dash-proof">B: {f.receiptBB64Url}</p>
                     </details>
@@ -310,11 +341,13 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
         {data.rxClones.map((c) => (
           <li key={`rx-${c.rxNullifierHex}`} className="dash-alert">
             <p className="dash-alert-title">
-              <span className="dash-status">⛔ KRYTYCZNE</span> Sklonowana e-Recepta
+              <span className="dash-status">⛔ {t("KRYTYCZNE", "CRITICAL")}</span>{" "}
+              {t("Sklonowana e-Recepta", "Cloned e-Prescription")}
             </p>
             <p>
-              Najpierw <strong>{c.merchantA}</strong>, potem ponownie w <strong>{c.merchantB}</strong> · ślepy hash{" "}
-              <span className="dash-mono">{c.rxNullifierHex}</span> (bez danych pacjenta)
+              {t("Najpierw", "First at")} <strong>{c.merchantA}</strong>, {t("potem ponownie w", "then again at")}{" "}
+              <strong>{c.merchantB}</strong> · {t("ślepy hash", "blind hash")}{" "}
+              <span className="dash-mono">{c.rxNullifierHex}</span> ({t("bez danych pacjenta", "no patient data")})
             </p>
           </li>
         ))}
@@ -338,19 +371,21 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
   const max = Math.max(1, ...data.districtConsumption.map((r) => r.txCount));
 
   return (
-    <section className="dash-card" aria-label="Zużycie per dzielnica">
-      <h2>Wydane towary per dzielnica</h2>
-      <p className="dash-muted dash-small">Liczba rozliczonych transakcji (długość słupka) · kwota</p>
-      <ul className="dash-legend" aria-label="Legenda">
+    <section className="dash-card" aria-label={t("Zużycie per dzielnica", "Consumption per district")}>
+      <h2>{t("Wydane towary per dzielnica", "Goods handed out per district")}</h2>
+      <p className="dash-muted dash-small">
+        {t("Liczba rozliczonych transakcji (długość słupka) · kwota", "Number of settled transactions (bar length) · amount")}
+      </p>
+      <ul className="dash-legend" aria-label={t("Legenda", "Legend")}>
         {CATEGORIES.map((c) => (
           <li key={c.id}>
             <span className={`dash-swatch dash-s${c.slot}`} aria-hidden="true" />
-            {c.label}
+            {c.label()}
           </li>
         ))}
       </ul>
       {districts.length === 0 ? (
-        <p className="dash-muted">Brak zsynchronizowanych transakcji.</p>
+        <p className="dash-muted">{t("Brak zsynchronizowanych transakcji.", "No synced transactions.")}</p>
       ) : (
         districts.map((d) => (
           <div key={d.name} className="dash-group">
@@ -359,7 +394,7 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
               const row = d.rows.find((r) => r.category === c.id);
               const count = row?.txCount ?? 0;
               const key = `${d.name}-${c.id}`;
-              const label = `${d.name}, ${c.label}: ${count} transakcji, ${formatPln(row?.totalGrosze ?? 0)}`;
+              const label = `${d.name}, ${c.label()}: ${count} ${t("transakcji", "transactions")}, ${formatPln(row?.totalGrosze ?? 0)}`;
               return (
                 <div
                   key={key}
@@ -370,7 +405,7 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
                   aria-label={label}
                   role="img"
                 >
-                  <span className="dash-bar-label">{c.label}</span>
+                  <span className="dash-bar-label">{c.label()}</span>
                   <span className="dash-bar-track">
                     {count > 0 && (
                       <span className={`dash-bar dash-s${c.slot}`} style={{ width: `${(count / max) * 100}%` }} />
@@ -393,21 +428,24 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
 function Flows({ data }: { data: TelemetryDashboardResponse }) {
   const max = Math.max(1, ...data.districtFlows.map((f) => f.crossingCount));
   return (
-    <section className="dash-card" aria-label="Przepływy ludności">
-      <h2>Przepływy ludności</h2>
+    <section className="dash-card" aria-label={t("Przepływy ludności", "Population flows")}>
+      <h2>{t("Przepływy ludności", "Population flows")}</h2>
       <p className="dash-muted dash-small">
-        Anonimowe 1-skokowe przejścia klientów między dzielnicami (bez identyfikatorów portfeli)
+        {t(
+          "Anonimowe 1-skokowe przejścia klientów między dzielnicami (bez identyfikatorów portfeli)",
+          "Anonymous single-hop customer movements between districts (no wallet identifiers)",
+        )}
       </p>
       {data.districtFlows.length === 0 ? (
-        <p className="dash-muted">Brak zarejestrowanych przejść.</p>
+        <p className="dash-muted">{t("Brak zarejestrowanych przejść.", "No movements recorded.")}</p>
       ) : (
         <table className="dash-table">
           <thead>
             <tr>
-              <th>Skąd</th>
+              <th>{t("Skąd", "From")}</th>
               <th aria-hidden="true" />
-              <th>Dokąd</th>
-              <th className="dash-num">Przejścia</th>
+              <th>{t("Dokąd", "To")}</th>
+              <th className="dash-num">{t("Przejścia", "Movements")}</th>
             </tr>
           </thead>
           <tbody>
@@ -431,21 +469,23 @@ function Flows({ data }: { data: TelemetryDashboardResponse }) {
 
 function Settlements({ data }: { data: TelemetryDashboardResponse }) {
   return (
-    <section className="dash-card" aria-label="Rozliczenia sklepów">
-      <h2>Rozliczenia sklepów</h2>
+    <section className="dash-card" aria-label={t("Rozliczenia sklepów", "Shop settlements")}>
+      <h2>{t("Rozliczenia sklepów", "Shop settlements")}</h2>
       <p className="dash-muted dash-small">
-        Każdy paragon przyjęty offline jest wypłacany. Przy podwójnym wydaniu kwotę pokrywa fundusz gwarancyjny,
-        a Centrala ściąga ją z konta oszusta. Paragony odrzucone offline przez terminal idą wyłącznie do audytu.
+        {t(
+          "Każdy paragon przyjęty offline jest wypłacany. Przy podwójnym wydaniu kwotę pokrywa fundusz gwarancyjny, a Centrala ściąga ją z konta oszusta. Paragony odrzucone offline przez terminal idą wyłącznie do audytu.",
+          "Every receipt accepted offline is paid out. In case of double spending the guarantee fund covers the amount and the central server recovers it from the fraudster’s account. Receipts rejected offline by a terminal go to audit only.",
+        )}
       </p>
       <table className="dash-table">
         <thead>
           <tr>
-            <th>Punkt</th>
-            <th>Dzielnica</th>
-            <th className="dash-num">Transakcje</th>
-            <th className="dash-num">Do wypłaty</th>
-            <th className="dash-num">w tym z funduszu</th>
-            <th className="dash-num">Odrzucone offline</th>
+            <th>{t("Punkt", "Point")}</th>
+            <th>{t("Dzielnica", "District")}</th>
+            <th className="dash-num">{t("Transakcje", "Transactions")}</th>
+            <th className="dash-num">{t("Do wypłaty", "To pay out")}</th>
+            <th className="dash-num">{t("w tym z funduszu", "of which from fund")}</th>
+            <th className="dash-num">{t("Odrzucone offline", "Rejected offline")}</th>
           </tr>
         </thead>
         <tbody>
@@ -468,7 +508,7 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
 // ---------------------------------------------------------------------------
 
 const timeFmt = (sec: number) =>
-  new Date(sec * 1000).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  new Date(sec * 1000).toLocaleString(locale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Aktywacja terminali: sztab wydaje jednorazowy kod, kasjer wpisuje go w widoku Terminala. */
 function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (notice?: string | null) => void }) {
@@ -478,7 +518,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
 
   const handle = useCallback(
     (err: unknown) => {
-      if (err instanceof UnauthorizedError) onUnauthorized("Sesja wygasła — zaloguj się ponownie");
+      if (err instanceof UnauthorizedError) onUnauthorized(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
       else setError(err instanceof Error ? err.message : String(err));
     },
     [onUnauthorized],
@@ -505,7 +545,10 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
     if (
       m.enrolledAtSec !== null &&
       !window.confirm(
-        `Punkt „${m.name}” ma aktywny terminal. Nowa aktywacja odetnie obecny telefon (jego niezsynchronizowane paragony nie zostaną rozliczone). Kontynuować?`,
+        t(
+          `Punkt „${m.name}” ma aktywny terminal. Nowa aktywacja odetnie obecny telefon (jego niezsynchronizowane paragony nie zostaną rozliczone). Kontynuować?`,
+          `“${m.name}” has an active terminal. A new activation will cut off the current phone (its unsynced receipts will not be settled). Continue?`,
+        ),
       )
     ) {
       return;
@@ -520,12 +563,13 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
   };
 
   return (
-    <section className="dash-card" aria-label="Terminale">
-      <h2>Terminale</h2>
+    <section className="dash-card" aria-label={t("Terminale", "Terminals")}>
+      <h2>{t("Terminale", "Terminals")}</h2>
       <p className="dash-muted dash-small">
-        Punkt przyjmuje płatności dopiero po aktywacji terminala. Wygeneruj jednorazowy kod (ważny 24 h) i przekaż go
-        kasjerowi: wpisuje go w widoku Terminal, a telefon rejestruje w Centrali własny klucz podpisu. Klienci pobierają
-        listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.
+        {t(
+          "Punkt przyjmuje płatności dopiero po aktywacji terminala. Wygeneruj jednorazowy kod (ważny 24 h) i przekaż go kasjerowi: wpisuje go w widoku Terminal, a telefon rejestruje w Centrali własny klucz podpisu. Klienci pobierają listę aktywnych terminali razem z certyfikatem, więc aktywuj punkty przed wydawaniem certyfikatów.",
+          "A point accepts payments only after its terminal is activated. Generate a one-time code (valid 24 h) and give it to the cashier: they enter it in the Terminal view and the phone registers its own signing key with the central server. Customers download the list of active terminals with their certificate, so activate points before certificates are issued.",
+        )}
       </p>
       {error && (
         <p className="dash-banner" role="status">
@@ -536,10 +580,10 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
         <table className="dash-table">
           <thead>
             <tr>
-              <th>Punkt</th>
-              <th>Dzielnica</th>
-              <th>Stan</th>
-              <th>Kod aktywacyjny</th>
+              <th>{t("Punkt", "Point")}</th>
+              <th>{t("Dzielnica", "District")}</th>
+              <th>{t("Stan", "Status")}</th>
+              <th>{t("Kod aktywacyjny", "Activation code")}</th>
             </tr>
           </thead>
           <tbody>
@@ -552,21 +596,27 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
                   <td>{m.districtName}</td>
                   <td>
                     {m.enrolledAtSec !== null ? (
-                      <span className="dash-ok">● aktywny od {timeFmt(m.enrolledAtSec)}</span>
+                      <span className="dash-ok">
+                        ● {t("aktywny od", "active since")} {timeFmt(m.enrolledAtSec)}
+                      </span>
                     ) : (
-                      <span className="dash-muted">○ nieaktywny</span>
+                      <span className="dash-muted">○ {t("nieaktywny", "inactive")}</span>
                     )}
                   </td>
                   <td>
                     {codeValid ? (
-                      <span className="dash-code" aria-label={`Kod aktywacyjny ${m.name}`}>
+                      <span className="dash-code" aria-label={`${t("Kod aktywacyjny", "Activation code")} ${m.name}`}>
                         {code.activationCode}
                       </span>
                     ) : m.activationCodeExpiresAtSec !== null ? (
-                      <span className="dash-muted dash-small">kod wydany, ważny do {timeFmt(m.activationCodeExpiresAtSec)} </span>
+                      <span className="dash-muted dash-small">
+                        {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}{" "}
+                      </span>
                     ) : null}{" "}
                     <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>
-                      {m.enrolledAtSec !== null ? "Nowy kod (zmiana telefonu)" : "Wygeneruj kod"}
+                      {m.enrolledAtSec !== null
+                        ? t("Nowy kod (zmiana telefonu)", "New code (phone change)")
+                        : t("Wygeneruj kod", "Generate code")}
                     </button>
                   </td>
                 </tr>

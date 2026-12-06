@@ -117,6 +117,26 @@ p {
   font-weight: 700;
 }
 
+/* Przełącznik języka: tekstowy, cichy — pokazuje język, na który się przełączy. */
+.lang-toggle {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* Pasek ról — tylko w trybie demo. Podkreślenie zamiast przycisków: to nawigacja, nie akcja. */
 .tabs {
   display: grid;
@@ -669,6 +689,44 @@ textarea {
   border-radius: 0;
   border-left: 3px solid var(--success);
   font-weight: 400;
+}
+
+/* Komunikat z kreską z lewej: spokojny (stan portfela/terminala), ostrzeżenie (certyfikat wygasa),
+   błąd (certyfikat wygasł). Kolor jest tylko wzmocnieniem — treść zawsze mówi wprost, co się dzieje. */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--edge);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.notice-title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.notice-warning {
+  border-left-color: var(--warning-text);
+}
+
+.notice-warning .notice-title {
+  color: var(--warning-text);
+}
+
+.notice-danger {
+  border-left-color: var(--danger-text);
+}
+
+.notice-danger .notice-title {
+  color: var(--danger-text);
+}
+
+.notice .btn-renew {
+  margin-top: 8px;
 }
 
 /* Stan sieci: kropka + słowo, bez obwódki — informacja, nie przycisk. */

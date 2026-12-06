@@ -79,6 +79,8 @@ prywatnych terminali (`npm run build` sprawdza to skryptem `apps/pwa/scripts/che
 Kasjer i sztab wchodzą wyłącznie adresem `/terminal` i `/dashboard`; zwykły obywatel nie widzi też narzędzi demo. **Tryb prezentera:** otwórz raz `…/?demo=1` (wyłączenie: `…/?demo=0`) — wszystkie zakładki,
 przełączanie profili, Snapshot/Rollback i reset punktu. Na telefonach do pokazu CUJ 2–3 tryb demo jest potrzebny.
 
+**Język:** interfejs jest po polsku; przycisk **EN** w nagłówku (albo adres `…/?lang=en`) przełącza wszystkie role na angielski, wybór zostaje zapamiętany na urządzeniu. Nazwy punktów, dzielnic, profili i leków to dane demo i zostają po polsku.
+
 **Scenariusze demo:** CUJ 1 (zakup 45 PLN), CUJ 2 (klon darmowej e-Recepty → `RX_ALREADY_DISPENSED`),
 CUJ 3 (Rollback oszusta → `FORK_DETECTED`), CUJ 4 (powrót sieci → terminal sam synchronizuje się z Centralą → `/dashboard`) —
 opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-payments.md#verification-plan).

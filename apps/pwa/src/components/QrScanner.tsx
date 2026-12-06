@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { QR_PREFIX } from "@mtarcza/core";
 import { useWakeLock } from "../lib/hooks";
+import { t } from "../lib/i18n";
 
 // html5-qrcode wywołuje video.play() bez obsługi odrzucenia. Gdy klient wyjdzie ze skanera, zanim kamera
 // ruszy („Wróć”, anulowanie), przeglądarka przerywa play() — to nieszkodliwe, ale wyglądało jak nieobsłużony błąd.
@@ -98,7 +99,7 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
       .catch((err: unknown) => {
         if (isMounted) {
           setCameraError(
-            err instanceof Error ? err.message : typeof err === "string" ? err : "Brak dostępu do kamery",
+            err instanceof Error ? err.message : typeof err === "string" ? err : t("Brak dostępu do kamery", "No camera access"),
           );
         }
       });
@@ -124,11 +125,15 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
       <div id={elementId} className="qr-reader" />
       {cameraError && (
         <p className="text-warning">
-          Kamera niedostępna ({cameraError}). Na telefonie wymagane jest HTTPS. Możesz wkleić kod poniżej.
+          {t("Kamera niedostępna", "Camera unavailable")} ({cameraError}).{" "}
+          {t(
+            "Na telefonie wymagane jest HTTPS. Możesz wkleić kod poniżej.",
+            "Phones require HTTPS. You can paste the code below.",
+          )}
         </p>
       )}
       <details className="qr-fallback" open={cameraError !== null}>
-        <summary>Wklej kod jako tekst</summary>
+        <summary>{t("Wklej kod jako tekst", "Paste the code as text")}</summary>
         <textarea
           rows={4}
           placeholder={`${QR_PREFIX}...`}
@@ -136,7 +141,7 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
           onChange={(e) => setPasted(e.target.value)}
         />
         <button type="button" className="btn btn-secondary" disabled={!pastedValid} onClick={submitPasted}>
-          Użyj wklejonego kodu
+          {t("Użyj wklejonego kodu", "Use pasted code")}
         </button>
       </details>
     </div>
