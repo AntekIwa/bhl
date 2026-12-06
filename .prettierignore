@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+test-results/
+.tunnel/
+simulation/
+docs/
+packages/core/src/generated/
+package-lock.json
+*.md
