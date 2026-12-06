@@ -15,6 +15,7 @@
   --dash-accent: #54BEFF;
   --dash-critical: #B00020;
   --dash-critical-text: #FF6B7A;
+  --dash-warning: #FFD166;
   --dash-good: #00C853;
   --dash-s1: #338CED; /* Woda */
   --dash-s2: #E76624; /* Żywność */
@@ -92,14 +93,14 @@
 .dash-btn:disabled {
   background: #1C1F26;
   border-color: var(--dash-line);
-  color: #7D8596;
+  color: #9CA4B4;
   opacity: 1;
   cursor: not-allowed;
 }
 
 .dash-btn-small {
-  min-height: 40px;
-  padding: 4px 14px;
+  min-height: 48px;
+  padding: 6px 14px;
   font-size: 0.9rem;
 }
 
@@ -109,10 +110,20 @@
   color: var(--dash-accent);
 }
 
+.dash-btn-danger {
+  background: transparent;
+  border-color: var(--dash-critical-text);
+  color: var(--dash-critical-text);
+}
+
 .dash-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.dash-actions .dash-btn-danger {
+  margin-left: 4px;
 }
 
 .dash-batch-row {
@@ -191,7 +202,7 @@
 
 .dash-banner {
   padding: 4px 0 4px 14px;
-  border-left: 3px solid #ffd166;
+  border-left: 3px solid var(--dash-warning);
 }
 
 /* --- Sekcje ----------------------------------------------------------------------- */
@@ -207,7 +218,7 @@
 
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
   gap: 20px;
   align-items: stretch;
 }
@@ -323,7 +334,7 @@
 .dash-alert summary {
   cursor: pointer;
   color: var(--dash-muted);
-  min-height: 32px;
+  min-height: 48px;
   display: flex;
   align-items: center;
 }
@@ -375,7 +386,7 @@
 
 .dash-bar-row {
   display: grid;
-  grid-template-columns: 84px 1fr minmax(92px, auto);
+  grid-template-columns: minmax(92px, auto) 1fr minmax(92px, auto);
   align-items: center;
   gap: 10px;
   min-height: 28px; /* cel hover większy niż sam słupek */
@@ -383,7 +394,8 @@
   border-radius: 4px;
 }
 
-.dash-bar-row.is-hover {
+.dash-bar-row:hover,
+.dash-bar-row:focus-within {
   background: #171717;
 }
 
@@ -464,9 +476,38 @@
   color: var(--dash-text);
 }
 
+.dash-cell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 @media (max-width: 560px) {
   .dash-card {
     padding: 14px;
+  }
+
+  .dash-bar-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+    padding: 4px 0;
+  }
+
+  .dash-bar-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dash-bar-value {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .dash-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .dash-table th,

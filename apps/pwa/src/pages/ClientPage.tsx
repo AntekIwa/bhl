@@ -7,7 +7,7 @@
 // Uwaga: klient nie dostaje potwierdzenia z terminala (brak kanału zwrotnego), więc `pendingTx` NIE jest
 // automatycznie anulowany przy kolejnej transakcji — anulowanie to wyłącznie świadoma akcja, gdy kasjer
 // nie zeskanował kodu. Automatyczne cofnięcie kwoty dałoby fałszywy FORK_DETECTED w następnym sklepie.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEMO_CITIZENS,
   ProductCategory,
@@ -38,7 +38,7 @@ import {
 } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useNowSec, useOnline } from "../lib/hooks";
 import { certificateStatus, formatRemaining, type CertificateStatus } from "../lib/certificate";
-import { locale, t } from "../lib/i18n";
+import { locale, plural, t } from "../lib/i18n";
 import { getTrustAnchors, tryRefreshMerchantDirectory } from "../lib/trust";
 import { isDemoMode } from "../lib/roles";
 import {
@@ -53,11 +53,13 @@ type View =
   | { kind: "home" }
   | { kind: "scan" }
   | { kind: "confirm"; prompt: ClientPaymentPrompt }
-  | { kind: "qr"; qrText: string; frameRawBytes: number; title: string }
+  | { kind: "qr"; qrText: string; frameRawBytes: number; merchantName: string; amountGrosze: number }
   | { kind: "error"; code: ErrorCode; detail?: string };
 
 export function ClientPage() {
   const [profileId, setProfileId] = useLocalStorage<DemoProfileId>("mtarcza.client.profile", "senior");
+  const profileIdRef = useRef(profileId);
+  profileIdRef.current = profileId;
   /** Tryb prezentera (?demo=1): przełączanie profili, Snapshot/Rollback, dane debugowe. */
   const [demo] = useState(isDemoMode);
   const [record, setRecord] = useState<ClientWalletRecord | null | undefined>(undefined);
@@ -73,7 +75,9 @@ export function ClientPage() {
   const wallet = record?.wallet ?? null;
 
   const reload = useCallback(async () => {
-    setRecord((await loadClientRecord(profileId)) ?? null);
+    const target = profileId;
+    const loaded = (await loadClientRecord(target)) ?? null;
+    if (profileIdRef.current === target) setRecord(loaded);
   }, [profileId]);
 
   useEffect(() => {
@@ -122,16 +126,17 @@ export function ClientPage() {
       await saveClientRecord({ ...rec, wallet: res.value, rollbackSnapshot: null });
       // Jesteśmy online: zabierz na blackout aktualny katalog aktywowanych terminali.
       await tryRefreshMerchantDirectory();
-      await reload();
+      if (profileIdRef.current === profileId) await reload();
     });
 
   const revoke = () =>
     action.run(async () => {
       if (!wallet) return;
+      const target = profileId;
       await revokeCertificate({ peselHash: citizen.peselHash, walletId: wallet.walletId });
-      await saveClientWallet(profileId, null);
-      await saveRollbackSnapshot(profileId, null);
-      await reload();
+      await saveClientWallet(target, null);
+      await saveRollbackSnapshot(target, null);
+      if (profileIdRef.current === target) await reload();
     });
 
   // -------------------------------------------------------------------------
@@ -169,18 +174,21 @@ export function ClientPage() {
         kind: "qr",
         qrText: signed.qrText,
         frameRawBytes: signed.frameRawBytes,
-        title: `${prompt.merchantName} · ${formatPln(prompt.amountGrosze)}`,
+        merchantName: prompt.merchantName,
+        amountGrosze: prompt.amountGrosze,
       });
     });
 
   const showPendingAgain = () => {
     const pending = wallet?.pendingTx;
     if (!pending) return;
+    action.clearError();
     setView({
       kind: "qr",
       qrText: pending.qrText,
       frameRawBytes: qrTextRawBytes(pending.qrText),
-      title: `${pending.merchantName} · ${formatPln(pending.amountGrosze)}`,
+      merchantName: pending.merchantName,
+      amountGrosze: pending.amountGrosze,
     });
   };
 
@@ -240,7 +248,10 @@ export function ClientPage() {
         code={view.code}
         detail={view.detail}
         actionLabel={t("Wróć", "Back")}
-        onAction={() => setView({ kind: "home" })}
+        onAction={() => {
+          action.clearError();
+          setView({ kind: "home" });
+        }}
       >
         {/* Błąd na tym etapie zawsze poprzedza podpis płatności: saldo się nie zmieniło. */}
         <p className="status-hint">
@@ -253,11 +264,13 @@ export function ClientPage() {
   if (view.kind === "scan") {
     return (
       <div className="stack">
-        <QrScanner
-          key={scanKey}
-          hint={t("Skieruj aparat na kod QR przy kasie", "Point the camera at the QR code at the till")}
-          onScan={(text) => void onScanned(text)}
-        />
+        {!action.error && (
+          <QrScanner
+            key={scanKey}
+            hint={t("Skieruj aparat na kod QR przy kasie", "Point the camera at the QR code at the till")}
+            onScan={(text) => void onScanned(text)}
+          />
+        )}
         {action.busy && <p className="muted center">{t("Sprawdzam podpis sklepu…", "Checking the shop’s signature…")}</p>}
         {action.error && (
           <>
@@ -274,7 +287,14 @@ export function ClientPage() {
             </button>
           </>
         )}
-        <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "home" })}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block"
+          onClick={() => {
+            action.clearError();
+            setView({ kind: "home" });
+          }}
+        >
           {t("Wróć", "Back")}
         </button>
       </div>
@@ -332,13 +352,20 @@ export function ClientPage() {
             ? t("Zatwierdź realizację", "Confirm dispensing")
             : t(`Zapłać ${formatPln(prompt.amountGrosze)}`, `Pay ${formatPln(prompt.amountGrosze)}`)}
         </button>
-        <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "home" })}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block"
+          onClick={() => {
+            action.clearError();
+            setView({ kind: "home" });
+          }}
+        >
           {t("Odrzuć", "Decline")}
         </button>
         {demo && (
           <p className="muted small">
             {t("Kod sklepu", "Shop code")}: {prompt.frameRawBytes} B · Gossip: {prompt.gossipRecordCount}{" "}
-            {t("wpisów", "entries")}
+            {plural(prompt.gossipRecordCount, "wpis", "wpisy", "wpisów", "entry", "entries")}
           </p>
         )}
       </div>
@@ -353,8 +380,17 @@ export function ClientPage() {
           text={view.qrText}
           frameRawBytes={view.frameRawBytes}
         />
-        <p className="center">{view.title}</p>
-        <button type="button" className="btn btn-primary btn-block" onClick={() => setView({ kind: "home" })}>
+        <p className="center">
+          {view.merchantName} · {formatPln(view.amountGrosze)}
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          onClick={() => {
+            action.clearError();
+            setView({ kind: "home" });
+          }}
+        >
           {t("Gotowe", "Done")}
         </button>
       </div>
@@ -414,6 +450,7 @@ export function ClientPage() {
               <span>{t("Tożsamość (symulacja logowania mObywatelem)", "Identity (simulated mObywatel login)")}</span>
               <select
                 value={profileId}
+                disabled={action.busy}
                 onChange={(e) => {
                   action.clearError();
                   setProfileId(e.target.value as DemoProfileId);
@@ -460,6 +497,7 @@ export function ClientPage() {
         className="btn btn-primary btn-xl btn-block btn-pay"
         disabled={!wallet || expired || action.busy}
         onClick={() => {
+          action.clearError();
           if (online) void tryRefreshMerchantDirectory();
           setView({ kind: "scan" });
         }}
@@ -477,14 +515,12 @@ export function ClientPage() {
           <p>
             {wallet.pendingTx.merchantName} · <strong>{formatPln(wallet.pendingTx.amountGrosze)}</strong>
           </p>
-          <div className="row">
-            <button type="button" className="btn btn-secondary" onClick={showPendingAgain}>
-              {t("Pokaż kod ponownie", "Show code again")}
-            </button>
-            <button type="button" className="btn btn-ghost" disabled={action.busy} onClick={() => void cancelPending()}>
-              {t("Anuluj (wycofaj numer tx)", "Cancel (withdraw tx number)")}
-            </button>
-          </div>
+          <button type="button" className="btn btn-secondary btn-block" onClick={showPendingAgain}>
+            {t("Pokaż kod ponownie", "Show code again")}
+          </button>
+          <button type="button" className="btn btn-danger btn-compact btn-block" disabled={action.busy} onClick={() => void cancelPending()}>
+            {t("Anuluj (wycofaj numer tx)", "Cancel (withdraw tx number)")}
+          </button>
         </section>
       )}
 
@@ -529,6 +565,7 @@ export function ClientPage() {
               <span>{t("Profil obywatela", "Citizen profile")}</span>
               <select
                 value={profileId}
+                disabled={action.busy}
                 onChange={(e) => {
                   action.clearError();
                   setProfileId(e.target.value as DemoProfileId);

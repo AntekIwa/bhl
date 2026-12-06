@@ -67,3 +67,17 @@ export function t(pl: string, en: string): string {
 export function locale(): string {
   return current === "en" ? "en-GB" : "pl-PL";
 }
+
+const pluralRules = {
+  pl: new Intl.PluralRules("pl-PL"),
+  en: new Intl.PluralRules("en-GB"),
+};
+
+/** Odmiana liczebników PL (1 / few / many) oraz EN (one / other). */
+export function plural(count: number, plOne: string, plFew: string, plMany: string, enOne: string, enOther: string): string {
+  const cat = pluralRules[current].select(count);
+  if (current === "en") return cat === "one" ? enOne : enOther;
+  if (cat === "one") return plOne;
+  if (cat === "few") return plFew;
+  return plMany;
+}

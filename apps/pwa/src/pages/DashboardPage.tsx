@@ -1,7 +1,7 @@
 // Panel Sztabu Kryzysowego (moduł 19) — GET /api/dashboard/telemetry.
 // Czysty CSS (zero bibliotek wykresów). Ostatni odczyt jest cache'owany w localStorage,
 // więc panel otwiera się także offline (z oznaczeniem wieku danych).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ProductCategory,
   type ActivationCodeResponse,
@@ -12,7 +12,8 @@ import {
   type TelemetryDashboardResponse,
 } from "@mtarcza/core";
 import { STAFF_TOKEN_KEY } from "../lib/roles";
-import { getLang, locale, t } from "../lib/i18n";
+import { useOnline } from "../lib/hooks";
+import { getLang, locale, plural, t } from "../lib/i18n";
 import "./DashboardPage.css";
 
 const CACHE_KEY = "mtarcza.dashboard.lastTelemetry";
@@ -70,6 +71,7 @@ async function staffFetch<T>(
   path: string,
   method: "GET" | "POST" = "GET",
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body !== undefined) headers["content-type"] = "application/json";
@@ -77,6 +79,7 @@ async function staffFetch<T>(
     method,
     cache: "no-store",
     headers,
+    signal,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401) throw new UnauthorizedError();
@@ -84,11 +87,16 @@ async function staffFetch<T>(
   return (await res.json()) as T;
 }
 
-const fetchTelemetry = (token: string) => staffFetch<TelemetryDashboardResponse>(token, "/api/dashboard/telemetry");
+const fetchTelemetry = (token: string, signal?: AbortSignal) =>
+  staffFetch<TelemetryDashboardResponse>(token, "/api/dashboard/telemetry", "GET", undefined, signal);
 
 export function DashboardPage() {
   const [token, setToken] = useState<string | null>(readToken);
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) localStorage.removeItem(CACHE_KEY);
+  }, [token]);
 
   const login = (next: string, data: TelemetryDashboardResponse) => {
     sessionStorage.setItem(TOKEN_KEY, next);
@@ -180,41 +188,56 @@ function StaffLogin({
 function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: string | null) => void }) {
   const [cached, setCached] = useState<Cached | null>(readCache);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [manualLoading, setManualLoading] = useState(false);
+  const online = useOnline();
+  const refreshAbortRef = useRef<AbortController | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const next: Cached = { data: await fetchTelemetry(token), fetchedAtMs: Date.now() };
-      localStorage.setItem(CACHE_KEY, JSON.stringify(next));
-      setCached(next);
-      setError(null);
-    } catch (err) {
-      if (err instanceof UnauthorizedError) {
-        onLogout(
-          t(
-            "Sesja wygasła albo kod dostępu został zmieniony — zaloguj się ponownie",
-            "Session expired or the access code was changed — sign in again",
-          ),
+  const refresh = useCallback(
+    async (mode: "manual" | "auto" = "manual") => {
+      refreshAbortRef.current?.abort();
+      const controller = new AbortController();
+      refreshAbortRef.current = controller;
+      if (mode === "manual") setManualLoading(true);
+      try {
+        const fetched = await fetchTelemetry(token, controller.signal);
+        if (controller.signal.aborted) return;
+        const next: Cached = { data: fetched, fetchedAtMs: Date.now() };
+        localStorage.setItem(CACHE_KEY, JSON.stringify(next));
+        setCached(next);
+        setError(null);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof UnauthorizedError) {
+          onLogout(
+            t(
+              "Sesja wygasła albo kod dostępu został zmieniony — zaloguj się ponownie",
+              "Session expired or the access code was changed — sign in again",
+            ),
+          );
+          return;
+        }
+        setError(
+          navigator.onLine
+            ? `${t("Centrala niedostępna", "Central server unavailable")} (${err instanceof Error ? err.message : String(err)})`
+            : t("Brak sieci — pokazuję ostatni zapisany obraz sytuacji", "No network — showing the last saved situation picture"),
         );
-        return;
+      } finally {
+        if (refreshAbortRef.current === controller) refreshAbortRef.current = null;
+        if (mode === "manual") setManualLoading(false);
       }
-      setError(
-        navigator.onLine
-          ? `${t("Centrala niedostępna", "Central server unavailable")} (${err instanceof Error ? err.message : String(err)})`
-          : t("Brak sieci — pokazuję ostatni zapisany obraz sytuacji", "No network — showing the last saved situation picture"),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [token, onLogout]);
+    },
+    [token, onLogout],
+  );
 
   useEffect(() => {
-    void refresh();
+    void refresh("auto");
     const id = window.setInterval(() => {
-      if (navigator.onLine && document.visibilityState === "visible") void refresh();
+      if (navigator.onLine && document.visibilityState === "visible") void refresh("auto");
     }, REFRESH_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      refreshAbortRef.current?.abort();
+    };
   }, [refresh]);
 
   const data = cached?.data;
@@ -230,10 +253,11 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
     ) {
       return;
     }
-    setLoading(true);
+    refreshAbortRef.current?.abort();
+    setManualLoading(true);
     try {
       await staffFetch<DemoResetResponse>(token, "/api/admin/demo/reset", "POST", { resetMerchants: false });
-      await refresh();
+      await refresh("manual");
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         onLogout(t("Sesja wygasła — zaloguj się ponownie", "Session expired — sign in again"));
@@ -246,11 +270,11 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
             "Demo reset is disabled on a production server (NODE_ENV=production).",
           ),
         );
-        setLoading(false);
+        setManualLoading(false);
         return;
       }
       setError(err instanceof Error ? err.message : String(err));
-      setLoading(false);
+      setManualLoading(false);
     }
   };
 
@@ -261,22 +285,35 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: (notice?: str
           <h1>{t("Sztab kryzysowy", "Crisis staff")}</h1>
           <p className="dash-muted">
             {cached
-              ? t(
-                  `Dane z ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · odświeżanie co ${REFRESH_MS / 1000} s`,
-                  `Data from ${new Date(cached.fetchedAtMs).toLocaleTimeString(locale())} · refreshing every ${REFRESH_MS / 1000} s`,
-                )
+              ? online
+                ? t(
+                    `Dane z ${new Date(cached.fetchedAtMs).toLocaleString(locale())} · odświeżanie co ${REFRESH_MS / 1000} s`,
+                    `Data from ${new Date(cached.fetchedAtMs).toLocaleString(locale())} · refreshing every ${REFRESH_MS / 1000} s`,
+                  )
+                : t(
+                    `Dane z ${new Date(cached.fetchedAtMs).toLocaleString(locale())} · tryb offline (odświeżanie wstrzymane)`,
+                    `Data from ${new Date(cached.fetchedAtMs).toLocaleString(locale())} · offline (auto-refresh paused)`,
+                  )
               : t("Brak danych — czekam na pierwszą synchronizację terminali", "No data — waiting for the first terminal sync")}
           </p>
         </div>
         <div className="dash-actions">
-          <button type="button" className="dash-btn" disabled={loading} onClick={() => void refresh()}>
-            {loading ? t("Odświeżam…", "Refreshing…") : t("Odśwież", "Refresh")}
+          <button type="button" className="dash-btn" disabled={manualLoading} onClick={() => void refresh("manual")}>
+            {manualLoading ? t("Odświeżam…", "Refreshing…") : t("Odśwież", "Refresh")}
           </button>
-          <button type="button" className="dash-btn dash-btn-secondary" disabled={loading} onClick={() => void resetDemo()}>
-            Reset demo
-          </button>
-          <button type="button" className="dash-btn dash-btn-secondary" onClick={() => onLogout()}>
+          <button
+            type="button"
+            className="dash-btn dash-btn-secondary"
+            data-action="logout"
+            onClick={() => {
+              refreshAbortRef.current?.abort();
+              onLogout();
+            }}
+          >
             {t("Wyloguj", "Sign out")}
+          </button>
+          <button type="button" className="dash-btn dash-btn-danger" disabled={manualLoading} onClick={() => void resetDemo()}>
+            Reset demo
           </button>
         </div>
       </header>
@@ -315,7 +352,8 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
       <div className="dash-kpi">
         <span className="dash-kpi-value">{formatPln(settled)}</span>
         <span className="dash-kpi-label">
-          {t(`do wypłaty sklepom (${txCount} transakcji)`, `to pay out to shops (${txCount} transactions)`)}
+          {t("do wypłaty sklepom", "to pay out to shops")} ({txCount}{" "}
+          {plural(txCount, "transakcja", "transakcje", "transakcji", "transaction", "transactions")})
         </span>
       </div>
       <div className={`dash-kpi ${guaranteed > 0 ? "dash-kpi-critical" : ""}`}>
@@ -333,13 +371,10 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
           {fraudWallets}
         </span>
         <span className="dash-kpi-label">
-          {getLang() === "en"
-            ? `${fraudWallets === 1 ? "wallet" : "wallets"} with double spending (${data.detectedForks.length} ${
-                data.detectedForks.length === 1 ? "attempt" : "attempts"
-              })`
-            : `${fraudWallets === 1 ? "portfel" : "portfeli"} z podwójnym wydaniem (${data.detectedForks.length} ${
-                data.detectedForks.length === 1 ? "próba" : "prób"
-              })`}
+          {`${plural(fraudWallets, "portfel", "portfele", "portfeli", "wallet", "wallets")} ${t(
+            "z podwójnym wydaniem",
+            "with double spending",
+          )} (${data.detectedForks.length} ${plural(data.detectedForks.length, "próba", "próby", "prób", "attempt", "attempts")})`}
         </span>
       </div>
       <div className={`dash-kpi ${data.rxClones.length > 0 ? "dash-kpi-critical" : ""}`}>
@@ -347,7 +382,16 @@ function Kpis({ data }: { data: TelemetryDashboardResponse }) {
           {data.rxClones.length > 0 && <span aria-hidden="true">⛔ </span>}
           {data.rxClones.length}
         </span>
-        <span className="dash-kpi-label">{t("sklonowanych e-Recept", "cloned e-Prescriptions")}</span>
+        <span className="dash-kpi-label">
+          {plural(
+            data.rxClones.length,
+            "sklonowana e-Recepta",
+            "sklonowane e-Recepty",
+            "sklonowanych e-Recept",
+            "cloned e-Prescription",
+            "cloned e-Prescriptions",
+          )}
+        </span>
       </div>
     </section>
   );
@@ -357,7 +401,14 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
   // Jedna karta na portfel: jeden oszust = jeden incydent z listą wszystkich prób.
   const byWallet = useMemo(() => {
     const groups = new Map<string, TelemetryDashboardResponse["detectedForks"]>();
-    for (const f of data.detectedForks) groups.set(f.walletId, [...(groups.get(f.walletId) ?? []), f]);
+    for (const f of data.detectedForks) {
+      let arr = groups.get(f.walletId);
+      if (!arr) {
+        arr = [];
+        groups.set(f.walletId, arr);
+      }
+      arr.push(f);
+    }
     return [...groups.values()];
   }, [data.detectedForks]);
 
@@ -422,13 +473,15 @@ function Alerts({ data }: { data: TelemetryDashboardResponse }) {
 
 /** Słupki poziome: liczba wydań per kategoria, pogrupowane po dzielnicy. Długość = liczba transakcji. */
 function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
-  const [hover, setHover] = useState<string | null>(null);
   const districts = useMemo(() => {
-    const byDistrict = new Map<number, { name: string; rows: TelemetryDashboardResponse["districtConsumption"] }>();
+    const byDistrict = new Map<number, { districtId: number; name: string; rows: TelemetryDashboardResponse["districtConsumption"] }>();
     for (const row of data.districtConsumption) {
-      const d = byDistrict.get(row.districtId) ?? { name: row.districtName, rows: [] };
+      let d = byDistrict.get(row.districtId);
+      if (!d) {
+        d = { districtId: row.districtId, name: row.districtName, rows: [] };
+        byDistrict.set(row.districtId, d);
+      }
       d.rows.push(row);
-      byDistrict.set(row.districtId, d);
     }
     return [...byDistrict.entries()].sort(([a], [b]) => a - b).map(([, d]) => d);
   }, [data.districtConsumption]);
@@ -452,25 +505,17 @@ function ConsumptionChart({ data }: { data: TelemetryDashboardResponse }) {
         <p className="dash-muted">{t("Brak zsynchronizowanych transakcji.", "No synced transactions.")}</p>
       ) : (
         districts.map((d) => (
-          <div key={d.name} className="dash-group">
+          <div key={d.districtId} className="dash-group">
             <p className="dash-group-title">{d.name}</p>
             {CATEGORIES.map((c) => {
               const row = d.rows.find((r) => r.category === c.id);
               const count = row?.txCount ?? 0;
-              const key = `${d.name}-${c.id}`;
-              const label = `${d.name}, ${c.label()}: ${count} ${t("transakcji", "transactions")}, ${formatPln(row?.totalGrosze ?? 0)}`;
+              const key = `${d.districtId}-${c.id}`;
+              const label = `${d.name}, ${c.label()}: ${count} ${plural(count, "transakcja", "transakcje", "transakcji", "transaction", "transactions")}, ${formatPln(row?.totalGrosze ?? 0)}`;
               return (
-                <div
-                  key={key}
-                  className={`dash-bar-row ${hover === key ? "is-hover" : ""}`}
-                  onMouseEnter={() => setHover(key)}
-                  onMouseLeave={() => setHover(null)}
-                  title={label}
-                  aria-label={label}
-                  role="img"
-                >
+                <div key={key} className="dash-bar-row" title={label}>
                   <span className="dash-bar-label">{c.label()}</span>
-                  <span className="dash-bar-track">
+                  <span className="dash-bar-track" aria-hidden="true">
                     {count > 0 && (
                       <span className={`dash-bar dash-s${c.slot}`} style={{ width: `${(count / max) * 100}%` }} />
                     )}
@@ -582,7 +627,10 @@ const timeFmt = (sec: number) =>
 function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (notice?: string | null) => void }) {
   const [merchants, setMerchants] = useState<AdminMerchantStatus[] | null>(null);
   const [codes, setCodes] = useState<Record<number, ActivationCodeResponse>>({});
+  const [busyIds, setBusyIds] = useState<Record<number, boolean>>({});
+  const [batchBusy, setBatchBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const online = useOnline();
 
   const handle = useCallback(
     (err: unknown) => {
@@ -610,6 +658,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
   }, [load]);
 
   const issueCode = async (m: AdminMerchantStatus) => {
+    if (busyIds[m.merchantId] || batchBusy) return;
     if (
       m.enrolledAtSec !== null &&
       !window.confirm(
@@ -621,16 +670,21 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
     ) {
       return;
     }
+    setBusyIds((b) => ({ ...b, [m.merchantId]: true }));
     try {
       const code = await staffFetch<ActivationCodeResponse>(token, `/api/admin/merchants/${m.merchantId}/activation-code`, "POST");
       setCodes((c) => ({ ...c, [m.merchantId]: code }));
       await load();
     } catch (err) {
       handle(err);
+    } finally {
+      setBusyIds((b) => ({ ...b, [m.merchantId]: false }));
     }
   };
 
   const issueBatchCodes = async () => {
+    if (batchBusy) return;
+    setBatchBusy(true);
     try {
       const res = await staffFetch<BatchActivationCodesResponse>(
         token,
@@ -646,6 +700,8 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
       await load();
     } catch (err) {
       handle(err);
+    } finally {
+      setBatchBusy(false);
     }
   };
 
@@ -662,7 +718,7 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
       </p>
       {hasInactive && (
         <p className="dash-batch-row">
-          <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueBatchCodes()}>
+          <button type="button" className="dash-btn dash-btn-small" disabled={batchBusy || !online} onClick={() => void issueBatchCodes()}>
             {t("Wygeneruj kody dla wszystkich nieaktywnych", "Generate codes for all inactive")}
           </button>
         </p>
@@ -670,6 +726,11 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
       {error && (
         <p className="dash-banner" role="status">
           <span aria-hidden="true">⚠</span> {error}
+        </p>
+      )}
+      {!merchants && !online && (
+        <p className="dash-muted">
+          {t("Brak połączenia z Centralą — lista terminali dostępna online.", "No connection to central server — terminal list available online.")}
         </p>
       )}
       {merchants && (
@@ -701,20 +762,27 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
                       )}
                     </td>
                     <td>
-                      {codeValid ? (
-                        <span className="dash-code" aria-label={`${t("Kod aktywacyjny", "Activation code")} ${m.name}`}>
-                          {code.activationCode}
-                        </span>
-                      ) : m.activationCodeExpiresAtSec !== null ? (
-                        <span className="dash-muted dash-small">
-                          {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}{" "}
-                        </span>
-                      ) : null}{" "}
-                      <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>
-                        {m.enrolledAtSec !== null
-                          ? t("Nowy kod (zmiana telefonu)", "New code (phone change)")
-                          : t("Wygeneruj kod", "Generate code")}
-                      </button>
+                      <div className="dash-cell-actions">
+                        {codeValid ? (
+                          <span className="dash-code" aria-label={`${t("Kod aktywacyjny", "Activation code")} ${m.name}`}>
+                            {code.activationCode}
+                          </span>
+                        ) : m.activationCodeExpiresAtSec !== null ? (
+                          <span className="dash-muted dash-small">
+                            {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}
+                          </span>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-small"
+                          disabled={Boolean(busyIds[m.merchantId]) || batchBusy || !online}
+                          onClick={() => void issueCode(m)}
+                        >
+                          {m.enrolledAtSec !== null
+                            ? t("Nowy kod (zmiana telefonu)", "New code (phone change)")
+                            : t("Wygeneruj kod", "Generate code")}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

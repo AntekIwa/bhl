@@ -2,8 +2,8 @@
    - Tło #000000: piksele OLED wyłączone. Powierzchnia ContentBox #14161A.
    - Kolor sygnałowy: kobalt mObywatel (#1463E0) + jasny akcent (#54BEFF).
      Zieleń i czerwień tylko dla wyniku transakcji i błędów; nigdy jako dekoracja.
-   - Tekst >= 7:1 (WCAG AAA). Krój Atkinson Hyperlegible Next (czytelność przy słabym wzroku), w paczce offline.
-   - Cele dotykowe >= 48 px, główna akcja 64–72 px. */
+   - Tekst główny >= 7:1 (WCAG AAA), pigułki kobaltowe zgodne z mObywatel 2.0 (WCAG AA). Krój Atkinson Hyperlegible Next, w paczce offline.
+   - Cele dotykowe >= 48 px, główna akcja 64 px. */
 
 :root {
   --bg: #000000;
@@ -101,7 +101,7 @@ p {
   min-width: 0;
 }
 
-.brand > div {
+.brand > span:last-child {
   min-width: 0;
 }
 
@@ -161,15 +161,15 @@ p {
 
 /* Przełącznik języka w stylu kapsuły mObywatel */
 .lang-toggle {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 12px;
   border: 1px solid var(--edge);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -406,9 +406,15 @@ details.card[open] {
 .wallet-meta {
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.26);
+  background: rgba(0, 0, 0, 0.28);
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.wallet-meta.text-danger {
+  background: var(--danger);
+  color: #FFFFFF;
+  font-weight: 700;
 }
 
 .rx-list {
@@ -442,7 +448,7 @@ details.card[open] {
 }
 
 .rx-list li.muted {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .pending-card {
@@ -504,7 +510,7 @@ details.card[open] > summary {
 
 .btn:disabled {
   background: var(--surface-2);
-  color: #7D8596;
+  color: #9CA4B4;
   border-color: var(--line);
   opacity: 1;
   cursor: not-allowed;
@@ -553,7 +559,7 @@ details.card[open] > summary {
 
 .btn-ghost:disabled {
   background: transparent;
-  color: #7D8596;
+  color: #9CA4B4;
   border-color: transparent;
 }
 
@@ -581,10 +587,10 @@ details.card[open] > summary {
 }
 
 .btn-pay:disabled {
-  min-height: 56px;
-  font-size: 1.02rem;
+  min-height: 64px;
+  font-size: 1.18rem;
   background: var(--surface);
-  color: #7D8596;
+  color: #9CA4B4;
   border: 1px solid var(--line);
   opacity: 1;
 }
@@ -635,14 +641,22 @@ details.card[open] > summary {
 
 .segmented button {
   min-height: 48px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
   font: inherit;
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 400px) {
+  .segmented {
+    grid-auto-flow: row;
+  }
 }
 
 .segmented button:active {
@@ -698,7 +712,7 @@ textarea:focus-visible {
 
 .amount-input {
   min-height: 80px !important;
-  font-size: 2.6rem !important;
+  font-size: clamp(1.75rem, 8vw, 2.6rem) !important;
   font-weight: 700;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -777,12 +791,13 @@ textarea {
 }
 
 .confirm-amount {
-  font-size: 3.5rem;
+  font-size: clamp(2.1rem, 11vw, 3.5rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
   margin-top: 20px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 /* --- QR ------------------------------------------------------------------------ */
@@ -868,10 +883,18 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 16px;
   padding: 32px 24px max(32px, env(safe-area-inset-bottom));
   text-align: center;
+}
+
+.status-screen > :first-child {
+  margin-top: auto;
+}
+
+.status-screen > :last-child {
+  margin-bottom: auto;
 }
 
 .status-success {
@@ -898,10 +921,11 @@ textarea {
 }
 
 .status-amount {
-  font-size: 3.5rem;
+  font-size: clamp(2.1rem, 11vw, 3.5rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .status-hint {
@@ -911,6 +935,8 @@ textarea {
 
 .status-drug {
   font-size: 1.5rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 14px 20px;
   border: 2px solid currentColor;
   border-radius: var(--radius);
@@ -1037,7 +1063,7 @@ textarea {
   gap: 10px 12px;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 480px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1063,7 +1089,6 @@ textarea {
 
 .stat-zero .stat-value {
   color: var(--muted);
-  opacity: 0.6;
 }
 
 .stat-warn .stat-value {
@@ -1104,6 +1129,11 @@ textarea {
   text-align: left;
   padding: 10px 6px;
   border-bottom: 1px solid var(--line);
+}
+
+.log-table td:nth-child(1),
+.log-table td:nth-child(2) {
+  white-space: nowrap;
 }
 
 .log-table .row-danger td {
