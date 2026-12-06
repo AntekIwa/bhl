@@ -21,6 +21,8 @@ export enum ErrorCode {
   FORK_DETECTED = "FORK_DETECTED",
   RX_ALREADY_DISPENSED = "RX_ALREADY_DISPENSED",
   ACTIVE_LEASE_CONFLICT = "ACTIVE_LEASE_CONFLICT",
+  /** Centrala: przekroczony limit zmian telefonu (zbyt wiele urządzeń z wciąż ważnym certyfikatem). */
+  HANDOVER_LIMIT_EXCEEDED = "HANDOVER_LIMIT_EXCEEDED",
   /** Rozszerzenie Etapu 0: tekst QR nie jest poprawną ramką `MT1:` / Protobuf nie dekoduje się / zły typ koperty. */
   MALFORMED_FRAME = "MALFORMED_FRAME",
 }

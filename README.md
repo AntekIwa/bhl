@@ -33,7 +33,7 @@ Schemat wiadomości: [`proto/mtarcza.proto`](./proto/mtarcza.proto) (po zmianie:
 
 | Endpoint | Opis |
 | --- | --- |
-| `POST /api/certificates/issue` | 7-dniowy certyfikat portfela (jeden telefon na PESEL; `409 ACTIVE_LEASE_CONFLICT` na drugim) + podpisane e-Recepty |
+| `POST /api/certificates/issue` | 7-dniowy certyfikat portfela (jeden telefon na PESEL; `409 ACTIVE_LEASE_CONFLICT` na drugim; najwyżej jedna zmiana telefonu, dopóki poprzedni certyfikat jest ważny offline, inaczej `429 HANDOVER_LIMIT_EXCEEDED`) + podpisane e-Recepty |
 | `POST /api/certificates/revoke` | Zwrot certyfikatu (handover na nowy telefon); mapowanie `wallet_id → PESEL` zostaje do rozliczeń |
 | `GET /api/merchants/directory` | Katalog kluczy publicznych **aktywowanych** terminali (klienci i terminale trzymają go offline w IndexedDB) |
 | `POST /api/merchants/enroll` | Aktywacja terminala: jednorazowy kod ze sztabu + klucz publiczny wygenerowany na telefonie (klucz prywatny nie opuszcza urządzenia) |

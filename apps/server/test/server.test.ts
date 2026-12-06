@@ -321,6 +321,69 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
     expect(res.statusCode).toBe(200);
   });
 
+  describe("limit zmian telefonu (jedna zmiana, dopóki poprzedni certyfikat jest ważny offline)", () => {
+    const revokeWallet = (walletId: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/certificates/revoke",
+        payload: { peselHash: citizen("honest").peselHash, walletId },
+      });
+
+    it("druga zmiana telefonu w oknie ważności -> 429 HANDOVER_LIMIT_EXCEEDED z Retry-After; po wygaśnięciu działa", async () => {
+      const walletA = await issueWallet(await newDevice("honest"));
+      expect((await revokeWallet(walletA.walletId)).json()).toMatchObject({ revoked: true });
+
+      clock = T0 + 3600;
+      const walletB = await issueWallet(await newDevice("honest")); // pierwsza zmiana: dozwolona
+      expect((await revokeWallet(walletB.walletId)).json()).toMatchObject({ revoked: true });
+
+      clock = T0 + 7200;
+      const phoneC = await newDevice("honest");
+      const blocked = await issueRaw(phoneC);
+      expect(blocked.statusCode).toBe(429);
+      const retryAtSec = T0 + 7 * 24 * 3600; // wygaśnięcie certyfikatu telefonu A
+      expect(blocked.json()).toMatchObject({ code: ErrorCode.HANDOVER_LIMIT_EXCEEDED, retryAtSec });
+      expect(blocked.headers["retry-after"]).toBe(String(retryAtSec - clock));
+
+      // Odrzucone żądanie nie zostawiło certyfikatu dla telefonu C ani nie ruszyło dzierżawy.
+      clock = retryAtSec - 1;
+      expect((await issueRaw(phoneC)).statusCode).toBe(429);
+
+      clock = retryAtSec; // certyfikat A wygasł -> miejsce wolne
+      expect((await issueRaw(phoneC)).statusCode).toBe(200);
+    });
+
+    it("odnowienie na tym samym telefonie nie jest zmianą telefonu", async () => {
+      const phoneA = await newDevice("honest");
+      const walletA = await issueWallet(phoneA);
+      await issueWallet(phoneA);
+      const renewed = await issueWallet(phoneA);
+      expect((await revokeWallet(renewed.walletId)).json()).toMatchObject({ revoked: true });
+
+      expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(200);
+      expect(walletA.walletId).not.toBe(renewed.walletId);
+    });
+
+    it("wygasły certyfikat zgubionego telefonu nie zajmuje miejsca", async () => {
+      const walletA = await issueWallet(await newDevice("honest"));
+      await revokeWallet(walletA.walletId);
+      await issueWallet(await newDevice("honest"));
+
+      clock = T0 + 7 * 24 * 3600 + 1; // oba certyfikaty wygasły
+      expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(200);
+    });
+
+    it("limit jest per PESEL: zmiany telefonu jednej osoby nie blokują innej", async () => {
+      const walletA = await issueWallet(await newDevice("honest"));
+      await revokeWallet(walletA.walletId);
+      const walletB = await issueWallet(await newDevice("honest"));
+      await revokeWallet(walletB.walletId);
+      expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(429);
+
+      expect((await issueRaw(await newDevice("senior"))).statusCode).toBe(200);
+    });
+  });
+
   it("senior dostaje podpisaną e-Receptę; nieznany PESEL -> 404, zły klucz -> 400", async () => {
     const res = await issueRaw(await newDevice("senior"));
     expect(res.json<IssueCertResponse>().prescriptionsB64Url).toHaveLength(1);
@@ -545,6 +608,51 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     expect((await get("/api/health")).statusCode).toBe(200);
     expect((await get("/api/merchants/directory")).statusCode).toBe(200);
     expect(await issueWallet(await newDevice("honest"))).toBeDefined();
+  });
+
+  it("panelu sztabu nie da się obejść ścieżką z kodowaniem %xx (router dekoduje przed dopasowaniem)", async () => {
+    const cases: Array<{ method: "GET" | "POST"; url: string }> = [
+      { method: "GET", url: "/api/%64ashboard/telemetry" },
+      { method: "GET", url: "/api/%64%61%73%68%62%6f%61%72%64/telemetry" },
+      { method: "GET", url: "/api/dashboard/%74elemetry" },
+      { method: "GET", url: "/api/%61dmin/merchants" },
+      { method: "GET", url: "/api/adm%69n/merchants?x=1" },
+      { method: "POST", url: "/api/%61dmin/merchants/1/activation-code" },
+      { method: "POST", url: "/api/%61dmin/merchants/activation-codes/batch" },
+      { method: "POST", url: "/api/%61dmin/demo/reset" },
+    ];
+    for (const { method, url } of cases) {
+      const res = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+      expect(res.body).not.toContain("activationCode");
+      expect(res.body).not.toContain("bankAccountId");
+    }
+    // Te same zakodowane ścieżki z tokenem trafiają do właściwego handlera (dowód, że routing je dopasowuje).
+    const ok = await app.inject({ method: "GET", url: "/api/%64ashboard/telemetry", headers: STAFF_AUTH });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toHaveProperty("settlements");
+  });
+
+  it("każda zarejestrowana trasa /api/admin/* i /api/dashboard/* wymaga tokenu sztabu", async () => {
+    // Lista tras zebrana z buildApp: nowe trasy sztabu automatycznie trafiają do tego testu.
+    const collected: Array<{ method: string; url: string }> = [];
+    const { app: listing } = await buildApp({
+      dbPath: ":memory:",
+      staffToken: STAFF_TOKEN,
+      onRoute: (r) => collected.push(r),
+    });
+    await listing.close();
+
+    const protectedRoutes = collected.filter(
+      (r) => (r.url.startsWith("/api/admin/") || r.url.startsWith("/api/dashboard/")) && r.method !== "HEAD",
+    );
+    expect(protectedRoutes.length).toBeGreaterThanOrEqual(5);
+    for (const r of protectedRoutes) {
+      const url = r.url.replace(/:[A-Za-z]+/g, "1");
+      const method = r.method as "GET" | "POST";
+      const res = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(res.statusCode, `${r.method} ${r.url}`).toBe(401);
+    }
   });
 
   it("odrzuca paragony z cumulative > max_total, e-Recepty spoza apteki, łapie sprytnego oszusta (tx_seq 1->2->3->4) i zachowuje kolejność chronologiczną", async () => {
