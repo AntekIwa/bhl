@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { applyDemoFlagFromUrl } from "./lib/roles";
+import { applyLangFromUrl } from "./lib/i18n";
 import { requestPersistentStorage } from "./storage/db";
 // Atkinson Hyperlegible Next: krój projektowany pod czytelność przy słabym wzroku; w paczce, więc działa offline.
 import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
@@ -17,6 +18,8 @@ import "./styles/theme.css";
 
 // ?demo=1 / ?demo=0 przed pierwszym renderem (tryb prezentera zapamiętany na urządzeniu).
 applyDemoFlagFromUrl();
+// ?lang=en / ?lang=pl, zapamiętany wybór języka i <html lang>.
+applyLangFromUrl();
 
 registerSW({
   immediate: true,

@@ -33,6 +33,7 @@ import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes 
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
 import { STAFF_TOKEN_KEY, isDemoMode } from "../lib/roles";
+import { t } from "../lib/i18n";
 import { AUTO_SYNC_DELAY_MS, AUTO_SYNC_RETRY_MS, shouldAutoSync, syncTerminal } from "../lib/terminalSync";
 import {
   commitTerminalResult,
@@ -288,7 +289,11 @@ export function TerminalPage() {
 
   const reset = () =>
     action.run(async () => {
-      if (!window.confirm(`Wyczyścić cały stan i rejestr punktu „${merchant.name}”? (reset demo)`)) return;
+      const question = t(
+        `Wyczyścić cały stan i rejestr punktu „${merchant.name}”? (reset demo)`,
+        `Clear all state and the register of “${merchant.name}”? (demo reset)`,
+      );
+      if (!window.confirm(question)) return;
       await resetTerminal(merchant.merchantId);
       await load();
     });
@@ -301,19 +306,30 @@ export function TerminalPage() {
     const { result } = view;
     if (result.ok) {
       return (
-        <StatusScreen kind="success" title="ZAAKCEPTOWANO" actionLabel="Następny klient" onAction={nextCustomer}>
+        <StatusScreen
+          kind="success"
+          title={t("ZAAKCEPTOWANO", "ACCEPTED")}
+          actionLabel={t("Następny klient", "Next customer")}
+          onAction={nextCustomer}
+        >
           <p className="status-amount">{formatPln(result.amountGrosze)}</p>
-          <p className="status-hint">{categoryLabel(result.category)} · bez połączenia z siecią</p>
+          <p className="status-hint">
+            {categoryLabel(result.category)} · {t("bez połączenia z siecią", "no network connection needed")}
+          </p>
           {result.drugLabel && (
             <p className="status-drug">
-              Wydaj: <strong>{result.drugLabel}</strong>
+              {t("Wydaj", "Hand out")}: <strong>{result.drugLabel}</strong>
             </p>
           )}
           {result.gossipMerge && (
             <p className="status-code">
-              Gossip od klienta: +{result.gossipMerge.walletRecordsMerged} portfeli, +{result.gossipMerge.rxRecordsAdded}{" "}
-              e-Recept
-              {result.gossipMerge.newForkFlags > 0 && <>, {result.gossipMerge.newForkFlags} nowych forków</>}
+              {t("Gossip od klienta", "Gossip from customer")}: +{result.gossipMerge.walletRecordsMerged}{" "}
+              {t("portfeli", "wallets")}, +{result.gossipMerge.rxRecordsAdded} {t("e-Recept", "e-Prescriptions")}
+              {result.gossipMerge.newForkFlags > 0 && (
+                <>
+                  , {result.gossipMerge.newForkFlags} {t("nowych forków", "new forks")}
+                </>
+              )}
             </p>
           )}
         </StatusScreen>
@@ -324,10 +340,14 @@ export function TerminalPage() {
         kind="error"
         code={result.error}
         detail={result.detail}
-        actionLabel="Następny klient"
+        actionLabel={t("Następny klient", "Next customer")}
         onAction={nextCustomer}
       >
-        {result.logEntry && <p className="status-hint">Odrzucony paragon zapisano do audytu Centrali.</p>}
+        {result.logEntry && (
+          <p className="status-hint">
+            {t("Odrzucony paragon zapisano do audytu Centrali.", "The rejected receipt was saved for central audit.")}
+          </p>
+        )}
       </StatusScreen>
     );
   }
@@ -337,7 +357,7 @@ export function TerminalPage() {
       <section className="card terminal-head stack">
         <label className="field">
           <span className="field-head">
-            <span>Punkt sprzedaży</span>
+            <span>{t("Punkt sprzedaży", "Point of sale")}</span>
             <span className="small muted">ID {merchant.merchantId} · {merchant.districtName}</span>
           </span>
           <select
@@ -348,8 +368,8 @@ export function TerminalPage() {
             }}
           >
             {[
-              { label: "Aktywne na tym telefonie", active: true },
-              { label: "Aktywuj nowy punkt", active: false },
+              { label: t("Aktywne na tym telefonie", "Active on this phone"), active: true },
+              { label: t("Aktywuj nowy punkt", "Activate a new point"), active: false },
             ].map((group) => {
               const items = DEMO_MERCHANTS.filter((m) => (activatedIds ?? []).includes(m.merchantId) === group.active);
               return items.length === 0 ? null : (
@@ -357,7 +377,7 @@ export function TerminalPage() {
                   {items.map((m) => (
                     <option key={m.merchantId} value={m.merchantId}>
                       {m.name} · {m.districtName}
-                      {group.active ? "" : " (nieaktywny)"}
+                      {group.active ? "" : t(" (nieaktywny)", " (inactive)")}
                     </option>
                   ))}
                 </optgroup>
@@ -372,7 +392,7 @@ export function TerminalPage() {
             disabled={!online || action.busy}
             onClick={() => void activateAllDemo()}
           >
-            {online ? "Aktywuj wszystkie punkty demo" : "Aktywacja wymaga sieci"}
+            {online ? t("Aktywuj wszystkie punkty demo", "Activate all demo points") : t("Aktywacja wymaga sieci", "Activation requires network")}
           </button>
         )}
       </section>
@@ -380,11 +400,18 @@ export function TerminalPage() {
       {action.error && <p className="banner banner-error">{action.error}</p>}
 
       {activatedIds !== null && !activated && (
-        <section className="card stack" aria-label="Aktywacja terminala">
-          <p className="card-title">Aktywuj terminal punktu „{merchant.name}”</p>
-          <p className="muted">Wpisz jednorazowy kod ze Sztabu, aby aktywować ten punkt online.</p>
+        <section className="card stack" aria-label={t("Aktywacja terminala", "Terminal activation")}>
+          <p className="card-title">
+            {t(`Aktywuj terminal punktu „${merchant.name}”`, `Activate the terminal of “${merchant.name}”`)}
+          </p>
+          <p className="muted">
+            {t(
+              "Wpisz jednorazowy kod ze Sztabu, aby aktywować ten punkt online.",
+              "Enter the one-time code from crisis staff to activate this point online.",
+            )}
+          </p>
           <label className="field">
-            <span>Kod aktywacyjny</span>
+            <span>{t("Kod aktywacyjny", "Activation code")}</span>
             <input
               className="activation-input"
               autoComplete="off"
@@ -401,36 +428,53 @@ export function TerminalPage() {
             disabled={!online || action.busy || activationCode.trim().length === 0}
             onClick={() => void activate()}
           >
-            {online ? "Aktywuj terminal" : "Aktywacja po powrocie sieci"}
+            {online
+              ? t("Aktywuj terminal", "Activate terminal")
+              : t("Aktywacja po powrocie sieci", "Activation when the network is back")}
           </button>
         </section>
+      )}
+
+      {activated && view.kind === "form" && !online && (
+        <p className="notice notice-calm" role="status">
+          <strong className="notice-title">
+            {t("Brak sieci — obsługuj klientów normalnie", "No network — serve customers as usual")}
+          </strong>
+          {t(
+            "Płatności działają offline. Paragony są bezpiecznie zapisane w tym telefonie i wyślą się same, gdy wróci sieć.",
+            "Payments work offline. Receipts are safely stored on this phone and will be sent automatically when the network is back.",
+          )}
+        </p>
       )}
 
       {activated && view.kind === "form" && (
         <section className="card pos-form">
           {isPharmacy && (
-            <div className="segmented" role="group" aria-label="Rodzaj transakcji">
+            <div className="segmented" role="group" aria-label={t("Rodzaj transakcji", "Transaction type")}>
               <button type="button" className={!rxMode ? "active" : ""} onClick={() => setRxMode(false)}>
-                Sprzedaż
+                {t("Sprzedaż", "Sale")}
               </button>
               <button type="button" className={rxMode ? "active" : ""} onClick={() => setRxMode(true)}>
-                e-Recepta (0 PLN)
+                {t("e-Recepta (0 PLN)", "e-Prescription (0 PLN)")}
               </button>
             </div>
           )}
 
           {rxMode ? (
             <p className="rx-mode-info">
-              Darmowa realizacja e-Recepty offline. Apteka weryfikuje podpis i ślepy hash.
+              {t(
+                "Darmowa realizacja e-Recepty offline. Apteka weryfikuje podpis i ślepy hash.",
+                "Free e-Prescription dispensing offline. The pharmacy verifies the signature and blind hash.",
+              )}
             </p>
           ) : (
             <>
               <label className="field">
-                <span>Kwota (PLN)</span>
+                <span>{t("Kwota (PLN)", "Amount (PLN)")}</span>
                 <input
                   className="amount-input"
                   inputMode="decimal"
-                  placeholder="0,00"
+                  placeholder={t("0,00", "0.00")}
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
                 />
@@ -447,7 +491,7 @@ export function TerminalPage() {
                   </button>
                 ))}
               </div>
-              <div className="segmented" role="group" aria-label="Kategoria">
+              <div className="segmented" role="group" aria-label={t("Kategoria", "Category")}>
                 {SALE_CATEGORIES.map((c) => (
                   <button key={c} type="button" className={category === c ? "active" : ""} onClick={() => setCategory(c)}>
                     {categoryLabel(c)}
@@ -463,11 +507,15 @@ export function TerminalPage() {
             disabled={!canCreate || action.busy}
             onClick={() => void createRequest()}
           >
-            {rxMode ? "Wystaw kod e-Recepty" : amountGrosze ? `Wystaw kod: ${formatPln(amountGrosze)}` : "Wpisz kwotę"}
+            {rxMode
+              ? t("Wystaw kod e-Recepty", "Create e-Prescription code")
+              : amountGrosze
+                ? t(`Wystaw kod: ${formatPln(amountGrosze)}`, `Create code: ${formatPln(amountGrosze)}`)
+                : t("Wpisz kwotę", "Enter amount")}
           </button>
           {state?.pendingRequest && (
             <button type="button" className="btn btn-ghost btn-block" onClick={showPendingRequest}>
-              Pokaż ostatni kod ponownie ({formatPln(state.pendingRequest.amountGrosze)})
+              {t("Pokaż ostatni kod ponownie", "Show last code again")} ({formatPln(state.pendingRequest.amountGrosze)})
             </button>
           )}
         </section>
@@ -476,16 +524,16 @@ export function TerminalPage() {
       {view.kind === "request" && (
         <section className="stack">
           <QrDisplay
-            caption={`Klient skanuje: ${formatPln(view.amountGrosze)} · ${categoryLabel(view.category)}`}
+            caption={`${t("Klient skanuje", "Customer scans")}: ${formatPln(view.amountGrosze)} · ${categoryLabel(view.category)}`}
             text={view.qrText}
             frameRawBytes={view.frameRawBytes}
             gossipRecordCount={view.gossipRecordCount}
           />
           <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => setView({ kind: "scan" })}>
-            Skanuj kod klienta
+            {t("Skanuj kod klienta", "Scan customer code")}
           </button>
           <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "form" })}>
-            Anuluj transakcję
+            {t("Anuluj transakcję", "Cancel transaction")}
           </button>
         </section>
       )}
@@ -494,10 +542,10 @@ export function TerminalPage() {
         <section className="stack">
           <QrScanner
             key={scanKey}
-            hint="Zeskanuj kod z telefonu klienta"
+            hint={t("Zeskanuj kod z telefonu klienta", "Scan the code on the customer’s phone")}
             onScan={(text) => void onReceiptScanned(text)}
           />
-          {action.busy && <p className="muted center">Weryfikuję podpisy offline…</p>}
+          {action.busy && <p className="muted center">{t("Weryfikuję podpisy offline…", "Verifying signatures offline…")}</p>}
           {action.error && (
             <button
               type="button"
@@ -507,11 +555,11 @@ export function TerminalPage() {
                 setScanKey((k) => k + 1);
               }}
             >
-              Skanuj ponownie
+              {t("Skanuj ponownie", "Scan again")}
             </button>
           )}
           <button type="button" className="btn btn-secondary btn-block" onClick={showPendingRequest}>
-            Wróć do kodu sklepu
+            {t("Wróć do kodu sklepu", "Back to shop code")}
           </button>
         </section>
       )}
@@ -521,28 +569,30 @@ export function TerminalPage() {
         return (
         <>
           <section className="card stack">
-            <p className="card-title-muted">Stan lokalny terminala</p>
+            <p className="card-title-muted">{t("Stan lokalny terminala", "Local terminal state")}</p>
             <div className="stats">
               <div className={state.crdt.wallets.length === 0 ? "stat-zero" : ""}>
                 <span className="stat-value">{state.crdt.wallets.length}</span>
-                <span className="stat-label">portfeli w CRDT</span>
+                <span className="stat-label">{t("portfeli w CRDT", "wallets in CRDT")}</span>
               </div>
               <div className={forkCount > 0 ? "stat-danger" : "stat-zero"}>
                 <span className="stat-value">{forkCount}</span>
-                <span className="stat-label">z flagą FORK</span>
+                <span className="stat-label">{t("z flagą FORK", "with FORK flag")}</span>
               </div>
               <div className={state.crdt.rxNullifiers.length === 0 ? "stat-zero" : ""}>
                 <span className="stat-value">{state.crdt.rxNullifiers.length}</span>
-                <span className="stat-label">zużytych e-Recept</span>
+                <span className="stat-label">{t("zużytych e-Recept", "used e-Prescriptions")}</span>
               </div>
               <div className={unsynced.length > 0 ? "stat-warn" : "stat-zero"}>
                 <span className="stat-value">{unsynced.length}</span>
-                <span className="stat-label">do synchronizacji</span>
+                <span className="stat-label">{t("do synchronizacji", "to sync")}</span>
               </div>
             </div>
             {flowEntries.length > 0 && (
               <div>
-                <p className="muted small">Przejścia klientów między dzielnicami (anonimowe):</p>
+                <p className="muted small">
+                  {t("Przejścia klientów między dzielnicami (anonimowe):", "Customer movements between districts (anonymous):")}
+                </p>
                 <ul className="flow-list">
                   {flowEntries.map(([key, count]) => {
                     const [from, to] = key.split("->").map(Number) as [number, number];
@@ -561,20 +611,31 @@ export function TerminalPage() {
               disabled={!online || action.busy || syncing || (unsynced.length === 0 && flowEntries.length === 0)}
               onClick={() => void sync()}
             >
-              {syncing ? "Synchronizuję…" : online ? "Synchronizuj z Centralą" : "Synchronizacja po powrocie sieci"}
+              {syncing
+                ? t("Synchronizuję…", "Syncing…")
+                : online
+                  ? t("Synchronizuj z Centralą", "Sync with central server")
+                  : t("Synchronizacja po powrocie sieci", "Sync when the network is back")}
             </button>
             {autoSync && (
               <p className={`small ${autoSync.ok ? "muted" : "text-warning"}`} role="status">
                 {autoSync.ok
-                  ? `Zsynchronizowano automatycznie o ${formatTime(autoSync.atMs)}`
-                  : `Automatyczna synchronizacja: próba o ${formatTime(autoSync.atMs)} nieudana, ponowię`}
+                  ? t(
+                      `Zsynchronizowano automatycznie o ${formatTime(autoSync.atMs)}`,
+                      `Synced automatically at ${formatTime(autoSync.atMs)}`,
+                    )
+                  : t(
+                      `Automatyczna synchronizacja: próba o ${formatTime(autoSync.atMs)} nieudana, ponowię`,
+                      `Automatic sync: attempt at ${formatTime(autoSync.atMs)} failed, will retry`,
+                    )}
               </p>
             )}
             {syncResult && (
               <p className="banner banner-success">
-                Zsynchronizowano: przyjęte {syncResult.acceptedReceipts}, duplikaty {syncResult.duplicateIgnored},
-                odrzucone {syncResult.invalidRejected}, nowe forki {syncResult.newForksDetected}, klony e-Recept{" "}
-                {syncResult.newRxClonesDetected}
+                {t(
+                  `Zsynchronizowano: przyjęte ${syncResult.acceptedReceipts}, duplikaty ${syncResult.duplicateIgnored}, odrzucone ${syncResult.invalidRejected}, nowe forki ${syncResult.newForksDetected}, klony e-Recept ${syncResult.newRxClonesDetected}`,
+                  `Synced: accepted ${syncResult.acceptedReceipts}, duplicates ${syncResult.duplicateIgnored}, rejected ${syncResult.invalidRejected}, new forks ${syncResult.newForksDetected}, e-Prescription clones ${syncResult.newRxClonesDetected}`,
+                )}
               </p>
             )}
           </section>
@@ -582,18 +643,22 @@ export function TerminalPage() {
           <section className="card">
             {log.length === 0 ? (
               <div className="section-head">
-                <p className="card-title-muted">Rejestr rozliczeniowy ({log.length})</p>
-                <span className="muted small">Brak transakcji.</span>
+                <p className="card-title-muted">
+                  {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
+                </p>
+                <span className="muted small">{t("Brak transakcji.", "No transactions.")}</span>
               </div>
             ) : (
               <>
-                <p className="card-title-muted">Rejestr rozliczeniowy ({log.length})</p>
+                <p className="card-title-muted">
+                  {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
+                </p>
                 <table className="log-table">
                   <thead>
                     <tr>
-                      <th>Godz.</th>
-                      <th>Kwota</th>
-                      <th>Kat.</th>
+                      <th>{t("Godz.", "Time")}</th>
+                      <th>{t("Kwota", "Amount")}</th>
+                      <th>{t("Kat.", "Cat.")}</th>
                       <th>Status</th>
                       <th>Sync</th>
                     </tr>
@@ -604,7 +669,7 @@ export function TerminalPage() {
                         <td>{formatTime(e.createdAtMs)}</td>
                         <td>{formatPln(e.amountGrosze)}</td>
                         <td>{categoryLabel(e.category)}</td>
-                        <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? "ODRZUCONO")}</td>
+                        <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? t("ODRZUCONO", "REJECTED"))}</td>
                         <td>{e.synced ? "✓" : "–"}</td>
                       </tr>
                     ))}
@@ -619,7 +684,7 @@ export function TerminalPage() {
                 disabled={action.busy}
                 onClick={() => void reset()}
               >
-                Reset punktu (demo)
+                {t("Reset punktu (demo)", "Reset point (demo)")}
               </button>
             )}
           </section>

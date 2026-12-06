@@ -36,7 +36,9 @@ import {
   formatPln,
   qrTextRawBytes,
 } from "../lib/format";
-import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
+import { nowSec, useAction, useLocalStorage, useNowSec, useOnline } from "../lib/hooks";
+import { certificateStatus, formatRemaining, type CertificateStatus } from "../lib/certificate";
+import { locale, t } from "../lib/i18n";
 import { getTrustAnchors, tryRefreshMerchantDirectory } from "../lib/trust";
 import { isDemoMode } from "../lib/roles";
 import {
@@ -65,6 +67,8 @@ export function ClientPage() {
   const [scanKey, setScanKey] = useState(0);
   const action = useAction();
   const online = useOnline();
+  // Odliczanie ważności certyfikatu: przerysowanie co minutę, nawet gdy ekran stoi otwarty.
+  useNowSec();
   const citizen = findDemoCitizen(profileId) ?? DEMO_CITIZENS[0]!;
   const wallet = record?.wallet ?? null;
 
@@ -184,8 +188,12 @@ export function ClientPage() {
     action.run(async () => {
       if (!wallet?.pendingTx) return;
       const ok = window.confirm(
-        "Anulować ostatnią transakcję?\n\nZrób to TYLKO, jeśli kasjer NIE zeskanował Twojego kodu " +
-          "(np. wystawił nowy kod). Kwota wróci do salda, a numer transakcji zostanie pominięty.",
+        t(
+          "Anulować ostatnią transakcję?\n\nZrób to TYLKO, jeśli kasjer NIE zeskanował Twojego kodu " +
+            "(np. wystawił nowy kod). Kwota wróci do salda, a numer transakcji zostanie pominięty.",
+          "Cancel the last transaction?\n\nDo this ONLY if the cashier did NOT scan your code " +
+            "(e.g. they created a new code). The amount returns to your balance and the transaction number is skipped.",
+        ),
       );
       if (!ok) return;
       await saveClientWallet(profileId, clientCancelPending(wallet));
@@ -222,7 +230,7 @@ export function ClientPage() {
   // -------------------------------------------------------------------------
 
   if (record === undefined) {
-    return <p className="muted center">Ładowanie portfela…</p>;
+    return <p className="muted center">{t("Ładowanie portfela…", "Loading wallet…")}</p>;
   }
 
   if (view.kind === "error") {
@@ -231,9 +239,14 @@ export function ClientPage() {
         kind="error"
         code={view.code}
         detail={view.detail}
-        actionLabel="Wróć"
+        actionLabel={t("Wróć", "Back")}
         onAction={() => setView({ kind: "home" })}
-      />
+      >
+        {/* Błąd na tym etapie zawsze poprzedza podpis płatności: saldo się nie zmieniło. */}
+        <p className="status-hint">
+          {t("Spokojnie — nic nie zostało pobrane z Twojego portfela.", "Don't worry — nothing was taken from your wallet.")}
+        </p>
+      </StatusScreen>
     );
   }
 
@@ -242,10 +255,10 @@ export function ClientPage() {
       <div className="stack">
         <QrScanner
           key={scanKey}
-          hint="Skieruj aparat na kod QR przy kasie"
+          hint={t("Skieruj aparat na kod QR przy kasie", "Point the camera at the QR code at the till")}
           onScan={(text) => void onScanned(text)}
         />
-        {action.busy && <p className="muted center">Sprawdzam podpis sklepu…</p>}
+        {action.busy && <p className="muted center">{t("Sprawdzam podpis sklepu…", "Checking the shop’s signature…")}</p>}
         {action.error && (
           <>
             <p className="banner banner-error">{action.error}</p>
@@ -257,12 +270,12 @@ export function ClientPage() {
                 setScanKey((k) => k + 1);
               }}
             >
-              Skanuj ponownie
+              {t("Skanuj ponownie", "Scan again")}
             </button>
           </>
         )}
         <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "home" })}>
-          Wróć
+          {t("Wróć", "Back")}
         </button>
       </div>
     );
@@ -275,19 +288,22 @@ export function ClientPage() {
     const canApprove = !isRx || selectedRxId !== undefined;
     return (
       <div className="stack confirm">
-        <p className="muted">Sprawdź, czy wszystko się zgadza</p>
+        <p className="muted">{t("Sprawdź, czy wszystko się zgadza", "Check that everything is correct")}</p>
         <div className="card confirm-card">
           <p className="confirm-merchant">{prompt.merchantName}</p>
           <p className="muted">
-            {prompt.districtName} · {categoryLabel(prompt.category)} · podpis sklepu zweryfikowany ✓
+            {prompt.districtName} · {categoryLabel(prompt.category)} ·{" "}
+            {t("podpis sklepu zweryfikowany ✓", "shop signature verified ✓")}
           </p>
           <p className="confirm-amount">{formatPln(prompt.amountGrosze)}</p>
         </div>
 
         {isRx && (
           <fieldset className="card rx-select">
-            <legend>Którą e-Receptę realizujesz?</legend>
-            {availableRx.length === 0 && <p className="text-warning">Brak aktywnych e-Recept w telefonie.</p>}
+            <legend>{t("Którą e-Receptę realizujesz?", "Which e-Prescription are you filling?")}</legend>
+            {availableRx.length === 0 && <p className="text-warning">
+                {t("Brak aktywnych e-Recept w telefonie.", "No active e-Prescriptions on this phone.")}
+              </p>}
             {availableRx.map((rx) => (
               <label key={rx.prescriptionId} className="rx-option">
                 <input
@@ -312,14 +328,17 @@ export function ClientPage() {
           disabled={action.busy || !canApprove}
           onClick={() => void approve(prompt)}
         >
-          {isRx ? "Zatwierdź realizację" : `Zapłać ${formatPln(prompt.amountGrosze)}`}
+          {isRx
+            ? t("Zatwierdź realizację", "Confirm dispensing")
+            : t(`Zapłać ${formatPln(prompt.amountGrosze)}`, `Pay ${formatPln(prompt.amountGrosze)}`)}
         </button>
         <button type="button" className="btn btn-secondary btn-block" onClick={() => setView({ kind: "home" })}>
-          Odrzuć
+          {t("Odrzuć", "Decline")}
         </button>
         {demo && (
           <p className="muted small">
-            Kod sklepu: {prompt.frameRawBytes} B · Gossip: {prompt.gossipRecordCount} wpisów
+            {t("Kod sklepu", "Shop code")}: {prompt.frameRawBytes} B · Gossip: {prompt.gossipRecordCount}{" "}
+            {t("wpisów", "entries")}
           </p>
         )}
       </div>
@@ -330,38 +349,39 @@ export function ClientPage() {
     return (
       <div className="stack">
         <QrDisplay
-          caption="Pokaż ten kod kasjerowi"
+          caption={t("Pokaż ten kod kasjerowi", "Show this code to the cashier")}
           text={view.qrText}
           frameRawBytes={view.frameRawBytes}
         />
         <p className="center">{view.title}</p>
         <button type="button" className="btn btn-primary btn-block" onClick={() => setView({ kind: "home" })}>
-          Gotowe
+          {t("Gotowe", "Done")}
         </button>
       </div>
     );
   }
 
   // --- Ekran główny ---------------------------------------------------------
-  const now = nowSec();
-  const expired = wallet ? wallet.validUntilSec <= now : false;
+  const cert = wallet ? certificateStatus(wallet.validUntilSec, nowSec()) : null;
+  const expired = cert?.kind === "expired";
   const balance = wallet ? wallet.maxTotalGrosze - wallet.cumulativeSpentGrosze : 0;
 
   return (
     <div className="stack">
       {wallet ? (
-        <section className="card wallet-card" aria-label="Portfel offline">
+        <section className="card wallet-card" aria-label={t("Portfel offline", "Offline wallet")}>
           <div className="wallet-head">
             <span className="wallet-label">
               <span className="wallet-flag" aria-hidden="true" />
-              <span>Saldo offline</span>
+              <span>{t("Saldo offline", "Offline balance")}</span>
             </span>
             <span className="wallet-owner">{citizen.displayName}</span>
           </div>
           <p className="balance">{formatPln(balance)}</p>
           <p className={expired ? "wallet-meta text-danger" : "wallet-meta"}>
-            {expired ? "Certyfikat wygasł " : "Certyfikat ważny do "}
-            {formatDateTime(wallet.validUntilSec)} · limit {formatPln(wallet.maxTxGrosze)} / transakcję
+            {expired ? t("Certyfikat wygasł ", "Certificate expired ") : t("Certyfikat ważny do ", "Certificate valid until ")}
+            {formatDateTime(wallet.validUntilSec)} · {t("limit", "limit")} {formatPln(wallet.maxTxGrosze)} /{" "}
+            {t("transakcję", "transaction")}
           </p>
           {wallet.prescriptions.length > 0 && (
             <ul className="rx-list">
@@ -371,7 +391,8 @@ export function ClientPage() {
                     <path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="currentColor" />
                   </svg>
                   <span>
-                    {rx.drugLabel} — 0 PLN {rx.dispensed ? "(zrealizowana)" : "(aktywna)"}
+                    {rx.drugLabel} — 0 PLN{" "}
+                    {rx.dispensed ? t("(zrealizowana)", "(dispensed)") : t("(aktywna)", "(active)")}
                   </span>
                 </li>
               ))}
@@ -380,12 +401,17 @@ export function ClientPage() {
         </section>
       ) : (
         <section className="card stack">
-          <p className="card-title">Brak aktywnego portfela offline</p>
-          <p className="muted">Pobierz 7-dniowy certyfikat online, aby płacić bez sieci i prądu.</p>
+          <p className="card-title">{t("Brak aktywnego portfela offline", "No active offline wallet")}</p>
+          <p className="muted">
+            {t(
+              "Pobierz 7-dniowy certyfikat online, aby płacić bez sieci i prądu.",
+              "Download the 7-day certificate online to pay without network or power.",
+            )}
+          </p>
           {!demo && (
             <label className="field">
               {/* W produkcji tożsamość potwierdza logowanie do mObywatela; tu wybór profilu testowego. */}
-              <span>Tożsamość (symulacja logowania mObywatelem)</span>
+              <span>{t("Tożsamość (symulacja logowania mObywatelem)", "Identity (simulated mObywatel login)")}</span>
               <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
                 {DEMO_CITIZENS.map((c) => (
                   <option key={c.profileId} value={c.profileId}>
@@ -401,9 +427,24 @@ export function ClientPage() {
             disabled={!online || action.busy}
             onClick={() => void issue()}
           >
-            {online ? "Pobierz certyfikat (online)" : "Brak internetu — nie można pobrać"}
+            {online
+              ? t("Pobierz certyfikat (online)", "Download certificate (online)")
+              : t("Brak internetu — pobierzesz go po powrocie sieci", "No internet — download it when the connection is back")}
           </button>
         </section>
+      )}
+
+      {wallet && cert && (
+        <WalletNotice cert={cert} online={online} busy={action.busy} onRenew={() => void issue()} />
+      )}
+      {!wallet && !online && (
+        <p className="notice notice-calm" role="status">
+          <strong className="notice-title">{t("Spokojnie, to nic pilnego", "Don’t worry, this can wait")}</strong>
+          {t(
+            "Certyfikat pobierzesz, gdy tylko złapiesz zasięg — wystarczy chwila połączenia.",
+            "You can download the certificate as soon as you get a signal — a moment online is enough.",
+          )}
+        </p>
       )}
 
       {action.error && <p className="banner banner-error">{action.error}</p>}
@@ -421,21 +462,21 @@ export function ClientPage() {
           <path d="M3.25 6v1.63a.62.62 0 1 1-1.25 0V7c0-.41 0-.74.01-1 .01-.33.03-.57.07-.78a4 4 0 0 1 3.14-3.14c.21-.04.45-.06.78-.07.26-.01.59-.01 1-.01h.63a.62.62 0 1 1 0 1.25H6A2.75 2.75 0 0 0 3.25 6Zm0 12v-1.63a.62.62 0 1 0-1.25 0V17c0 .41 0 .74.01 1 .01.33.03.57.07.78a4 4 0 0 0 3.14 3.14c.21.04.45.06.78.07.26.01.59.01 1 .01h.63a.62.62 0 1 0 0-1.25H6A2.75 2.75 0 0 1 3.25 18ZM21.99 6c.01.26.01.59.01 1v.63a.62.62 0 1 1-1.25 0V6A2.75 2.75 0 0 0 18 3.25h-1.63a.62.62 0 1 1 0-1.25H17c.41 0 .74 0 1 .01.33.01.57.03.78.07a4 4 0 0 1 3.14 3.14c.04.21.06.45.07.78ZM20.75 18v-1.63a.62.62 0 1 1 1.25 0V17c0 .41 0 .74-.01 1a4 4 0 0 1-3.21 3.92c-.21.04-.45.06-.78.07-.26.01-.59.01-1 .01h-.63a.62.62 0 1 1 0-1.25H18A2.75 2.75 0 0 0 20.75 18Z" fill="currentColor" />
         </svg>
         {/* U+2011: łącznik niełamiący — przycisk nie łamie się jako „e-” / „Receptę” */}
-        <span>Zapłać / Realizuj e{"\u2011"}Receptę</span>
+        <span>{t("Zapłać / Realizuj e\u2011Receptę", "Pay / Fill e\u2011Prescription")}</span>
       </button>
 
       {wallet?.pendingTx && (
         <section className="card pending-card">
-          <p className="muted">Ostatni kod</p>
+          <p className="muted">{t("Ostatni kod", "Last code")}</p>
           <p>
             {wallet.pendingTx.merchantName} · <strong>{formatPln(wallet.pendingTx.amountGrosze)}</strong>
           </p>
           <div className="row">
             <button type="button" className="btn btn-secondary" onClick={showPendingAgain}>
-              Pokaż kod ponownie
+              {t("Pokaż kod ponownie", "Show code again")}
             </button>
             <button type="button" className="btn btn-ghost" disabled={action.busy} onClick={() => void cancelPending()}>
-              Anuluj (wycofaj numer tx)
+              {t("Anuluj (wycofaj numer tx)", "Cancel (withdraw tx number)")}
             </button>
           </div>
         </section>
@@ -443,11 +484,13 @@ export function ClientPage() {
 
       {!demo && wallet && (
         <details className="card">
-          <summary>Zarządzaj portfelem</summary>
+          <summary>{t("Zarządzaj portfelem", "Manage wallet")}</summary>
           <div className="stack">
             <p className="muted small">
-              Zmieniasz telefon? Zwróć certyfikat, póki działa internet. Dopiero wtedy pobierzesz go na nowym
-              urządzeniu.
+              {t(
+                "Zmieniasz telefon? Zwróć certyfikat, póki działa internet. Dopiero wtedy pobierzesz go na nowym urządzeniu.",
+                "Changing phones? Return the certificate while the internet works. Only then can you download it on the new device.",
+              )}
             </p>
             <button
               type="button"
@@ -455,13 +498,18 @@ export function ClientPage() {
               disabled={!online || action.busy}
               onClick={() => {
                 if (
-                  window.confirm("Zwrócić certyfikat? Na tym telefonie nie zapłacisz, dopóki nie pobierzesz nowego.")
+                  window.confirm(
+                    t(
+                      "Zwrócić certyfikat? Na tym telefonie nie zapłacisz, dopóki nie pobierzesz nowego.",
+                      "Return the certificate? You won’t be able to pay on this phone until you download a new one.",
+                    ),
+                  )
                 ) {
                   void revoke();
                 }
               }}
             >
-              Zwróć certyfikat (zmiana telefonu)
+              {t("Zwróć certyfikat (zmiana telefonu)", "Return certificate (changing phones)")}
             </button>
           </div>
         </details>
@@ -469,10 +517,10 @@ export function ClientPage() {
 
       {demo && (
         <details className="card demo-panel">
-          <summary>Panel demo</summary>
+          <summary>{t("Panel demo", "Demo panel")}</summary>
           <div className="stack">
             <label className="field">
-              <span>Profil obywatela</span>
+              <span>{t("Profil obywatela", "Citizen profile")}</span>
               <select value={profileId} onChange={(e) => setProfileId(e.target.value as DemoProfileId)}>
                 {DEMO_CITIZENS.map((c) => (
                   <option key={c.profileId} value={c.profileId}>
@@ -489,7 +537,7 @@ export function ClientPage() {
                 disabled={!online || action.busy}
                 onClick={() => void issue()}
               >
-                {wallet ? "Odnów certyfikat" : "Pobierz certyfikat"}
+                {wallet ? t("Odnów certyfikat", "Renew certificate") : t("Pobierz certyfikat", "Download certificate")}
               </button>
               <button
                 type="button"
@@ -497,7 +545,7 @@ export function ClientPage() {
                 disabled={!online || !wallet || action.busy}
                 onClick={() => void revoke()}
               >
-                Zwróć certyfikat
+                {t("Zwróć certyfikat", "Return certificate")}
               </button>
             </div>
 
@@ -508,7 +556,7 @@ export function ClientPage() {
                 disabled={!wallet || action.busy}
                 onClick={() => void takeSnapshot()}
               >
-                Zapisz stan (snapshot)
+                {t("Zapisz stan (snapshot)", "Save state (snapshot)")}
               </button>
               <button
                 type="button"
@@ -516,13 +564,13 @@ export function ClientPage() {
                 disabled={!record?.rollbackSnapshot || action.busy}
                 onClick={() => void simulateRollback()}
               >
-                Symuluj Rollback + usuń Gossip
+                {t("Symuluj Rollback + usuń Gossip", "Simulate rollback + drop Gossip")}
               </button>
             </div>
             {record?.rollbackSnapshot && (
               <p className="muted small">
-                Snapshot z {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString("pl-PL")}: tx_seq{" "}
-                {record.rollbackSnapshot.state.txSeq}, wydane{" "}
+                {t("Snapshot z", "Snapshot from")} {new Date(record.rollbackSnapshot.takenAtMs).toLocaleTimeString(locale())}:
+                tx_seq {record.rollbackSnapshot.state.txSeq}, {t("wydane", "spent")}{" "}
                 {formatPln(record.rollbackSnapshot.state.cumulativeSpentGrosze)}
               </p>
             )}
@@ -537,13 +585,92 @@ export function ClientPage() {
                 <dd>{formatPln(wallet.cumulativeSpentGrosze)}</dd>
                 <dt>prev_tx_hash</dt>
                 <dd>{wallet.prevTxHashHex}</dd>
-                <dt>Niesiony Gossip</dt>
-                <dd>{wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : "brak"}</dd>
+                <dt>{t("Niesiony Gossip", "Carried Gossip")}</dt>
+                <dd>{wallet.carriedGossipB64Url ? `${b64UrlRawBytes(wallet.carriedGossipB64Url)} B` : t("brak", "none")}</dd>
               </dl>
             )}
           </div>
         </details>
       )}
     </div>
+  );
+}
+
+/**
+ * Pod saldem: przypomnienie o ważności certyfikatu (≤ 48 h i po wygaśnięciu, z odnowieniem online)
+ * albo spokojny komunikat, że portfel działa także bez internetu.
+ */
+function WalletNotice({
+  cert,
+  online,
+  busy,
+  onRenew,
+}: {
+  cert: CertificateStatus;
+  online: boolean;
+  busy: boolean;
+  onRenew: () => void;
+}) {
+  if (cert.kind === "ok") {
+    return (
+      <p className="notice notice-calm" role="status">
+        {online ? (
+          <>
+            <strong className="notice-title">{t("Jesteś przygotowany", "You’re prepared")}</strong>
+            {t(
+              `Jeśli zabraknie internetu lub prądu, nadal zapłacisz w punktach mTarczy. Certyfikat ważny jeszcze ${formatRemaining(cert.secondsLeft)}.`,
+              `If the internet or power goes out, you can still pay at mTarcza points. Certificate valid for ${formatRemaining(cert.secondsLeft)} more.`,
+            )}
+          </>
+        ) : (
+          <>
+            <strong className="notice-title">
+              {t("Spokojnie — brak internetu nie przeszkadza", "Don’t worry — no internet is not a problem")}
+            </strong>
+            {t(
+              "Płacisz kodem QR w punktach mTarczy. Saldo i e-Recepty są zapisane w tym telefonie.",
+              "Pay with a QR code at mTarcza points. Your balance and e-Prescriptions are stored on this phone.",
+            )}
+          </>
+        )}
+      </p>
+    );
+  }
+
+  const expired = cert.kind === "expired";
+  return (
+    <section className={`notice ${expired ? "notice-danger" : "notice-warning"}`} role="alert">
+      <strong className="notice-title">
+        {expired
+          ? t("Certyfikat wygasł — płatności offline są wstrzymane", "Certificate expired — offline payments are paused")
+          : t(
+              `Certyfikat wygasa za ${formatRemaining(cert.secondsLeft)}`,
+              `Certificate expires in ${formatRemaining(cert.secondsLeft)}`,
+            )}
+      </strong>
+      <span>
+        {online
+          ? expired
+            ? t("Odnów go teraz — to zajmie chwilę.", "Renew it now — it only takes a moment.")
+            : t(
+                "Odnów go teraz, póki masz internet — bez ważnego certyfikatu nie zapłacisz offline.",
+                "Renew it now while you have internet — without a valid certificate you can’t pay offline.",
+              )
+          : expired
+            ? t(
+                "Odnowisz go, gdy tylko wróci internet — wystarczy chwila połączenia.",
+                "You can renew it as soon as the internet is back — a moment online is enough.",
+              )
+            : t(
+                "Odnów go, gdy tylko złapiesz internet. Do tego czasu płacisz normalnie.",
+                "Renew it as soon as you get online. Until then, you can pay as usual.",
+              )}
+      </span>
+      {online && (
+        <button type="button" className="btn btn-secondary btn-block btn-renew" disabled={busy} onClick={onRenew}>
+          {expired ? t("Odnów certyfikat", "Renew certificate") : t("Odnów teraz", "Renew now")}
+        </button>
+      )}
+    </section>
   );
 }

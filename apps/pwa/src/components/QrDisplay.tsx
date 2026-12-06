@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { QR_FRAME_MAX_RAW_BYTES } from "@mtarcza/core";
 import { useWakeLock } from "../lib/hooks";
+import { t } from "../lib/i18n";
 
 export interface QrDisplayProps {
   /** Pełny tekst `MT1:...`. */
@@ -56,19 +57,24 @@ export function QrDisplay({ text, frameRawBytes, gossipRecordCount, caption }: Q
     <div className="qr-display">
       {caption && <p className="qr-caption">{caption}</p>}
       <div className="qr-frame">
-        <canvas ref={canvasRef} aria-label="Kod QR transakcji" role="img" />
+        <canvas ref={canvasRef} aria-label={t("Kod QR transakcji", "Transaction QR code")} role="img" />
       </div>
-      {renderError && <p className="text-danger">Nie udało się narysować kodu: {renderError}</p>}
+      {renderError && <p className="text-danger">
+          {t("Nie udało się narysować kodu", "Could not draw the code")}: {renderError}
+        </p>}
       <p className={`qr-stats ${overBudget ? "text-danger" : ""}`}>
         QrFrame: {frameRawBytes} B
-        {gossipRecordCount !== undefined && <> | Gossip: {gossipRecordCount} wpisów</>}
-        {overBudget && <> (ponad budżet {QR_FRAME_MAX_RAW_BYTES} B!)</>}
+        {gossipRecordCount !== undefined && <> | Gossip: {gossipRecordCount} {t("wpisów", "entries")}</>}
+        {overBudget && <> ({t("ponad budżet", "over budget")} {QR_FRAME_MAX_RAW_BYTES} B!)</>}
       </p>
       <details className="qr-fallback">
-        <summary>Brak kamery? Skopiuj kod jako tekst ({text.length} znaków)</summary>
+        <summary>
+          {t("Brak kamery? Skopiuj kod jako tekst", "No camera? Copy the code as text")} ({text.length}{" "}
+          {t("znaków", "characters")})
+        </summary>
         <textarea id="qr-text-fallback" readOnly value={text} rows={4} onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className="btn btn-secondary" onClick={copy}>
-          {copied ? "Skopiowano ✓" : "Kopiuj tekst kodu"}
+          {copied ? t("Skopiowano ✓", "Copied ✓") : t("Kopiuj tekst kodu", "Copy code text")}
         </button>
       </details>
     </div>

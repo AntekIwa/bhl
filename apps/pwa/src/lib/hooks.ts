@@ -55,6 +55,16 @@ export function useAction(): {
 
 export const nowSec = () => Math.floor(Date.now() / 1000);
 
+/** Bieżący czas (s), odświeżany co `intervalMs`: odliczanie ważności certyfikatu na otwartym ekranie. */
+export function useNowSec(intervalMs = 60_000): number {
+  const [now, setNow] = useState(nowSec);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(nowSec()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
 /**
  * Nie pozwala wygasić ekranu, póki `active` (Screen Wake Lock API): klient stoi w kolejce z kodem QR,
  * kasjer celuje kamerą. Przeglądarka zdejmuje blokadę, gdy karta schodzi w tło, więc po powrocie

@@ -14,6 +14,7 @@ import {
   type MerchantContext,
   type TrustAnchors,
 } from "@mtarcza/core";
+import { t } from "./i18n";
 import { enrollMerchant, fetchMerchantDirectory } from "./api";
 import { loadMerchantDirectory, loadTerminalKey, saveMerchantDirectory, saveTerminalKey } from "../storage/db";
 
@@ -51,7 +52,12 @@ export async function tryRefreshMerchantDirectory(): Promise<void> {
 
 export class TerminalNotActivatedError extends Error {
   constructor(readonly merchantId: number) {
-    super(`Terminal punktu ${merchantId} nie jest aktywowany na tym urządzeniu`);
+    super(
+      t(
+        `Terminal punktu ${merchantId} nie jest aktywowany na tym urządzeniu`,
+        `The terminal of point ${merchantId} is not activated on this device`,
+      ),
+    );
     this.name = "TerminalNotActivatedError";
   }
 }
