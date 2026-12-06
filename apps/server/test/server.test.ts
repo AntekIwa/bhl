@@ -251,7 +251,7 @@ describe("Katalog i aktywacja terminali", () => {
     for (let i = 0; i < 5; i++) expect((await enroll(5, "AAAA-AAAA", await newPubkey())).statusCode).toBe(403);
     expect((await enroll(5, guessed, await newPubkey())).statusCode).toBe(403);
 
-    expect((await enroll(9, guessed, await newPubkey())).statusCode).toBe(404);
+    expect((await enroll(DEMO_MERCHANTS.length + 1, guessed, await newPubkey())).statusCode).toBe(404);
     expect((await enroll(6, await issueActivationCode(6), "nie-klucz")).statusCode).toBe(400);
   });
 
@@ -264,7 +264,7 @@ describe("Katalog i aktywacja terminali", () => {
     await issueActivationCode(6);
     const res = await app.inject({ method: "GET", url: "/api/admin/merchants", headers: STAFF_AUTH });
     const status = res.json<AdminMerchantsResponse>().merchants;
-    expect(status).toHaveLength(6);
+    expect(status).toHaveLength(DEMO_MERCHANTS.length);
     expect(status.find((m) => m.merchantId === 1)).toMatchObject({ enrolledAtSec: clock, activationCodeExpiresAtSec: null });
     expect(status.find((m) => m.merchantId === 6)).toMatchObject({ enrolledAtSec: null });
     expect(status.find((m) => m.merchantId === 6)!.activationCodeExpiresAtSec).toBeGreaterThan(clock);
@@ -837,7 +837,7 @@ describe("POST /api/sync + telemetria (CUJ 4)", () => {
     });
     expect(batchRes.statusCode).toBe(200);
     const batch = batchRes.json<BatchActivationCodesResponse>();
-    expect(batch.codes.map((c) => c.merchantId)).toEqual([2, 3, 4, 5, 6]);
+    expect(batch.codes.map((c) => c.merchantId)).toEqual(DEMO_MERCHANTS.map((m) => m.merchantId).filter((id) => id !== 1));
 
     // Użyj kodu z batcha do aktywacji punktu 2 i zrób transakcję
     const keys2 = await generateDeviceKeyPair();

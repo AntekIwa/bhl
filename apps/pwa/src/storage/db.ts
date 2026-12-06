@@ -4,7 +4,7 @@
 // - client_wallet            klucz = profileId (demo: kilka portfeli na jednym urządzeniu, np. Oszust + Uczciwy
 //                            Klient na jednym laptopie). Klucz prywatny CryptoKey (extractable: false) trzymany
 //                            przez structured clone — nigdy w snapshocie rollbacku.
-// - terminal_states          keyPath = merchantId (stan każdego z 6 punktów demo jest odizolowany).
+// - terminal_states          keyPath = merchantId (stan każdego z punktów demo jest odizolowany).
 // - terminal_settlement_log  autoIncrement, indeks po merchantId — pełny rejestr rozliczeniowy, bez ewikcji.
 // - merchant_directory       keyPath = merchantId — katalog kluczy publicznych AKTYWOWANYCH terminali, pobierany
 //                            z Centrali (GET /api/merchants/directory) i cache'owany na czas blackoutu.

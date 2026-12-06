@@ -39,6 +39,10 @@ export interface DemoDistrict {
 export const DEMO_DISTRICTS: readonly DemoDistrict[] = [
   { districtId: 1, name: "Mokotów" },
   { districtId: 2, name: "Wola" },
+  { districtId: 3, name: "Śródmieście" },
+  { districtId: 4, name: "Praga-Południe" },
+  { districtId: 5, name: "Ursynów" },
+  { districtId: 6, name: "Bielany" },
 ];
 
 /**
@@ -55,6 +59,18 @@ export const DEMO_MERCHANTS: readonly DemoMerchant[] = [
   { merchantId: 4, name: "Apteka Wola", merchantType: "PHARMACY", districtId: 2, districtName: "Wola" },
   { merchantId: 5, name: "Market Wola", merchantType: "GROCERY", districtId: 2, districtName: "Wola" },
   { merchantId: 6, name: "Punkt Wody", merchantType: "WATER_POINT", districtId: 2, districtName: "Wola" },
+  { merchantId: 7, name: "Apteka Śródmieście", merchantType: "PHARMACY", districtId: 3, districtName: "Śródmieście" },
+  { merchantId: 8, name: "Sklep Centralny", merchantType: "GROCERY", districtId: 3, districtName: "Śródmieście" },
+  { merchantId: 9, name: "Punkt Wody Śródmieście", merchantType: "WATER_POINT", districtId: 3, districtName: "Śródmieście" },
+  { merchantId: 10, name: "Apteka Grochów", merchantType: "PHARMACY", districtId: 4, districtName: "Praga-Południe" },
+  { merchantId: 11, name: "Sklep Saska Kępa", merchantType: "GROCERY", districtId: 4, districtName: "Praga-Południe" },
+  { merchantId: 12, name: "Piekarnia Kamionek", merchantType: "BAKERY", districtId: 4, districtName: "Praga-Południe" },
+  { merchantId: 13, name: "Apteka Kabaty", merchantType: "PHARMACY", districtId: 5, districtName: "Ursynów" },
+  { merchantId: 14, name: "Market Ursynów", merchantType: "GROCERY", districtId: 5, districtName: "Ursynów" },
+  { merchantId: 15, name: "Punkt Wody Natolin", merchantType: "WATER_POINT", districtId: 5, districtName: "Ursynów" },
+  { merchantId: 16, name: "Apteka Bielany", merchantType: "PHARMACY", districtId: 6, districtName: "Bielany" },
+  { merchantId: 17, name: "Sklep Marymont", merchantType: "GROCERY", districtId: 6, districtName: "Bielany" },
+  { merchantId: 18, name: "Piekarnia Wawrzyszew", merchantType: "BAKERY", districtId: 6, districtName: "Bielany" },
 ];
 
 export function findDemoMerchant(merchantId: number): DemoMerchant | undefined {

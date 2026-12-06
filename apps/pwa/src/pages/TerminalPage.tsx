@@ -3,7 +3,7 @@
 // Przepływ (Technical Plan §3, Kroki 1 i 3):
 //   formularz (kwota + kategoria / tryb e-Recepty) -> QR #1 -> skan QR #2 klienta
 //   -> ZIELONY ekran (dla apteki z nazwą leku) albo CZERWONY z kodem ErrorCode.
-// Stan każdego z 6 punktów demo jest odizolowany w IndexedDB (partycja po merchantId).
+// Stan każdego z punktów demo jest odizolowany w IndexedDB (partycja po merchantId).
 // Punkt trzeba raz aktywować online kodem ze sztabu: telefon generuje własną parę kluczy
 // (extractable: false), a Centrala rejestruje klucz publiczny. Bez aktywacji terminal nie podpisze
 // kodu QR ani paczki rozliczeniowej.

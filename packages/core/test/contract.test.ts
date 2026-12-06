@@ -5,6 +5,7 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CA_KEY_JWK,
   DEMO_CITIZENS,
+  DEMO_DISTRICTS,
   DEMO_MERCHANTS,
   ErrorCode,
   ProductCategory,
@@ -42,9 +43,12 @@ describe("seed.ts", () => {
     expect(await signVerifyRoundtrip(DEMO_CA_KEY_JWK, raw)).toBe(true);
   });
 
-  it("6 punktów w 2 dzielnicach; seed nie zawiera kluczy terminali", () => {
-    expect(DEMO_MERCHANTS.map((m) => m.merchantId)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(new Set(DEMO_MERCHANTS.map((m) => m.districtId))).toEqual(new Set([1, 2]));
+  it("18 punktów w 6 dzielnicach; seed nie zawiera kluczy terminali", () => {
+    expect(DEMO_MERCHANTS.map((m) => m.merchantId)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(new Set(DEMO_MERCHANTS.map((m) => m.districtId))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+    for (const m of DEMO_MERCHANTS) {
+      expect(DEMO_DISTRICTS.find((d) => d.districtId === m.districtId)?.name).toBe(m.districtName);
+    }
     for (const m of DEMO_MERCHANTS) {
       expect(m).not.toHaveProperty("privateKeyJwk");
       expect(m).not.toHaveProperty("pubkeyB64Url");

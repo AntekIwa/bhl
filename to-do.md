@@ -40,18 +40,3 @@ slajdzie.
   w `active_leases`. Zamyka to najtańszy atak, czyli portfele podpisane jawnym kluczem CA.
 - [ ] **Rate limit** na `/api/certificates/*`.
 
-## 4. Prezentacja (warto)
-
-- [ ] **Slajd lub fragment o bezpieczeństwie:**
-  - co znaleźliśmy i naprawiliśmy: obejście logowania sztabu, nieograniczone portfele przez odnowienie
-    i zmianę telefonu;
-  - co świadomie zostaje na później: klucz CA w HSM, logowanie mObywatela, pseudonim osoby w certyfikacie
-    (opcja 3b z `loka.md`).
-
-  Jury zwykle docenia uczciwie pokazane kompromisy.
-- [ ] **Przygotować odpowiedzi na pytania, które padną:**
-  - Co, jeśli ktoś zna mój PESEL? → problem 4 z `PILNE.md` i logowanie mObywatela.
-  - Ile może ukraść oszust? → 2× limit przy zmianie telefonu, a podwójne wydanie jest wykrywane po
-    synchronizacji i windykowane.
-  - Co z kluczem CA w repozytorium? → wersja demo, w produkcji HSM.
-- [ ] **Zaktualizować `docs/SECURITY_AND_TRADEOFFS.md`:** dopisać naprawione luki do sekcji „Wdrożone”.
