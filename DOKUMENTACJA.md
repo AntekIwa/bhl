@@ -8,17 +8,17 @@ przed podwójnym wydaniem zapewnia *Piggyback Gossip*: telefony klientów przy o
 ostrzeżenia o oszustach. Po powrocie sieci Centrala rozlicza sklepy, wykrywa nadużycia i pokazuje sztabowi kryzysowemu
 obraz sytuacji: co się kończy, w której dzielnicy i dokąd przemieszczają się ludzie.
 
-Ten dokument zbiera w jednym miejscu opis rozwiązania, użytych technologii, architektury, protokołu, bezpieczeństwa,
-testów i uruchomienia. Szczegółowe analizy są w dokumentach podlinkowanych w [sekcji 13](#13-dokumenty-szczegółowe).
+Ten dokument jest wymaganą dokumentacją projektu. Wykorzystane rozwiązania opisują sekcje 2 i 5–10, a wykorzystane
+technologie sekcja 4. Dokument opisuje też testy, uruchomienie i ograniczenia prototypu. Szczegółowe analizy są w dokumentach podlinkowanych w [sekcji 13](#13-dokumenty-szczegółowe).
 
 ---
 
 ## Spis treści
 
 1. [Problem](#1-problem)
-2. [Rozwiązanie w skrócie](#2-rozwiązanie-w-skrócie)
+2. [Wykorzystane rozwiązania (w skrócie)](#2-wykorzystane-rozwiązania-w-skrócie)
 3. [Role i kluczowe scenariusze](#3-role-i-kluczowe-scenariusze)
-4. [Technologie](#4-technologie)
+4. [Wykorzystane technologie](#4-wykorzystane-technologie)
 5. [Architektura](#5-architektura)
 6. [Protokół transakcji offline](#6-protokół-transakcji-offline)
 7. [Gossip i CRDT](#7-gossip-i-crdt)
@@ -47,7 +47,7 @@ Problemy, na które odpowiada mTarcza:
   zasilaniem awaryjnym. Terminale nie wymieniają się informacjami o nadużyciach i nie obsługują recept.
 - **Brak obrazu sytuacji:** po 2–4 godzinach padają stacje bazowe i sztab nie wie, gdzie kończą się woda i leki.
 
-## 2. Rozwiązanie w skrócie
+## 2. Wykorzystane rozwiązania (w skrócie)
 
 | Cecha | Jak to działa |
 | --- | --- |
@@ -88,7 +88,7 @@ Rollback portfela).
 4. **Powrót sieci:** terminale same wysyłają paragony. Centrala rozlicza sklepy i wykrywa nadużycia, których nie złapano
    offline. Panel sztabu pokazuje alerty z parą podpisanych paragonów jako dowodem.
 
-## 4. Technologie
+## 4. Wykorzystane technologie
 
 | Obszar | Technologia | Dlaczego |
 | --- | --- | --- |
@@ -260,7 +260,7 @@ Endpointy sztabu wymagają nagłówka `Authorization: Bearer <MTARCZA_STAFF_TOKE
 | Wyciek danych osobowych i medycznych | W kodach QR tylko skróty. Testy audytują bajty QR pod kątem PESEL-u, numeru konta i nazwy leku. Mapowanie portfel → osoba istnieje wyłącznie w Centrali. |
 | Pomyłka ról w stresie | Każda rola ma tylko swój ekran. Narzędzia ataku są dostępne wyłącznie w trybie prezentera. |
 
-Znane ograniczenia prototypu i planowane poprawki: [SECURITY_AND_TRADEOFFS.md, sekcja 4](./SECURITY_AND_TRADEOFFS.md#4-zabezpieczenia-wdrożone-w-mvp-i-znane-ograniczenia).
+Znane ograniczenia prototypu i planowane poprawki: [SECURITY_AND_TRADEOFFS.md, sekcja 4](./docs/SECURITY_AND_TRADEOFFS.md#4-zabezpieczenia-wdrożone-w-mvp-i-znane-ograniczenia).
 
 ## 10. Projekt interfejsu
 
@@ -286,17 +286,17 @@ Interfejs jest projektowany pod sytuację stresową i starsze osoby:
 | Fizyczny telefon | `npm run test:device` | Most przez `adb` z konsolą weryfikującą prawdziwe kody QR skanowane telefonem. |
 | Statyczne | `npm run typecheck`, `npm run lint`, `npm run format:check` | Typy, ESLint, Prettier. |
 
-Wszystkie warstwy uruchamia CI na GitHub Actions przy każdym pushu. Opis frameworka testowego: [tests/README.md](../tests/README.md).
+Wszystkie warstwy uruchamia CI na GitHub Actions przy każdym pushu. Opis frameworka testowego: [tests/README.md](./tests/README.md).
 
 ### Symulacje
 
 - **Model Monte Carlo** (`simulation/`, Python) to miasto w 10-godzinnym blackoucie, 100 powtórzeń na wariant. Gossip
   przy kasie zmniejsza stratę na oszusta o **94%** (z 2 893 zł do 167 zł). Łapie 100% oszustów i daje 0 fałszywych
   blokad. Mijanki Bluetooth na ulicy dodatkowo zmniejszają stratę, ale kosztem do 11 punktów procentowych baterii u
-  każdego użytkownika, dlatego zostały odrzucone. Wyniki: [simulation/wnioski.md](../simulation/wnioski.md).
+  każdego użytkownika, dlatego zostały odrzucone. Wyniki: [simulation/wnioski.md](./simulation/wnioski.md).
 - **Symulacja klientów na działającej aplikacji** (`scripts/simulate-clients.ts`) używa prawdziwego kodu, podpisów i
   API. Centrala wykrywa **100% nadużyć bez fałszywych alarmów**. Oszust seryjny jest blokowany przy kasie średnio po 4,7
-  ataku, a kloner recept po 2,2 próby. Wyniki i ograniczenia: [Wnioski.md](../Wnioski.md).
+  ataku, a kloner recept po 2,2 próby. Wyniki i ograniczenia: [Wnioski.md](./Wnioski.md).
 
 ## 12. Uruchomienie i pokaz
 
@@ -334,21 +334,21 @@ tokenem sztabu, zbudowaną PWA i Cloudflare Quick Tunnel z publicznym adresem HT
 | `scripts/tunnel.sh stop` | Zatrzymuje wszystkie procesy. |
 
 Na telefonie aplikacja otwiera się w przeglądarce i można ją dodać do ekranu głównego, wtedy działa jak zwykła
-aplikacja. Każdy telefon musi raz wejść na stronę z internetem, potem działa offline. Instrukcje: [setup.md](../setup.md),
-scenariusz pokazu: [DEMO_RUNBOOK.md](./DEMO_RUNBOOK.md), obsługa krok po kroku: [HowToUse.md](../HowToUse.md).
+aplikacja. Każdy telefon musi raz wejść na stronę z internetem, potem działa offline. Instrukcje: [setup.md](./setup.md),
+scenariusz pokazu: [docs/DEMO_RUNBOOK.md](./docs/DEMO_RUNBOOK.md), obsługa krok po kroku: [HowToUse.md](./HowToUse.md).
 
 ## 13. Dokumenty szczegółowe
 
 | Dokument | Zawartość |
 | --- | --- |
-| [designs/mtarcza-offline-payments.md](./designs/mtarcza-offline-payments.md) | Pierwotny dokument projektowy: cele, CUJ, schemat Protobuf, odrzucone alternatywy. Część liczb sprzed implementacji jest nieaktualna, np. budżet Gossipu 400 B zamiast obecnych 160 B. |
-| [ARCHITECTURE_AND_PROTOCOL.md](./ARCHITECTURE_AND_PROTOCOL.md) | Kanały transmisji (QR, BLE, Wi-Fi Direct), pamięć na urządzeniach, wzorzec koperty. |
-| [SECURITY_AND_TRADEOFFS.md](./SECURITY_AND_TRADEOFFS.md) | Model zagrożeń, dane o oszustwach, świadome kompromisy, znane ograniczenia. |
-| [ARCHITECTURE_CRITIQUE.md](./ARCHITECTURE_CRITIQUE.md) | Krytyczny przegląd architektury. |
-| [SIMULATION_SPEC.md](./SIMULATION_SPEC.md), [../simulation/wnioski.md](../simulation/wnioski.md), [../Wnioski.md](../Wnioski.md) | Specyfikacja i wyniki symulacji. |
-| [MARKET_AND_USE_CASES.md](./MARKET_AND_USE_CASES.md), [EVIDENCE_AND_DATA.md](./EVIDENCE_AND_DATA.md) | Rynek, konkurencja, koszty, zweryfikowane źródła. |
-| [PROJECT_STATE.md](./PROJECT_STATE.md), [POPRAWKI.md](./POPRAWKI.md) | Stan implementacji, decyzje architektoniczne, poprawki po testach na telefonach. |
-| [../tests/README.md](../tests/README.md) | Framework testowy. |
+| [docs/designs/mtarcza-offline-payments.md](./docs/designs/mtarcza-offline-payments.md) | Pierwotny dokument projektowy: cele, CUJ, schemat Protobuf, odrzucone alternatywy. Część liczb sprzed implementacji jest nieaktualna, np. budżet Gossipu 400 B zamiast obecnych 160 B. |
+| [docs/ARCHITECTURE_AND_PROTOCOL.md](./docs/ARCHITECTURE_AND_PROTOCOL.md) | Kanały transmisji (QR, BLE, Wi-Fi Direct), pamięć na urządzeniach, wzorzec koperty. |
+| [docs/SECURITY_AND_TRADEOFFS.md](./docs/SECURITY_AND_TRADEOFFS.md) | Model zagrożeń, dane o oszustwach, świadome kompromisy, znane ograniczenia. |
+| [docs/ARCHITECTURE_CRITIQUE.md](./docs/ARCHITECTURE_CRITIQUE.md) | Krytyczny przegląd architektury. |
+| [docs/SIMULATION_SPEC.md](./docs/SIMULATION_SPEC.md), [simulation/wnioski.md](./simulation/wnioski.md), [Wnioski.md](./Wnioski.md) | Specyfikacja i wyniki symulacji. |
+| [docs/MARKET_AND_USE_CASES.md](./docs/MARKET_AND_USE_CASES.md), [docs/EVIDENCE_AND_DATA.md](./docs/EVIDENCE_AND_DATA.md) | Rynek, konkurencja, koszty, zweryfikowane źródła. |
+| [docs/PROJECT_STATE.md](./docs/PROJECT_STATE.md), [docs/POPRAWKI.md](./docs/POPRAWKI.md) | Stan implementacji, decyzje architektoniczne, poprawki po testach na telefonach. |
+| [tests/README.md](./tests/README.md) | Framework testowy. |
 
 ## 14. Ograniczenia i dalszy rozwój
 
