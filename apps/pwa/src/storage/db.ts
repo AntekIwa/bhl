@@ -28,6 +28,11 @@ export interface ClientWalletRecord {
   publicKeyRawB64Url: string;
   /** null = brak certyfikatu (przed pobraniem online lub po zwrocie). */
   wallet: ClientWalletState | null;
+  /**
+   * Stan portfela sprzed zwrotu certyfikatu. Centrala przy ponownym pobraniu na tym telefonie zwraca ten sam
+   * wallet_id (dopóki portfel jest ważny), więc numeracja tx_seq i suma wydatków muszą być kontynuowane.
+   */
+  retiredWallet?: ClientWalletState | null;
   /** Demo ataku Rollback (CUJ 2 / CUJ 3). */
   rollbackSnapshot: ClientRollbackSnapshot | null;
 }

@@ -299,9 +299,9 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
     expect(conflict.statusCode).toBe(409);
     expect(conflict.json().code).toBe(ErrorCode.ACTIVE_LEASE_CONFLICT);
 
-    // Odnowienie na tym samym telefonie jest dozwolone (nowy wallet_id).
+    // Odnowienie na tym samym telefonie jest dozwolone (ten sam wallet_id, bez nowego limitu).
     const renewed = await issueWallet(phoneA);
-    expect(renewed.walletId).not.toBe(walletA.walletId);
+    expect(renewed.walletId).toBe(walletA.walletId);
 
     const revoke = await app.inject({
       method: "POST",
@@ -361,7 +361,7 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
       expect((await revokeWallet(renewed.walletId)).json()).toMatchObject({ revoked: true });
 
       expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(200);
-      expect(walletA.walletId).not.toBe(renewed.walletId);
+      expect(walletA.walletId).toBe(renewed.walletId);
     });
 
     it("wygasły certyfikat zgubionego telefonu nie zajmuje miejsca", async () => {
@@ -381,6 +381,76 @@ describe("Certyfikaty: jeden główny telefon na PESEL", () => {
       expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(429);
 
       expect((await issueRaw(await newDevice("senior"))).statusCode).toBe(200);
+    });
+  });
+
+  describe("odnowienie na tym samym telefonie nie tworzy nowego portfela", () => {
+    const revokeWallet = (profileId: DemoProfileId, walletId: string) =>
+      app.inject({ method: "POST", url: "/api/certificates/revoke", payload: { peselHash: citizen(profileId).peselHash, walletId } });
+
+    it("odnowienie: ten sam wallet_id, przedłużona ważność; nowy portfel dopiero po wygaśnięciu", async () => {
+      const phone = await newDevice("honest");
+      const first = await issueWallet(phone);
+
+      clock = T0 + 5 * 24 * 3600;
+      const renewed = await issueWallet(phone);
+      expect(renewed.walletId).toBe(first.walletId);
+      expect(renewed.validUntilSec).toBe(clock + 7 * 24 * 3600);
+
+      clock = renewed.validUntilSec; // portfel wygasł -> nowy z pełnym limitem
+      const fresh = await issueWallet(phone);
+      expect(fresh.walletId).not.toBe(first.walletId);
+    });
+
+    it("zwrot i ponowne pobranie na tym samym telefonie przywraca ten sam portfel (aktywny, nie unieważniony)", async () => {
+      const phone = await newDevice("honest");
+      const first = await issueWallet(phone);
+      expect((await revokeWallet("honest", first.walletId)).json()).toMatchObject({ revoked: true });
+
+      const again = await issueWallet(phone);
+      expect(again.walletId).toBe(first.walletId);
+      // Wiersz dzierżawy znów aktywny: drugi telefon dostaje 409, a zwrot znowu działa.
+      expect((await issueRaw(await newDevice("honest"))).statusCode).toBe(409);
+      expect((await revokeWallet("honest", again.walletId)).json()).toMatchObject({ revoked: true });
+    });
+
+    it("atak: zwrot + ponowne pobranie i wydawanie na obu certyfikatach -> fork tego samego portfela", async () => {
+      const phone = await newDevice("fraud");
+      const oldCertWallet = await issueWallet(phone);
+      await revokeWallet("fraud", oldCertWallet.walletId);
+      const newCertWallet = await issueWallet(phone); // oszust liczył na drugie 300 zł
+      expect(newCertWallet.walletId).toBe(oldCertWallet.walletId);
+      // Oszust nie przenosi stanu (świeży portfel z nowego certyfikatu), więc tx_seq znów zaczyna się od 1.
+      expect(newCertWallet.txSeq).toBe(0);
+
+      const klos = await Terminal.open(2);
+      const wola = await Terminal.open(5);
+      expect((await klos.pay(oldCertWallet, phone, 8000)).result.ok).toBe(true);
+      expect((await wola.pay(newCertWallet, phone, 8000)).result.ok).toBe(true); // offline, bez gossipu
+      await sync(klos);
+      await sync(wola);
+
+      const t = await telemetry();
+      expect(t.detectedForks).toHaveLength(1);
+      expect(t.detectedForks[0]).toMatchObject({ walletId: oldCertWallet.walletId, conflictingSeq: 1, displayName: "Oszust" });
+    });
+
+    it("klient przenosi stan wydatków przy odnowieniu (bez fałszywego forka)", async () => {
+      const phone = await newDevice("honest");
+      let wallet = await issueWallet(phone);
+      const klos = await Terminal.open(2);
+      wallet = (await klos.pay(wallet, phone, 3000)).wallet;
+
+      const res = await issueRaw(phone);
+      const renewed = await createClientWalletState("honest", res.json<IssueCertResponse>(), phone.client, trust, wallet);
+      if (!renewed.ok) throw new Error(renewed.error);
+      expect(renewed.value).toMatchObject({ walletId: wallet.walletId, txSeq: 1, cumulativeSpentGrosze: 3000 });
+      expect(renewed.value.prevTxHashHex).toBe(wallet.prevTxHashHex);
+
+      wallet = (await klos.pay(renewed.value, phone, 2000)).wallet;
+      expect(wallet).toMatchObject({ txSeq: 2, cumulativeSpentGrosze: 5000 });
+      await sync(klos);
+      expect((await telemetry()).detectedForks).toHaveLength(0);
     });
   });
 

@@ -10,6 +10,7 @@ import {
   WALLET_ID_BYTES,
   computeWalletIdShort,
   fromBase64Url,
+  fromHex,
   importRawPubKey,
   randomBytes,
   toHex,
@@ -48,6 +49,16 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
   );
   const revokeByOwner = db.prepare(
     "UPDATE active_leases SET revoked_at_sec = ? WHERE wallet_id = ? AND pesel_hash = ? AND revoked_at_sec IS NULL",
+  );
+  // Portfel tego urządzenia wciąż ważny offline (także unieważniony) — odnowienie używa go ponownie,
+  // zamiast tworzyć nowy z pełnym limitem (stary certyfikat nadal działa w terminalach bez sieci).
+  const findReusableLease = db.prepare(
+    `SELECT wallet_id FROM active_leases
+     WHERE pesel_hash = ? AND device_pubkey_b64 = ? AND valid_until_sec > ?
+     ORDER BY valid_until_sec DESC LIMIT 1`,
+  );
+  const extendLease = db.prepare(
+    "UPDATE active_leases SET valid_until_sec = ?, revoked_at_sec = NULL WHERE wallet_id = ?",
   );
 
   // Urządzenia z certyfikatem wciąż ważnym offline — także unieważnionym, bo terminale bez sieci o tym nie wiedzą.
@@ -115,8 +126,12 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
 
     // Tier z bazy Centrali (weryfikacja bankowa); klient może jedynie zejść do bonu socjalnego.
     const effectiveTier = tier === TIER_SOCIAL ? TIER_SOCIAL : citizen.tier;
-    const walletId = randomBytes(WALLET_ID_BYTES);
-    const walletIdHex = toHex(walletId);
+    // Ten sam telefon z wciąż ważnym portfelem dostaje TEN SAM wallet_id (przedłużona ważność, bez nowego limitu):
+    // wydatki ze starego i nowego certyfikatu trafiają do jednego łańcucha tx_seq, więc podwójne wydanie = fork.
+    // Nowy portfel z pełnym limitem powstaje dopiero, gdy wszystkie certyfikaty tego telefonu wygasły.
+    const reusable = findReusableLease.get(peselHash, clientPubkeyB64Url, now) as { wallet_id: string } | undefined;
+    const walletIdHex = reusable?.wallet_id ?? toHex(randomBytes(WALLET_ID_BYTES));
+    const walletId = fromHex(walletIdHex);
     const walletIdShortHex = toHex(await computeWalletIdShort(walletId));
     const validUntilSec = now + DEFAULT_LEASE_SECONDS;
 
@@ -137,9 +152,13 @@ export function registerCertificateRoutes(app: FastifyInstance, ctx: AppContext)
       if (conflicts(lease, clientPubkeyB64Url, now)) return { kind: "conflict" };
       const until = handoverBlockedUntil(peselHash, clientPubkeyB64Url, now);
       if (until !== null) return { kind: "handover", until };
-      // Odnowienie na tym samym telefonie albo wygasły certyfikat: stary wiersz zostaje (unieważniony).
-      if (lease) revokeLease.run(now, lease.wallet_id);
-      insertLease.run(walletIdHex, walletIdShortHex, peselHash, clientPubkeyB64Url, validUntilSec);
+      // Równoległe żądanie tego samego telefonu zdążyło utworzyć portfel: nie twórz drugiego.
+      const current = findReusableLease.get(peselHash, clientPubkeyB64Url, now) as { wallet_id: string } | undefined;
+      if ((current?.wallet_id ?? null) !== (reusable?.wallet_id ?? null)) return { kind: "conflict" };
+      // Inny aktywny wiersz (np. wygasły na tym telefonie) zostaje jako unieważniony — mapowanie wallet_id -> PESEL.
+      if (lease && lease.wallet_id !== walletIdHex) revokeLease.run(now, lease.wallet_id);
+      if (reusable) extendLease.run(validUntilSec, walletIdHex);
+      else insertLease.run(walletIdHex, walletIdShortHex, peselHash, clientPubkeyB64Url, validUntilSec);
       return { kind: "ok" };
     });
     if (outcome.kind === "handover") return handoverLimitReply(reply, outcome.until, now);
