@@ -1,0 +1,46 @@
+# CI mTarczy: build, typecheck, testy jednostkowe, testy zgodności ze specyfikacją i E2E w Chrome.
+# Ten sam zestaw lokalnie: npm ci && npm run build && npm run typecheck && npm test && npm run test:spec && npm run test:e2e
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # node:sqlite w Centrali
+          cache: npm
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      # Build przed testami: serwer i testy importują zbudowany @mtarcza/core, E2E serwują apps/pwa/dist.
+      # Build PWA sprawdza też, że w bundlu nie ma kluczy prywatnych terminali.
+      - name: Build (core, Centrala, PWA)
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Testy jednostkowe (core, Centrala, PWA)
+        run: npm test
+
+      - name: Testy zgodności ze specyfikacją (protokół, budżety QR, prywatność, ataki)
+        run: npm run test:spec
+
+      # Runner ubuntu-latest ma Google Chrome w /usr/bin/google-chrome (wykrywa go tests/e2e/helpers/runtime.ts).
+      - name: E2E wielotelefonowe (Chrome headless)
+        run: npm run test:e2e

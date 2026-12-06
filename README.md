@@ -54,6 +54,8 @@ Wymagany **Node.js >= 24** (wbudowany `node:sqlite` i Web Crypto).
 npm install
 npm run build        # core -> server -> pwa (w tym Service Worker apps/pwa/dist/sw.js)
 npm test             # Vitest: @mtarcza/core + testy integracyjne Centrali
+npm run test:spec    # zgodność ze specyfikacją, budżety QR, prywatność, symulacje ataków
+npm run test:e2e     # E2E wielotelefonowe w Chrome (po npm run build); to samo uruchamia CI (.github/workflows/ci.yml)
 npm run typecheck
 
 # Tryb deweloperski (2 terminale):
@@ -65,7 +67,7 @@ npm run dev:pwa      # PWA na http://localhost:5173 (proxy /api -> :3001)
 
 Test offline jak w demo: `npm run build && npm run preview -w @mtarcza/pwa`, pobierz certyfikat w widoku Klienta,
 włącz tryb samolotowy (lub DevTools → Network → Offline) i odśwież stronę — aplikacja działa z Service Workera.
-Kamera na telefonie wymaga HTTPS (np. tunel HTTPS do `vite preview`); bez kamery kody QR można kopiować i wklejać jako tekst.
+Kamera na telefonie wymaga HTTPS: najprościej `scripts/tunnel.sh start` (publiczny adres Cloudflare Tunnel, instrukcja w [setup.md](./setup.md)); bez kamery kody QR można kopiować i wklejać jako tekst.
 
 **Przygotowanie demo (online, przed blackoutem):** `/dashboard` → kod sztabu → sekcja *Terminale* → „Wygeneruj kod”
 dla każdego punktu → na telefonie terminala `/terminal` → wybierz punkt → wpisz kod → „Aktywuj terminal”. Dopiero potem
@@ -78,7 +80,7 @@ Kasjer i sztab wchodzą wyłącznie adresem `/terminal` i `/dashboard`; zwykły 
 przełączanie profili, Snapshot/Rollback i reset punktu. Na telefonach do pokazu CUJ 2–3 tryb demo jest potrzebny.
 
 **Scenariusze demo:** CUJ 1 (zakup 45 PLN), CUJ 2 (klon darmowej e-Recepty → `RX_ALREADY_DISPENSED`),
-CUJ 3 (Rollback oszusta → `FORK_DETECTED`), CUJ 4 (powrót sieci → Synchronizuj z Centralą → `/dashboard`) —
+CUJ 3 (Rollback oszusta → `FORK_DETECTED`), CUJ 4 (powrót sieci → terminal sam synchronizuje się z Centralą → `/dashboard`) —
 opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-payments.md#verification-plan).
 
 ## Dokumentacja projektu
@@ -86,6 +88,9 @@ opis krok po kroku w [dokumencie projektowym](./docs/designs/mtarcza-offline-pay
 - [Treść zadania, zasady i kryteria oceniania](./ZADANIE.md)
 - [Finalny dokument projektowy (Architecture & Implementation Plan)](./docs/designs/mtarcza-offline-payments.md)
 - [Aktualny stan projektu (Single Source of Truth)](./docs/PROJECT_STATE.md)
+- [Pokaz na telefonach przez Cloudflare Tunnel](./setup.md)
+- [Poprawki: automatyczna synchronizacja, niegasnący ekran, wibracja](./docs/POPRAWKI.md)
+- [Framework testowy (spec, E2E, fizyczny telefon)](./tests/README.md)
 - [Architektura i protokół (Protobuf, CRDT, Gossip)](./docs/ARCHITECTURE_AND_PROTOCOL.md)
 - [Bezpieczeństwo, model zagrożeń i trade-offy](./docs/SECURITY_AND_TRADEOFFS.md)
 - [Specyfikacja symulacji (Handoff)](./docs/SIMULATION_SPEC.md)

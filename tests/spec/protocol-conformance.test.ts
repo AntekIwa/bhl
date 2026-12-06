@@ -8,6 +8,7 @@ import {
   CA_PUBKEY_B64URL,
   DEMO_CITIZENS,
   DEMO_MERCHANTS,
+  DEMO_MERCHANT_DIRECTORY,
   ErrorCode,
   GOSSIP_BATCH_MAX_RAW_BYTES,
   PayloadType,
@@ -37,7 +38,7 @@ import {
   type MerchantDirectoryResponse,
   type QrFrame,
 } from "@mtarcza/core";
-import { VirtualPhone, VirtualWorld } from "./helpers/world.js";
+import { VirtualPhone, VirtualWorld, SPEC_STAFF_HEADERS } from "./helpers/world.js";
 
 let world: VirtualWorld;
 
@@ -155,7 +156,7 @@ describe("1. Niezmienniki kryptograficzne i separacja domenowa", () => {
     );
 
     // Tier 2 (bon socjalny 80 PLN): limit całkowity = SOCIAL_TIER_LIMIT_GROSZE (8000)
-    const socialPhone = await VirtualPhone.create("test01");
+    const socialPhone = await VirtualPhone.create("client1");
     const socialWallet = await world.issue(socialPhone, 2);
     expect(socialWallet.tier).toBe(2);
     expect(socialWallet.maxTotalGrosze).toBe(SOCIAL_TIER_LIMIT_GROSZE);
@@ -298,10 +299,8 @@ describe("2. Kontrola uprawnień ról na poziomie protokołu (Apteka vs Sklep vs
 describe("3. Twardy budżet bajtów kodów QR (<= 650 B raw QrFrame, <= 400 B raw GossipBatch)", () => {
   async function saturateTerminalCrdt(merchantId: number): Promise<void> {
     // Napełniamy CRDT terminala wieloma portfelami (ponad 400 B), aby buildOutboundBatch wygenerował maksymalną paczkę ~400 B.
-    const profiles = ["test01", "test02", "test03", "test04", "test05", "test06", "test07", "test08", "test09", "test10"] as const;
-    for (const p of profiles) {
-      const ph = await VirtualPhone.create(p);
-      await world.issue(ph);
+    for (let i = 1; i <= 12; i++) {
+      const ph = await world.createExtraIssuedPhone(`sat-${merchantId}-${i}`);
       const t = await world.transact(ph, merchantId, 1000, ProductCategory.CATEGORY_WATER);
       expect(t.commit.ok).toBe(true);
     }
@@ -416,7 +415,9 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
   });
 
   it("GET /api/merchants/directory nie wycieka żadnych kluczy prywatnych ani danych obywateli", async () => {
-    await world.activateAllMerchants();
+    for (const m of DEMO_MERCHANTS) {
+      await world.terminal(m.merchantId);
+    }
     const res = await world.app.inject({ method: "GET", url: "/api/merchants/directory" });
     expect(res.statusCode).toBe(200);
     const raw = res.body;
@@ -425,14 +426,17 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
     expect(body.merchants).toHaveLength(DEMO_MERCHANTS.length);
 
     expect(raw).not.toContain("privateKeyJwk");
-    expect(raw).not.toMatch(/"d"\s*:/);
+    expect(raw).not.toContain('"d":');
     for (const c of DEMO_CITIZENS) {
       expect(raw).not.toContain(c.peselHash);
       expect(raw).not.toContain(c.bankAccountId);
     }
   });
 
-  it("GET /api/dashboard/telemetry po klonie e-Recepty i forku nie wycieka peselHash ani nazwy leku", async () => {
+  it("GET /api/dashboard/telemetry po klonie e-Recepty i forku nie wycieka peselHash ani nazwy leku (i wymaga tokenu sztabu)", async () => {
+    const unauth = await world.app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
+    expect(unauth.statusCode).toBe(401);
+
     const senior = await VirtualPhone.create("senior");
     await world.issue(senior);
     const rxId = senior.requireWallet().prescriptions[0]!.prescriptionId;
@@ -444,14 +448,10 @@ describe("4. Audyt prywatności (RODO + dane medyczne) na drucie i w API Central
     await world.transact(senior, 4, 0, ProductCategory.CATEGORY_PRESCRIPTION, { prescriptionId: rxId });
 
     await world.syncAllTerminals();
-
-    const unauth = await world.app.inject({ method: "GET", url: "/api/dashboard/telemetry" });
-    expect(unauth.statusCode).toBe(401);
-
     const res = await world.app.inject({
       method: "GET",
       url: "/api/dashboard/telemetry",
-      headers: world.staffHeaders(),
+      headers: SPEC_STAFF_HEADERS,
     });
     expect(res.statusCode).toBe(200);
 

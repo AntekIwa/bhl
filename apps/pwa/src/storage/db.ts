@@ -193,6 +193,39 @@ export async function markSynced(ids: readonly number[], state: TerminalState): 
   await tx.done;
 }
 
+/**
+ * Po udanym POST /api/sync, w JEDNEJ transakcji na najświeższym stanie z bazy: oznacza wysłane paragony
+ * i odejmuje od liczników przepływów dokładnie to, co wysłano (przepływy to delty sumowane w Centrali).
+ * Nie nadpisuje reszty stanu (pendingRequest, CRDT), więc synchronizacja w tle nie zgubi zmian kasjera.
+ */
+export async function markSyncedDelta(
+  merchantId: number,
+  ids: readonly number[],
+  sentFlowCounts: Readonly<Record<string, number>>,
+): Promise<TerminalState | undefined> {
+  const db = await getDb();
+  const tx = db.transaction(["terminal_states", "terminal_settlement_log"], "readwrite");
+  const log = tx.objectStore("terminal_settlement_log");
+  for (const id of ids) {
+    const entry = await log.get(id);
+    if (entry) await log.put({ ...entry, synced: true });
+  }
+  const states = tx.objectStore("terminal_states");
+  const current = await states.get(merchantId);
+  let next: TerminalState | undefined;
+  if (current) {
+    const flowCounts: Record<string, number> = {};
+    for (const [edge, count] of Object.entries(current.flowCounts)) {
+      const left = count - (sentFlowCounts[edge] ?? 0);
+      if (left > 0) flowCounts[edge] = left;
+    }
+    next = { ...current, flowCounts };
+    await states.put(next);
+  }
+  await tx.done;
+  return next;
+}
+
 /** Reset demo jednego punktu: stan + rejestr. */
 export async function resetTerminal(merchantId: number): Promise<void> {
   const db = await getDb();

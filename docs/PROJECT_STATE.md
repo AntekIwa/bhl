@@ -1,7 +1,7 @@
 # Stan Projektu (Single Source of Truth)
 
 > **Zespół:** 3 osoby (podział ról do ustalenia po wynikach symulacji / przed kodowaniem MVP).
-> **Ostatnia aktualizacja:** 2026-12-05, 19:53
+> **Ostatnia aktualizacja:** 2026-12-06, 01:40 — MVP działa end-to-end; stan implementacji w sekcji 3.
 
 ---
 
@@ -35,11 +35,31 @@
 
 ---
 
-## 3. Plan prac — Najbliższe kroki (Handoff do agentów)
+## 3. Stan implementacji (6.12.2026)
 
-1. **Agent Symulacyjny (TERAZ):** Uruchamia testy z [SIMULATION_SPEC.md](./SIMULATION_SPEC.md) — porównuje `NO_SYNC` vs `VERTEX_ONLY` (`FULL_STATE`, `CHUNKED_800B`, `CHUNKED_4KB`) vs `STREET_BLE` oraz `MONEY_ONLY` vs `DUAL_WALLET_NULLIFIER`.
-2. **Decyzja zespołu na podstawie twardych wyników symulacji:** Wybór konkretnej strategii pakowania i parametrów do implementacji w prototypie MVP.
-3. **Kodowanie prototypu MVP (3 osoby):** Aplikacja PWA (Klient + Terminal + Sztab) + demo live na 5 minut według [PRESENTATION_STRUCTURE.md](./PRESENTATION_STRUCTURE.md).
+Prototyp działa end-to-end na prawdziwych telefonach: PWA (Klient, Terminal, Panel Sztabu) + Centrala
+(Fastify + SQLite) + wspólna biblioteka protokołu `@mtarcza/core`. Wynik symulacji przesądził o wariancie
+`VERTEX_ONLY` z Dwoma Portfelami (tabela w sekcji 2).
+
+### Zrobione
+
+| Obszar | Co działa |
+| --- | --- |
+| **Protokół** | Handshake QR #1 → QR #2 (Protobuf, ECDSA P-256, ramka ≤ 650 B), łańcuch `prev_tx_hash`, limity Tier 1/2, CRDT Gossip (≤ 4 przeskoki), nullifiery e-Recept, wykrywanie forków i klonów e-Recept offline i w Centrali |
+| **Klient** | 7-dniowy certyfikat z dzierżawą jednego telefonu (`409` na drugim), płatność i e-Recepta offline, anulowanie niezeskanowanej transakcji |
+| **Terminal** | Aktywacja jednorazowym kodem ze sztabu (klucz prywatny powstaje na telefonie, `extractable: false`), sprzedaż i wydanie leku offline, **automatyczna synchronizacja po powrocie sieci z ponawianiem**, wibracja i ton przy wyniku |
+| **Panel Sztabu** | Logowanie tokenem sztabu, kody aktywacyjne terminali, rozliczenia sklepów, zużycie per dzielnica, alerty forków z kontem do windykacji, klony e-Recept, przepływy między dzielnicami |
+| **Role** | Każda rola widzi tylko swój ekran (`/`, `/terminal`, `/dashboard`); tryb prezentera `?demo=1` z narzędziami ataku (Snapshot/Rollback) |
+| **Offline i UX** | Service Worker (aplikacja startuje bez sieci), czarny OLED + jeden kolor sygnałowy, czcionka Atkinson Hyperlegible, ekran nie gaśnie przy kodzie QR i skanerze |
+| **Pokaz** | Publiczny adres HTTPS przez Cloudflare Tunnel jednym poleceniem (`scripts/tunnel.sh`, instrukcja w `setup.md`) |
+| **Testy** | Jednostkowe (core, Centrala, PWA), zgodność ze specyfikacją i 8 symulacji ataków (`tests/spec`), E2E wielotelefonowe w Chrome (`tests/e2e`), CI na GitHub Actions |
+
+### Świadomie poza zakresem MVP
+
+- Logowanie mObywatelem i bankiem (mojeID): w prototypie wybór profilu testowego.
+- Transport BLE / NFC / Wi-Fi Direct: w PWA tylko QR (uzasadnienie w [ARCHITECTURE_AND_PROTOCOL.md](./ARCHITECTURE_AND_PROTOCOL.md)).
+- Produkcyjne klucze CA (HSM) i SSO sztabu: demonstracyjny klucz CA w repozytorium, token sztabu.
+- Znane luki do domknięcia po hackathonie: [SECURITY_AND_TRADEOFFS.md, sekcja 4](./SECURITY_AND_TRADEOFFS.md#4-zabezpieczenia-wdrożone-w-mvp-i-znane-ograniczenia).
 
 ---
 
@@ -52,3 +72,6 @@
 - **[ARCHITECTURE_AND_PROTOCOL.md](./ARCHITECTURE_AND_PROTOCOL.md)** — Format Protobuf, pre-loaded klucze, QR vs BLE/Wi-Fi Direct, pamięć.
 - **[SECURITY_AND_TRADEOFFS.md](./SECURITY_AND_TRADEOFFS.md)** — Model zagrożeń, analiza „czy sync w ogóle ma sens?”, case e-Recept (Dwa Portfele + ślepy hash), tabela trade-offów.
 - **[MARKET_AND_USE_CASES.md](./MARKET_AND_USE_CASES.md)** — Konkurencja, USP, wady, TCO i finansowanie.
+- **[POPRAWKI.md](./POPRAWKI.md)** — Automatyczna synchronizacja terminala, blokada wygaszania ekranu, wibracja przy wyniku.
+- **[../setup.md](../setup.md)** — Publiczny pokaz przez Cloudflare Tunnel (telefony bez kabla, HTTPS dla kamery).
+- **[../tests/README.md](../tests/README.md)** — Framework testowy: spec, E2E wielotelefonowe, most do fizycznego telefonu.

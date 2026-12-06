@@ -1,8 +1,9 @@
 // E2E Suite 2: Wielotelefonowe symulacje w prawdziwej przeglądarce (izolowane konteksty + prawdziwy backend).
-// Rozdzielone na niezależne scenariusze, aby błąd w jednym nie maskował wyników pozostałych w pętli /goal:
-//   Test 1: Pełny cykl CUJ 1–4 + 409 Lease Conflict + offline SW reload + retry/cancel płatności + Sztab.
+// Rozdzielone na niezależne scenariusze:
+//   Test 1: Pełny cykl CUJ 1–4 + aktywacja terminali + 409 Lease Conflict + offline SW reload + retry/cancel + Sztab.
 //   Test 2: Anulowanie niezeskanowanej e-Recepty w UI (senior nie może stracić Insuliny!).
 //   Test 3: Oszust NIE oszukuje w przeglądarce -> 0 fałszywych alarmów w Sztabie („Brak wykrytych nadużyć”).
+//   Test 4: Automatyczna synchronizacja po powrocie sieci (auto-sync) oraz ochrona logowania sztabu i kodów aktywacji.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEMO_CITIZENS } from "@mtarcza/core";
 import { SimulatedPhone } from "./helpers/phone.js";
@@ -19,7 +20,7 @@ afterEach(async () => {
 });
 
 describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszust oszukuje vs nie oszukuje)", () => {
-  it("1. Pełny cykl CUJ 1–4: 409 na 2. telefonie -> tryb samolotowy -> CUJ 1/2/3/4 -> sync -> Panel Sztabu", async () => {
+  it("1. Pełny cykl CUJ 1–4: aktywacja terminali -> 409 na 2. telefonie -> tryb samolotowy -> CUJ 1/2/3/4 -> sync -> Panel Sztabu", async () => {
     const phoneSenior = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Phone_Senior");
     const phoneHonest = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Phone_Honest");
     const phoneFraud = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "Phone_Fraud");
@@ -31,15 +32,15 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
     const allPhones = [phoneSenior, phoneHonest, phoneFraud, phoneFraudClone, termMokotow, termWola, dashboard];
 
     try {
-      // --- FAZA 1 (ONLINE): Certyfikaty + 409 Conflict na 2. telefonie ---
+      // --- FAZA 1 (ONLINE): Logowanie sztabu + aktywacja terminali + certyfikaty + 409 Conflict ---
       await Promise.all([
         phoneSenior.openRole("client", { demo: true }),
         phoneHonest.openRole("client", { demo: true }),
         phoneFraud.openRole("client", { demo: true }),
         phoneFraudClone.openRole("client", { demo: true }),
-        termMokotow.openRole("terminal", { demo: true }),
-        termWola.openRole("terminal", { demo: true }),
-        dashboard.openRole("dashboard", { demo: true }),
+        termMokotow.openRole("terminal"),
+        termWola.openRole("terminal"),
+        dashboard.openRole("dashboard"),
       ]);
 
       await Promise.all([
@@ -48,12 +49,21 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
         phoneFraud.waitForServiceWorkerReady(),
         termMokotow.waitForServiceWorkerReady(),
         termWola.waitForServiceWorkerReady(),
-        dashboard.loginDashboard(),
       ]);
 
-      for (const id of [1, 2, 3]) await termMokotow.activateMerchantViaUi(runtime.apiUrl, id);
-      for (const id of [4, 6]) await termWola.activateMerchantViaUi(runtime.apiUrl, id);
+      await dashboard.loginStaff(runtime.staffToken);
 
+      // Sztab wydaje kody aktywacyjne, terminale rejestrują własne klucze urządzeń
+      for (const id of [1, 2, 3]) {
+        const code = await dashboard.issueActivationCodeFromDashboard(id);
+        await termMokotow.activateTerminal(id, code);
+      }
+      for (const id of [4, 6]) {
+        const code = await dashboard.issueActivationCodeFromDashboard(id);
+        await termWola.activateTerminal(id, code);
+      }
+
+      // Klienci pobierają certyfikaty online (wraz z katalogiem aktywnych terminali)
       await phoneSenior.selectClientProfile("senior");
       await phoneSenior.issueClientCertificateOnline();
 
@@ -64,7 +74,7 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       await phoneFraud.issueClientCertificateOnline();
 
       // Drugi telefon tego samego obywatela -> 409 ACTIVE_LEASE_CONFLICT w UI
-      phoneFraudClone.allowExpectedConsoleError(/Aktywny certyfikat|ACTIVE_LEASE_CONFLICT/i);
+      phoneFraudClone.allowExpectedConsoleError(/Aktywny certyfikat|ACTIVE_LEASE_CONFLICT|status of 409/i);
       await phoneFraudClone.selectClientProfile("fraud");
       await phoneFraudClone.page.locator("button:has-text('Pobierz certyfikat (online)')").click();
       await phoneFraudClone.page.locator(".banner-error").waitFor({ state: "visible", timeout: 10_000 });
@@ -82,7 +92,7 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       ]);
 
       await phoneHonest.reloadAndMeasureMs();
-      expect(await phoneHonest.visibleText()).toMatch(/offline/i);
+      expect((await phoneHonest.visibleText()).toUpperCase()).toContain("OFFLINE");
       expect(await phoneHonest.visibleText()).toContain("300,00 PLN");
 
       // --- FAZA 3 (CUJ 1): Zakup 45 PLN w Sklepie Spożywczym Kłos (Mokotów) ---
@@ -107,7 +117,8 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       await phoneHonest.reloadAndMeasureMs();
       expect(await phoneHonest.visibleText()).toContain("255,00 PLN");
       await termMokotow.reloadAndMeasureMs();
-      expect(await termMokotow.visibleText()).toContain("Rejestr rozliczeniowy (1)");
+      // Rejestr wczytuje się z IndexedDB chwilę po pasku górnym: czekamy na niego zamiast czytać tekst od razu.
+      await termMokotow.page.getByText("Rejestr rozliczeniowy (1)").waitFor({ state: "visible", timeout: 10_000 });
 
       // --- FAZA 4: Idempotentne „Pokaż kod ponownie” + „Anuluj (wycofaj numer tx)” (pieniądze) ---
       const abortQr1 = await termMokotow.createTerminalSaleQr("20", "Woda");
@@ -205,12 +216,18 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
 
       for (const merchantId of [1, 2, 3]) {
         await termMokotow.selectMerchant(merchantId);
-        await termMokotow.page.locator("button:has-text('Synchronizuj z Centralą')").click();
+        const syncBtn = termMokotow.page.locator("button:has-text('Synchronizuj z Centralą')");
+        if (await syncBtn.isEnabled().catch(() => false)) {
+          await syncBtn.click().catch(() => {});
+        }
         await termMokotow.page.locator(".banner-success").waitFor({ state: "visible", timeout: 10_000 });
       }
       for (const merchantId of [4, 6]) {
         await termWola.selectMerchant(merchantId);
-        await termWola.page.locator("button:has-text('Synchronizuj z Centralą')").click();
+        const syncBtn = termWola.page.locator("button:has-text('Synchronizuj z Centralą')");
+        if (await syncBtn.isEnabled().catch(() => false)) {
+          await syncBtn.click().catch(() => {});
+        }
         await termWola.page.locator(".banner-success").waitFor({ state: "visible", timeout: 10_000 });
       }
 
@@ -230,7 +247,7 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
 
       // Prywatność na Dashboardzie: zero nazwy leku i zero peselHash!
       expect(dashText, "Dashboard NIE może ujawniać nazwy leku Insulina!").not.toContain("Insulina");
-      for (const c of DEMO_CITIZENS.slice(0, 3)) {
+      for (const c of DEMO_CITIZENS) {
         expect(dashText).not.toContain(c.peselHash);
       }
 
@@ -241,16 +258,20 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
   });
 
   it("2. Anulowanie niezeskanowanej e-Recepty w UI MUSI przywrócić stan (aktywna) dla Seniora 65+", async () => {
+    const dash = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "DashCancelRx", { desktop: true });
     const phoneSenior = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "SeniorCancelRx");
     const termApteka = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "AptekaCancelRx");
     try {
+      await dash.openRole("dashboard");
+      await dash.loginStaff(runtime.staffToken);
+      const code = await dash.issueActivationCodeFromDashboard(1);
+
+      await termApteka.openRole("terminal");
+      await termApteka.activateTerminal(1, code);
+
       await phoneSenior.openRole("client", { demo: true });
       await phoneSenior.selectClientProfile("senior");
       await phoneSenior.issueClientCertificateOnline();
-
-      await termApteka.openRole("terminal", { demo: true });
-      await termApteka.activateAllTerminalsViaDemo();
-      await termApteka.selectMerchant(1); // Apteka Centrum
 
       await phoneSenior.setOffline(true);
       await termApteka.setOffline(true);
@@ -268,25 +289,34 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
         "Po anulowaniu niezeskanowanej e-Recepty w UI Insulina MUSI wrócić do stanu (aktywna), inaczej senior trwale traci lek!",
       ).toContain("(aktywna)");
 
+      dash.assertCleanRuntime();
       phoneSenior.assertCleanRuntime();
       termApteka.assertCleanRuntime();
     } finally {
+      await dash.close();
       await phoneSenior.close();
       await termApteka.close();
     }
   });
 
   it("3. Oszust NIE oszukuje w przeglądarce: uczciwe zakupy w 2 dzielnicach -> 0 alertów w Sztabie", async () => {
+    const dash = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestDashboard", { desktop: true });
     const phoneFraudHonest = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestFraudster");
     const term = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestTerminal");
-    const dashboard = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "HonestDashboard", { desktop: true });
     try {
+      await dash.openRole("dashboard");
+      await dash.loginStaff(runtime.staffToken);
+      const code2 = await dash.issueActivationCodeFromDashboard(2);
+      const code5 = await dash.issueActivationCodeFromDashboard(5);
+
+      await term.openRole("terminal");
+      await term.activateTerminal(2, code2);
+      await term.activateTerminal(5, code5);
+
       await phoneFraudHonest.openRole("client", { demo: true });
       await phoneFraudHonest.selectClientProfile("fraud");
       await phoneFraudHonest.issueClientCertificateOnline();
 
-      await term.openRole("terminal", { demo: true });
-      await term.activateAllTerminalsViaDemo();
       await phoneFraudHonest.setOffline(true);
       await term.setOffline(true);
 
@@ -312,14 +342,17 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
       await term.setOffline(false);
       for (const id of [2, 5]) {
         await term.selectMerchant(id);
-        await term.page.locator("button:has-text('Synchronizuj z Centralą')").click();
+        const syncBtn = term.page.locator("button:has-text('Synchronizuj z Centralą')");
+        if (await syncBtn.isEnabled().catch(() => false)) {
+          await syncBtn.click().catch(() => {});
+        }
         await term.page.locator(".banner-success").waitFor({ state: "visible", timeout: 10_000 });
       }
 
-      await dashboard.openRole("dashboard", { demo: true });
-      await dashboard.loginDashboard();
-      await dashboard.page.locator("text=Brak wykrytych nadużyć").waitFor({ state: "visible", timeout: 10_000 });
-      const text = await dashboard.visibleText();
+      await dash.page.locator("button:has-text('Odśwież')").click();
+      await dash.page.locator("text=80,00 PLN").waitFor({ state: "visible", timeout: 10_000 });
+      await dash.page.locator("text=Brak wykrytych nadużyć").waitFor({ state: "visible", timeout: 10_000 });
+      const text = await dash.visibleText();
       expect(text).toContain("Brak wykrytych nadużyć");
       expect(text).toContain("80,00 PLN");
       expect(text).toContain("Mokotów");
@@ -328,11 +361,79 @@ describe("E2E: Symulacje wielotelefonowe w przeglądarce (CUJ 1–4, stany, oszu
 
       phoneFraudHonest.assertCleanRuntime();
       term.assertCleanRuntime();
-      dashboard.assertCleanRuntime();
+      dash.assertCleanRuntime();
     } finally {
       await phoneFraudHonest.close();
       await term.close();
-      await dashboard.close();
+      await dash.close();
+    }
+  });
+
+  it("4. Automatyczna synchronizacja po powrocie sieci (auto-sync) oraz blokady logowania sztabu i kodów aktywacji", async () => {
+    const dash = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "AutoSyncDash", { desktop: true });
+    const term = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "AutoSyncTerm");
+    const client = await SimulatedPhone.create(runtime.browser, runtime.baseUrl, "AutoSyncClient");
+    try {
+      // 1. Zły token sztabu zostaje odrzucony na /dashboard
+      dash.allowExpectedConsoleError(/status of 401/i);
+      await dash.openRole("dashboard");
+      await dash.page.locator("#staff-token").fill("zly-token-123");
+      await dash.page.locator("form.dash-login button[type='submit']").click();
+      await dash.page.locator("p.dash-banner:has-text('Nieprawidłowy kod dostępu')").waitFor({ state: "visible" });
+
+      // Poprawne logowanie i wydanie jednorazowego kodu aktywacyjnego
+      await dash.loginStaff(runtime.staffToken);
+      const code = await dash.issueActivationCodeFromDashboard(2);
+
+      // 2. Nieaktywowany terminal nie ma formularza sprzedaży; zły kod jest odrzucany, dobry aktywuje
+      await term.openRole("terminal");
+      expect(await term.page.locator("input.amount-input").count()).toBe(0);
+      // Odrzucony kod: błąd sieci (400/403) i błąd akcji logowany przez useAction są tu oczekiwane.
+      term.allowExpectedConsoleError(/status of 400|status of 403/i);
+      term.allowExpectedConsoleError(/Nieprawidłowy, wykorzystany lub wygasły kod aktywacyjny/);
+      await term.page.locator("input.activation-input").fill("BAD0-CODE");
+      await term.page.locator("button:has-text('Aktywuj terminal')").click();
+      await term.page.locator(".banner-error").waitFor({ state: "visible", timeout: 10_000 });
+
+      await term.activateTerminal(2, code);
+
+      // Ponowne użycie tego samego jednorazowego kodu aktywacyjnego na innym punkcie musi się nie powieść
+      await term.selectMerchant(3);
+      await term.page.locator("input.activation-input").fill(code);
+      await term.page.locator("button:has-text('Aktywuj terminal')").click();
+      await term.page.locator(".banner-error").waitFor({ state: "visible", timeout: 10_000 });
+      await term.selectMerchant(2);
+
+      // 3. Klient robi zakup offline w Kłosie
+      await client.openRole("client");
+      await client.selectClientProfile("client3");
+      await client.issueClientCertificateOnline();
+
+      await client.setOffline(true);
+      await term.setOffline(true);
+
+      const qr1 = await term.createTerminalSaleQr("35", "Żywność");
+      const qr2 = await client.clientPayForQr1(qr1.text, { amountContains: "35,00" });
+      await client.clientFinishQrView();
+      expect((await term.terminalAcceptQr2(qr2.text)).kind).toBe("success");
+      await term.terminalNextCustomer();
+
+      // 4. Powrót sieci na terminalu BEZ klikania ręcznego przycisku -> auto-sync po ~2 s!
+      await term.setOffline(false);
+      await term.page.locator("text=Zsynchronizowano automatycznie o").waitFor({ state: "visible", timeout: 10_000 });
+      expect(await term.visibleText()).toContain("Rejestr rozliczeniowy (1)");
+
+      // Sztab bez ręcznego syncu terminala widzi rozliczone 35,00 PLN
+      await dash.page.locator("button:has-text('Odśwież')").click();
+      await dash.page.locator("text=35,00 PLN").first().waitFor({ state: "visible", timeout: 10_000 });
+
+      dash.assertCleanRuntime();
+      term.assertCleanRuntime();
+      client.assertCleanRuntime();
+    } finally {
+      await dash.close();
+      await term.close();
+      await client.close();
     }
   });
 });

@@ -630,6 +630,15 @@ export async function merchantVerifyAndCommit(
     }
   }
 
+  if (opened.rxNullifierHex && (!isPharmacy || opened.category !== ProductCategory.CATEGORY_PRESCRIPTION)) {
+    return {
+      ok: false,
+      error: ErrorCode.MALFORMED_FRAME,
+      detail: "Prescription certificate is only valid at PHARMACY for CATEGORY_PRESCRIPTION",
+      nextState: consumedState,
+    };
+  }
+
   const acceptRx = pending.category === ProductCategory.CATEGORY_PRESCRIPTION && isPharmacy;
   const store = CrdtGossipStore.fromJSON(state.crdt);
   let gossipMerge: MergeResult | null = null;

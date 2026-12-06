@@ -8,6 +8,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { QR_PREFIX } from "@mtarcza/core";
+import { useWakeLock } from "../lib/hooks";
+
+// html5-qrcode wywołuje video.play() bez obsługi odrzucenia. Gdy klient wyjdzie ze skanera, zanim kamera
+// ruszy („Wróć”, anulowanie), przeglądarka przerywa play() — to nieszkodliwe, ale wyglądało jak nieobsłużony błąd.
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (e) => {
+    const r: unknown = e.reason;
+    if (r instanceof DOMException && r.name === "AbortError" && /play\(\) request was interrupted/.test(r.message)) {
+      e.preventDefault();
+    }
+  });
+}
 
 /** Ostatnie zatrzymanie kamery: nowy start czeka, aż poprzednia instancja zwolni kamerę (StrictMode / remount). */
 let lastStop: Promise<void> = Promise.resolve();
@@ -24,8 +36,11 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
   const onScanRef = useRef(onScan);
   onScanRef.current = onScan;
   const deliveredRef = useRef(false);
+  const stopRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [pasted, setPasted] = useState("");
+  // Celowanie kamerą trwa: ekran nie gaśnie w trakcie skanowania.
+  useWakeLock(true);
 
   function deliver(text: string) {
     if (deliveredRef.current) return;
@@ -54,6 +69,7 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
       });
       return stopPromise;
     };
+    stopRef.current = stopSafely;
 
     const onDecoded = (decodedText: string) => {
       if (!isMounted || stopPromise || !decodedText.startsWith(QR_PREFIX)) return;
@@ -69,9 +85,9 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
           { facingMode: "environment" },
           {
             fps: 12,
-            // Duże, gęste kody (~880 znaków): skanujemy prawie cały kadr.
+            // Duże, gęste kody (~880 znaków): skanujemy prawie cały kadr (html5-qrcode wymaga >= 50 px).
             qrbox: (w, h) => {
-              const side = Math.floor(Math.min(w, h) * 0.9);
+              const side = Math.max(50, Math.floor(Math.min(w, h) * 0.9));
               return { width: side, height: side };
             },
           },
@@ -95,7 +111,9 @@ export function QrScanner({ onScan, hint }: QrScannerProps) {
 
   function submitPasted() {
     const text = pasted.trim();
-    if (text.startsWith(QR_PREFIX)) deliver(text);
+    if (!text.startsWith(QR_PREFIX)) return;
+    // Zatrzymujemy kamerę zanim React odmontuje <video> (chroni przed przerwaniem video.play()).
+    void stopRef.current().then(() => deliver(text));
   }
 
   const pastedValid = pasted.trim().startsWith(QR_PREFIX);

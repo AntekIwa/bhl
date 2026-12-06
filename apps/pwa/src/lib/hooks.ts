@@ -54,3 +54,36 @@ export function useAction(): {
 }
 
 export const nowSec = () => Math.floor(Date.now() / 1000);
+
+/**
+ * Nie pozwala wygasić ekranu, póki `active` (Screen Wake Lock API): klient stoi w kolejce z kodem QR,
+ * kasjer celuje kamerą. Przeglądarka zdejmuje blokadę, gdy karta schodzi w tło, więc po powrocie
+ * prosimy o nią ponownie. Brak wsparcia lub odmowa (np. tryb oszczędzania baterii) = cicho nic.
+ */
+export function useWakeLock(active: boolean): void {
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let disposed = false;
+
+    const acquire = async () => {
+      if (disposed || document.visibilityState !== "visible" || (sentinel && !sentinel.released)) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (disposed) void next.release();
+        else sentinel = next;
+      } catch {
+        /* odmowa przeglądarki — ekran zgaśnie normalnie */
+      }
+    };
+    const onVisibility = () => void acquire();
+
+    void acquire();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      void sentinel?.release().catch(() => undefined);
+    };
+  }, [active]);
+}

@@ -249,6 +249,38 @@ describe("storage/db.ts", () => {
     expect((await dbMod.listSettlements(2)).length).toBe(1);
   });
 
+  it("markSyncedDelta: odejmuje tylko wysłane przepływy i nie nadpisuje zmian zrobionych w trakcie wysyłki", async () => {
+    const dbMod = await import("../src/storage/db");
+    const sentState: TerminalState = {
+      merchantId: 1,
+      districtId: 1,
+      crdt: { version: 1, wallets: [], rxNullifiers: [] },
+      flowCounts: { "2->1": 2, "3->1": 1 },
+      pendingRequest: null,
+    };
+    const saved = await dbMod.commitTerminalResult(sentState, {
+      merchantId: 1,
+      txHashHex: "aaaa",
+      receiptEnvelopeB64Url: "env1",
+      status: "ACCEPTED",
+      amountGrosze: 1000,
+      category: ProductCategory.CATEGORY_WATER,
+      createdAtMs: 100,
+      synced: false,
+    });
+    const sentFlows = { ...sentState.flowCounts };
+
+    // W trakcie wysyłki kasjer wystawił kod (pendingRequest) i doszło jedno przejście 2->1.
+    const pendingRequest = { amountGrosze: 4500 } as unknown as TerminalState["pendingRequest"];
+    await dbMod.saveTerminalState({ ...sentState, flowCounts: { "2->1": 3, "3->1": 1 }, pendingRequest });
+
+    const next = await dbMod.markSyncedDelta(1, [saved!.id!], sentFlows);
+    expect(next?.flowCounts).toEqual({ "2->1": 1 });
+    expect(next?.pendingRequest).toEqual(pendingRequest);
+    expect(await dbMod.loadTerminalState(1)).toEqual(next);
+    expect((await dbMod.listSettlements(1)).every((e) => e.synced)).toBe(true);
+  });
+
   it("requestPersistentStorage zwraca poprawną flagę przy wsparciu i bez wsparcia navigator.storage", async () => {
     const dbMod = await import("../src/storage/db");
 

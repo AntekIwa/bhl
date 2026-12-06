@@ -7,16 +7,14 @@
 // Punkt trzeba raz aktywować online kodem ze sztabu: telefon generuje własną parę kluczy
 // (extractable: false), a Centrala rejestruje klucz publiczny. Bez aktywacji terminal nie podpisze
 // kodu QR ani paczki rozliczeniowej.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEMO_DISTRICTS,
   DEMO_MERCHANTS,
   FLAG_FORK_DETECTED,
   ProductCategory,
-  buildSyncUpload,
   createTerminalState,
   findDemoMerchant,
-  flowCountsToEdges,
   merchantCreateRequest,
   merchantVerifyAndCommit,
   type BatchActivationCodesResponse,
@@ -30,17 +28,17 @@ import {
 import { QrDisplay } from "../components/QrDisplay";
 import { QrScanner } from "../components/QrScanner";
 import { StatusScreen } from "../components/StatusScreen";
-import { postSync } from "../lib/api";
+import { signalResult } from "../lib/feedback";
 import { categoryLabel, formatPln, formatTime, parsePlnToGrosze, qrTextRawBytes } from "../lib/format";
 import { nowSec, useAction, useLocalStorage, useOnline } from "../lib/hooks";
 import { activateTerminal, getMerchantContext, getTrustAnchors } from "../lib/trust";
 import { STAFF_TOKEN_KEY, isDemoMode } from "../lib/roles";
+import { AUTO_SYNC_DELAY_MS, AUTO_SYNC_RETRY_MS, shouldAutoSync, syncTerminal } from "../lib/terminalSync";
 import {
   commitTerminalResult,
   listSettlements,
   listTerminalKeyIds,
   loadTerminalState,
-  markSynced,
   resetTerminal,
   saveTerminalState,
 } from "../storage/db";
@@ -86,6 +84,14 @@ export function TerminalPage() {
   const action = useAction();
   const online = useOnline();
   const [demo] = useState(isDemoMode);
+  /** Wysyłka do Centrali w toku (ręczna lub automatyczna): blokuje wystawienie kodu, żeby nie ścigać zapisów stanu. */
+  const [syncing, setSyncing] = useState(false);
+  const syncInFlight = useRef(false);
+  /** Wynik ostatniej synchronizacji automatycznej (do cichej linii statusu). */
+  const [autoSync, setAutoSync] = useState<{ atMs: number; ok: boolean } | null>(null);
+
+  const merchantIdRef = useRef(merchantId);
+  merchantIdRef.current = merchantId;
 
   const { run } = action;
   const load = useCallback(
@@ -104,6 +110,7 @@ export function TerminalPage() {
     setState(null);
     setView({ kind: "form" });
     setSyncResult(null);
+    setAutoSync(null);
     setRxMode(false);
     setAmountInput("");
     setActivationCode("");
@@ -117,7 +124,7 @@ export function TerminalPage() {
 
   const amountGrosze = rxMode ? 0 : parsePlnToGrosze(amountInput);
   const effectiveCategory = rxMode ? ProductCategory.CATEGORY_PRESCRIPTION : category;
-  const canCreate = state !== null && (rxMode || (amountGrosze !== null && amountGrosze > 0));
+  const canCreate = state !== null && !syncing && (rxMode || (amountGrosze !== null && amountGrosze > 0));
 
   const createRequest = () =>
     action.run(async () => {
@@ -170,6 +177,7 @@ export function TerminalPage() {
       setState(result.nextState);
       setLog(await listSettlements(merchant.merchantId));
       setView({ kind: "result", result });
+      signalResult(result.ok);
     });
 
   const nextCustomer = () => {
@@ -185,30 +193,57 @@ export function TerminalPage() {
   const unsynced = log.filter((e) => !e.synced);
   const flowEntries = Object.entries(state?.flowCounts ?? {}).filter(([, n]) => n > 0);
 
-  const sync = () =>
-    action.run(async () => {
-      if (!state) return;
-      const ctx = await getMerchantContext(merchant);
-      const body = await buildSyncUpload(
-        ctx,
-        unsynced.map((e) => e.receiptEnvelopeB64Url),
-        flowCountsToEdges(state.flowCounts),
-        // Paragony odrzucone offline: Centrala zapisuje je do audytu, ale nie wypłaca za nie sklepowi.
-        unsynced.filter((e) => e.status === "FORK_REJECTED").map((e) => e.txHashHex),
-      );
-      const response = await postSync(body);
-      // Przepływy wysyłamy jako delty: po udanym syncu zerujemy liczniki (Centrala je sumuje).
-      const next: TerminalState = { ...state, flowCounts: {} };
-      await markSynced(
-        unsynced.map((e) => e.id).filter((id): id is number => id !== undefined),
-        next,
-      );
-      setState(next);
-      setLog(await listSettlements(merchant.merchantId));
-      setSyncResult(response);
-    });
-
   const activated = activatedIds?.includes(merchant.merchantId) ?? false;
+
+  /** Jedna wysyłka naraz; wynik trafia do widoku tylko, jeśli kasjer nie zmienił w międzyczasie punktu. */
+  const runSync = useCallback(
+    async (mode: "manual" | "auto") => {
+      if (syncInFlight.current) return;
+      syncInFlight.current = true;
+      setSyncing(true);
+      try {
+        const outcome = await syncTerminal(merchant);
+        if (!outcome || merchantIdRef.current !== merchant.merchantId) return;
+        if (mode === "auto") setAutoSync({ atMs: Date.now(), ok: true });
+        if (outcome.state) setState(outcome.state);
+        setLog(outcome.log);
+        setSyncResult(outcome.response);
+      } catch (err) {
+        // Automat milczy (ponowi za chwilę); błąd ręcznej synchronizacji pokazuje useAction.
+        if (mode === "manual") throw err;
+        console.warn("[mTarcza] Automatyczna synchronizacja nieudana", err);
+        if (merchantIdRef.current === merchant.merchantId) {
+          setAutoSync({ atMs: Date.now(), ok: false });
+        }
+      } finally {
+        syncInFlight.current = false;
+        setSyncing(false);
+      }
+    },
+    [merchant],
+  );
+
+  const sync = () => action.run(() => runSync("manual"));
+
+  // Automatyczna synchronizacja: po powrocie sieci i po każdym kliencie (powrót do formularza),
+  // z ponawianiem, dopóki zostały niewysłane paragony lub przepływy.
+  const wantsAutoSync = shouldAutoSync({
+    activated,
+    online,
+    idle: view.kind === "form" && !action.busy,
+    unsyncedReceipts: unsynced.length,
+    pendingFlowEdges: flowEntries.length,
+  });
+  useEffect(() => {
+    if (!wantsAutoSync) return;
+    const first = window.setTimeout(() => void runSync("auto"), AUTO_SYNC_DELAY_MS);
+    const retry = window.setInterval(() => void runSync("auto"), AUTO_SYNC_RETRY_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(retry);
+    };
+  }, [wantsAutoSync, runSync]);
+
 
   const activate = () =>
     action.run(async () => {
@@ -302,7 +337,13 @@ export function TerminalPage() {
       <section className="card terminal-head stack">
         <label className="field">
           <span>Punkt sprzedaży</span>
-          <select value={merchantId} onChange={(e) => setMerchantId(Number(e.target.value))}>
+          <select
+            value={merchantId}
+            onChange={(e) => {
+              setActivationCode("");
+              setMerchantId(Number(e.target.value));
+            }}
+          >
             {[
               { label: "Aktywne na tym telefonie", active: true },
               { label: "Aktywuj nowy punkt", active: false },
@@ -516,11 +557,18 @@ export function TerminalPage() {
             <button
               type="button"
               className="btn btn-secondary btn-block"
-              disabled={!online || action.busy || (unsynced.length === 0 && flowEntries.length === 0)}
+              disabled={!online || action.busy || syncing || (unsynced.length === 0 && flowEntries.length === 0)}
               onClick={() => void sync()}
             >
-              {online ? "Synchronizuj z Centralą" : "Synchronizacja po powrocie sieci"}
+              {syncing ? "Synchronizuję…" : online ? "Synchronizuj z Centralą" : "Synchronizacja po powrocie sieci"}
             </button>
+            {autoSync && (
+              <p className={`small ${autoSync.ok ? "muted" : "text-warning"}`} role="status">
+                {autoSync.ok
+                  ? `Zsynchronizowano automatycznie o ${formatTime(autoSync.atMs)}`
+                  : `Automatyczna synchronizacja: próba o ${formatTime(autoSync.atMs)} nieudana, ponowię`}
+              </p>
+            )}
             {syncResult && (
               <p className="banner banner-success">
                 Zsynchronizowano: przyjęte {syncResult.acceptedReceipts}, duplikaty {syncResult.duplicateIgnored},

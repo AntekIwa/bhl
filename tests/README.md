@@ -32,6 +32,7 @@ Kompletny, wielowarstwowy framework weryfikujący zgodność implementacji ze sp
    - `helpers/phone.ts` — `SimulatedPhone`: osobny izolowany `BrowserContext` (390×844, własny IndexedDB/localStorage/SW, prawdziwe `setOffline(true/false)`).
    - `role-isolation-and-visibility.spec.ts` — kontrola braku przeciekania elementów między widokami (`Klient`, `Terminal`, `Sztab`), blokada przycisku `e-Recepta (0 PLN)` poza aptekami, izolacja profili obywateli, izolacja IndexedDB per `merchantId`, OLED `#000000`, przyciski `>= 48 px`, brak wycieków PII/leków w DOM, prawdziwy offline reload z Service Workera.
    - `multi-phone-cuj.spec.ts` — 7 równoczesnych kontekstów przeglądarki: `409 Conflict` na 2. telefonie, tryb samolotowy, CUJ 1–4, anulowanie płatności i e-Recepty, uczciwy profil oszusta (zero alarmów).
+   - `terminal-resilience-and-feedback.spec.ts` — automatyczna synchronizacja terminala przy Centrali nieosiągalnej mimo „online” (ciche ponowienie, zero duplikatów), blokada wygaszania ekranu tylko na ekranach QR/skanera, wibracja przy akceptacji i odrzuceniu (Wake Lock i Vibration API podmienione licznikami).
 
 3. **`tests/device/phone-bridge.mjs` (Testy z fizycznym telefonem)**
    - Automatycznie wykrywa telefon po USB (`adb devices`) i konfiguruje `adb reverse tcp:4173 tcp:4173` + `tcp:3001`, dzięki czemu `http://localhost:4173` na telefonie ma pełny dostęp do kamery QR bez certyfikatu TLS.
