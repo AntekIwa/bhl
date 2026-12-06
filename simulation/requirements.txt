@@ -1,0 +1,4 @@
+# Zależności symulacji Monte Carlo (sim.py, run_experiments.py, analyze.py). Python >= 3.10.
+#   python3 -m venv simulation/.venv && simulation/.venv/bin/pip install -r simulation/requirements.txt
+numpy==2.5.5
+matplotlib==3.11.2

@@ -12,3 +12,8 @@ test-results/
 
 # Cloudflare Tunnel (scripts/tunnel.sh): PID-y, logi, baza, token
 .tunnel/
+
+# Python (symulacja Monte Carlo w simulation/): środowisko, kod pośredni, logi przebiegów
+__pycache__/
+*.pyc
+simulation/*.log
