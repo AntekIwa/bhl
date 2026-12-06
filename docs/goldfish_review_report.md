@@ -18,5 +18,6 @@ Branch: `feat/mobywatel-ui-merged`
 4. **Hiding `QrFrame: N B` telemetry from Citizen (`egm-design` Minor):** E2E & device tooling read `.qr-stats` (`tests/e2e/helpers/phone.ts:258`). Kept `.qr-stats` visible.
 5. **Renaming `"Anuluj transakcję"` button on Terminal `request` view (`egm-design` Minor):** `tests/e2e/multi-phone-cuj.spec.ts:135,285` selects `button:has-text('Anuluj transakcję')`. Kept exact `"Anuluj transakcję"` label.
 
-## Round 2 — Convergence Audit
-*Pending execution after verification build & E2E.*
+## Round 2 — Fresh Goldfish Convergence Audit (`egm-codebase-details`, `flash`)
+- **Single Major Finding (`FIX`):** `apps/pwa/src/pages/DashboardPage.css:L473`: `.dash-table .dash-btn` specificity matched and overrode `.dash-btn:disabled`, hiding disabled state on offline/busy terminal row buttons. Fixed selector to `.dash-table .dash-btn:not(:disabled)`.
+- **Zero other Blocker/Major findings remain.** Status: **CONVERGED**.

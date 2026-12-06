@@ -470,7 +470,7 @@
 }
 
 /* Akcje w wierszach tabeli: obrys, żeby kolor sygnałowy nie powtarzał się sześć razy w kolumnie. */
-.dash-table .dash-btn {
+.dash-table .dash-btn:not(:disabled) {
   background: transparent;
   border-color: var(--dash-edge);
   color: var(--dash-text);
