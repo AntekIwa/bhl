@@ -1,5 +1,5 @@
 # CI mTarczy: build, typecheck, testy jednostkowe, testy zgodności ze specyfikacją i E2E w Chrome.
-# Ten sam zestaw lokalnie: npm ci && npm run build && npm run typecheck && npm test && npm run test:spec && npm run test:e2e
+# Ten sam zestaw lokalnie: npm ci && npm run build && npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:spec && npm run test:e2e
 name: CI
 
 on:
@@ -34,6 +34,9 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Lint i formatowanie (ESLint, Prettier)
+        run: npm run lint && npm run format:check
 
       - name: Testy jednostkowe (core, Centrala, PWA)
         run: npm test
