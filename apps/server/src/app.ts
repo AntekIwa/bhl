@@ -9,6 +9,7 @@ import { registerStaffAuth } from "./auth.js";
 import { registerCertificateRoutes } from "./routes/certificates.js";
 import { listEnrolledMerchants, registerMerchantRoutes } from "./routes/merchants.js";
 import { registerSyncRoutes } from "./routes/sync.js";
+import { registerTelemetryRoutes } from "./routes/telemetry.js";
 
 export interface BuildAppOptions {
   /** Ścieżka pliku SQLite albo ":memory:". */
@@ -57,6 +58,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<{ app: FastifyIns
   registerCertificateRoutes(app, ctx);
   registerMerchantRoutes(app, ctx);
   registerSyncRoutes(app, ctx);
+  registerTelemetryRoutes(app, ctx);
 
   app.addHook("onClose", async () => {
     db.close();
