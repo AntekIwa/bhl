@@ -1,0 +1,384 @@
+% mTarcza — prezentacja konkursowa (szkic). Kompilacja: latexmk -xelatex mtarcza.tex
+% Wymaga: XeLaTeX, krój Atkinson Hyperlegible (ten sam co w aplikacji).
+% Notatki dla mówcy są w \note{...}; podgląd z notatkami: odkomentuj \setbeameroption poniżej.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[polish]{babel}
+\usepackage{fontspec}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{etoolbox}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\pgfplotsset{compat=1.18}
+% Liczby na wykresach krojem tekstu (bez trybu matematycznego i jego szeryfowych cyfr).
+\pgfkeys{/pgf/number format/assume math mode=true}
+% \setbeameroption{show notes on second screen=right}
+
+% ---------------------------------------------------------------------------
+% Tożsamość wizualna: jak aplikacja (czarny OLED, pomarańcz sygnałowy, Atkinson Hyperlegible)
+% ---------------------------------------------------------------------------
+\setsansfont{Atkinson Hyperlegible}
+\setmainfont{Atkinson Hyperlegible}
+\renewcommand{\familydefault}{\sfdefault}
+% Tekst wyrównany do lewej (bez justowania i dziur między słowami) — także w kolumnach.
+\AtBeginEnvironment{minipage}{\RaggedRight}
+
+\definecolor{ink}{HTML}{000000}
+\definecolor{paper}{HTML}{FFFFFF}
+\definecolor{signal}{HTML}{FF8F1F}     % akcent na czarnym i jako wypełnienie
+\definecolor{signaldark}{HTML}{A84F00} % akcent jako tekst na białym (kontrast > 5:1)
+\definecolor{okgreen}{HTML}{00873C}
+\definecolor{bad}{HTML}{B00020}
+\definecolor{muted}{HTML}{5C5C5C}
+\definecolor{rule}{HTML}{D6D6D6}
+\definecolor{soft}{HTML}{F2F2F2}
+
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{structure}{fg=signaldark}
+\setbeamercolor{alerted text}{fg=signaldark}
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\raisebox{0.15em}{\color{signal}\rule{0.45em}{0.45em}}}
+\setbeamertemplate{itemize subitem}{\color{muted}--}
+\setlength{\leftmargini}{1.2em}
+
+% Nagłówek: teza w pełnym zdaniu, z pomarańczową kreską z lewej (jak komunikaty w aplikacji).
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.9em}%
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[anchor=west, inner sep=0, text width=0.84\paperwidth, align=left, font=\bfseries\Large, text=ink,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}] (t) {\insertframetitle};
+    \fill[signal] ($(t.north west)+(-0.55,0.08)$) rectangle ($(t.south west)+(-0.45,-0.08)$);
+  \end{tikzpicture}%
+}
+\setbeamertemplate{footline}{%
+  \hspace*{1.2em}{\color{muted}\scriptsize mTarcza\hfill\insertframenumber\,/\,\inserttotalframenumber}\hspace*{1.2em}\vspace*{0.7em}%
+}
+\setbeamersize{text margin left=1.6cm, text margin right=1.2cm}
+
+% Slajdy „OLED”: czarne tło, biały tekst — tytuł, przerywniki, zamknięcie.
+\newenvironment{darkframe}{%
+  \setbeamercolor{background canvas}{bg=ink}%
+  \setbeamercolor{normal text}{fg=paper}%
+  \setbeamertemplate{footline}{}%
+  \usebeamercolor[fg]{normal text}%
+}{}
+
+% Tarcza z aplikacji (apps/pwa/src/App.tsx), w TikZ.
+\newcommand{\shield}[2][signal]{%
+  \begin{tikzpicture}[x=#2/32, y=-#2/32, line width=#2/12, line join=round, line cap=round]
+    \draw[#1] (16,3) -- (26,7) -- (26,15) .. controls (26,21.4) and (21.7,26.4) .. (16,28.5)
+      .. controls (10.3,26.4) and (6,21.4) .. (6,15) -- (6,7) -- cycle;
+    \draw[#1] (11.5,15.5) -- (14.6,18.6) -- (20.5,12.5);
+  \end{tikzpicture}}
+
+% Duża liczba z podpisem.
+\newcommand{\bignum}[3][signaldark]{%
+  \begin{minipage}[t]{\linewidth}
+    {\fontsize{30}{34}\selectfont\bfseries\color{#1}#2}\par\vspace{0.3em}
+    {\small #3}
+  \end{minipage}}
+
+% Źródło na dole slajdu.
+\newcommand{\zrodlo}[1]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=south west, text width=0.8\paperwidth, font=\tiny, text=muted, align=left]
+      at ($(current page.south west)+(1.6,0.55)$) {Źródła: #1};
+  \end{tikzpicture}}
+
+% Karta-krok na schematach.
+\tikzset{
+  stepcard/.style={draw=rule, line width=0.8pt, rounded corners=6pt, fill=paper, text width=3.05cm,
+    minimum height=2.6cm, align=left, inner sep=8pt, font=\small},
+  arrow/.style={-{Stealth[length=7pt]}, line width=1.4pt, color=signal},
+}
+
+\title{mTarcza}
+\subtitle{Płatności i e-Recepty, gdy nie ma prądu ani internetu}
+
+\begin{document}
+
+% ===========================================================================
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{1.2cm}
+  \shield{1.6cm}\par\vspace{0.6cm}
+  {\fontsize{44}{48}\selectfont\bfseries mTarcza}\par\vspace{0.3em}
+  {\Large Płatności i e-Recepty, gdy nie ma prądu ani internetu}\par\vspace{0.4em}
+  {\color{signal}\large Moduł kryzysowy mObywatela}\par
+  \vfill
+  {\small\color{paper!70} [Nazwa zespołu] \quad·\quad BHL 2026 \quad·\quad 6 grudnia 2026}
+  \vspace*{0.6cm}
+  \note{Jedno zdanie otwarcia: „Co zrobisz, gdy jutro o 8:00 zgaśnie prąd w całym kraju, a lodówka i portfel są puste?”}
+\end{frame}
+\end{darkframe}
+
+% ===========================================================================
+\begin{frame}{28 kwietnia 2025: Hiszpania i Portugalia w kilka minut straciły płatności}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.31\textwidth}\bignum{50 mln}{ludzi bez prądu przez 10–16 godzin}
+    \column{0.31\textwidth}\bignum{\textasciitilde 40\,\%}{użytkowników z zasięgiem po 2–4 h, gdy wyczerpały się baterie stacji bazowych}
+    \column{0.31\textwidth}\bignum{0}{działających terminali kartowych, Bizum i bankomatów — otwarte sklepy tylko za gotówkę}
+  \end{columns}
+  \vspace{1.4em}
+  \begin{tikzpicture}
+    \node[fill=soft, rounded corners=4pt, inner sep=9pt, text width=0.9\textwidth, align=left] {%
+      \textbf{A w Polsce?} Przy awarii systemu e-Recept pacjent podpisuje papierowe oświadczenie.
+      Nic technicznie nie powstrzymuje wykupienia tej samej recepty w pięciu aptekach.};
+  \end{tikzpicture}
+  \zrodlo{ENTSO-E; Ookla; Banco de España; The Guardian; Asedas. Szczegóły: docs/EVIDENCE\_AND\_DATA.md}
+  \note{Problem jest realny, pokojowy i europejski — nie scenariusz wojenny. Ludzie stali w kolejkach z latarkami telefonów.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Czego nie da się zrobić — i nie udajemy, że się da}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      {\large\bfseries Zero oszustw przy pełnej dostępności}\par\vspace{0.2em}
+      {\color{muted} Bez łączności nikt nie widzi całego stanu naraz (twierdzenie CAP). Wybieramy dostępność i ograniczamy ryzyko.}
+      \vspace{1.1em}
+
+      {\large\bfseries Nowe terminale w każdym sklepie}\par\vspace{0.2em}
+      {\color{muted} Mała apteka nie kupi POS-a z agregatem. Terminalem jest zwykły telefon z powerbankiem.}
+    \column{0.47\textwidth}
+      {\large\bfseries Hasła i skomplikowany interfejs}\par\vspace{0.2em}
+      {\color{muted} 80-letni senior w stresie musi zapłacić jednym kliknięciem.}
+      \vspace{1.1em}
+
+      {\large\bfseries Bluetooth stale w tle}\par\vspace{0.2em}
+      {\color{muted} 10–15\,\% baterii w 10 h samego skanowania; iOS na to nie pozwala.}
+  \end{columns}
+  \note{Mentor prosił o jawny trade-off: to jest slajd „czego fizycznie nie zrobimy”. Kolejne slajdy pokazują, co wybraliśmy zamiast.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Płatność to dwa kody QR i jedno kliknięcie — bez sieci po żadnej stronie}
+  \vspace{0.4em}
+  \centering
+  \begin{tikzpicture}[node distance=0.75cm]
+    \node[stepcard] (a) {{\color{signaldark}\bfseries Kasjer}\\[3pt]Wpisuje kwotę.\\Telefon pokazuje \textbf{kod QR\,1}\\podpisany kluczem sklepu.};
+    \node[stepcard, right=of a] (b) {{\color{signaldark}\bfseries Klient}\\[3pt]Skanuje, widzi sklep i kwotę, klika \textbf{Zapłać}.\\Pokazuje \textbf{kod QR\,2}.};
+    \node[stepcard, right=of b] (c) {{\color{signaldark}\bfseries Terminal}\\[3pt]Sprawdza podpisy offline.\\{\color{okgreen}\bfseries Zielony} albo {\color{bad}\bfseries czerwony} ekran, wibracja.};
+    \draw[arrow] (a) -- (b);
+    \draw[arrow] (b) -- (c);
+  \end{tikzpicture}
+  \vspace{1.2em}
+
+  \raggedright
+  \begin{itemize}
+    \item \textbf{Przed kryzysem:} 7-dniowy certyfikat z mObywatela, pobierany jednym kliknięciem.
+    \item \textbf{Po powrocie sieci:} terminal sam wysyła paragony do Centrali i sklep dostaje pieniądze.
+  \end{itemize}
+  \note{Kod QR\,2 niesie też małą paczkę informacji o innych portfelach — o tym za chwilę. Rozmiar kodu mieści się w budżecie skanowalnym przez zwykły telefon.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Dwa portfele: pieniądze dla wszystkich, darmowe leki bez danych medycznych}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      {\large\bfseries Portfel pieniędzy}\par\vspace{0.5em}
+      \begin{itemize}
+        \item Powiązany z kontem bankowym — limit pochodzi z realnych środków, nie ze „słupa”.
+        \item \textbf{300 zł} na blackout, \textbf{80 zł} na jedną transakcję.
+        \item Zakupy wody, żywności i leków.
+      \end{itemize}
+    \column{0.47\textwidth}
+      {\large\bfseries Portfel uprawnień}\par\vspace{0.5em}
+      \begin{itemize}
+        \item e-Recepty i bezpłatne leki 65+ (0 zł).
+        \item Realizacja tylko w aptece.
+        \item Między aptekami krąży \textbf{8-bajtowy ślepy skrót} recepty — bez nazwy leku i danych pacjenta.
+      \end{itemize}
+  \end{columns}
+  \note{Symulacja pokazała, że synchronizowanie samych pieniędzy nie chroni recept: sklonowana recepta przechodzi zawsze. Dlatego drugi portfel.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Oszusta łapią uczciwi klienci, którzy chodzą od sklepu do sklepu}
+  \vspace{0.4em}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \draw[line width=1pt, color=rule] (0,0) -- (12.6,0);
+    \foreach \x/\t/\d/\c in {
+      0.3/Sklep A/Oszust płaci 80 zł./ink,
+      3.4/Oszust/Cofa stan aplikacji do sprzed zakupu./ink,
+      6.5/Uczciwy klient/W kodzie QR przenosi wiadomość z A do B./okgreen,
+      9.6/Apteka B/Oszust płaci tymi samymi pieniędzmi: \textbf{blokada offline}./bad}{
+      \fill[\c] (\x,0) circle (5pt);
+      \node[anchor=north west, text width=2.75cm, font=\small, align=left] at (\x-0.15,-0.35)
+        {{\bfseries\color{\c}\t}\\[2pt]\d};
+    }
+  \end{tikzpicture}
+  \vspace{1.0em}
+
+  \raggedright
+  \begin{itemize}
+    \item Wymiana odbywa się \textbf{tylko przy kasie} — sklepy działają jak skrzynki przekaźnikowe. Zero baterii w tle.
+    \item Po powrocie sieci Centrala ma \textbf{dwa paragony podpisane kluczem telefonu oszusta}: sklep dostaje pieniądze z funduszu gwarancyjnego, a kwota jest ściągana z konta oszusta.
+  \end{itemize}
+  \note{To jest model „throwbox” z badań nad sieciami DTN (Zhao i in., 2006). Pokażemy to na żywo w demo.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Synchronizacja przy kasie obcina straty z oszustw o 94\,\%}
+  \begin{columns}[c]
+    \column{0.62\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          xbar, width=\linewidth, height=4.6cm, bar width=13pt,
+          xmin=0, xmax=4300, axis x line=none, axis y line*=left,
+          y axis line style={draw=rule},
+          symbolic y coords={Kasa · 4 KB, Kasa · 800 B, Bez synchronizacji},
+          ytick=data, y tick label style={font=\small, text=ink}, major tick length=0,
+          enlarge y limits=0.3,
+          nodes near coords={\pgfmathprintnumber[1000 sep={\,}]{\pgfplotspointmeta}\,zł},
+          nodes near coords style={font=\small\bfseries, text=ink},
+        ]
+          \addplot[fill=muted!60, draw=none] coordinates {(2893,Bez synchronizacji)};
+          \addplot[fill=signal, draw=none] coordinates {(167,Kasa · 800 B) (159,Kasa · 4 KB)};
+        \end{axis}
+      \end{tikzpicture}
+      {\par\scriptsize\color{muted} Średnia strata na jednego oszusta, scenariusz „dzień i szczyt blackoutu”.}
+    \column{0.33\textwidth}
+      \bignum{100\,\%}{oszustów złapanych}\par\vspace{1em}
+      \bignum[okgreen]{0}{fałszywych blokad uczciwych klientów}
+  \end{columns}
+  \zrodlo{symulacja Monte Carlo, 100 powtórzeń na wariant, 2 000 klientów, 40 punktów (simulation/wnioski.md)}
+  \note{Już najtańszy wariant — paczka 800 bajtów w kodzie QR — daje prawie cały efekt. Pełny stan jest niepraktyczny (do 40 KB), a niewiele lepszy.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Bluetooth na ulicy łapie szybciej, ale płaci za to bateria uczciwych}
+  \vspace{0.8em}
+  \centering
+  \renewcommand{\arraystretch}{1.5}
+  \small
+  \begin{tabular}{>{\RaggedRight\arraybackslash}p{4.3cm} r r r}
+    \toprule
+    \textbf{Wariant} & \textbf{Strata na oszusta} & \textbf{Pół miasta wie} & \textbf{Bateria / 10 h} \\
+    \midrule
+    \textbf{Tylko przy kasie} {\color{signaldark}— nasz wybór} & 159 zł & po 78 min & \textbf{0,03\,\%} \\
+    + Bluetooth 5 mA  & 85 zł & po 57 min & 1,4\,\% \\
+    + Bluetooth 40 mA & 18 zł & po 30 min & {\color{bad}11,1\,\%} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.2em}
+
+  \raggedright
+  Oszczędność ok. 140 zł na oszusta kosztowałaby 11 punktów procentowych baterii \textbf{u każdego z tysięcy uczciwych} — w blackoucie, gdy nie ma jak ładować.
+  Bluetooth zostaje opcją na szczyt kryzysu.
+  \note{To jest nasz świadomy trade-off w liczbach. iOS i tak blokuje skanowanie w tle.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Jeden punkt ze Starlinkiem wystarczy, by sztab widział całe miasto}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, width=\linewidth, height=4.6cm, bar width=24pt,
+          ymin=0, ymax=115, axis y line=none, axis x line*=bottom,
+          x axis line style={draw=rule},
+          symbolic x coords={po 2 h, po 5 h, po 10 h}, xtick=data,
+          x tick label style={font=\small}, major tick length=0, enlarge x limits=0.25,
+          nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}\,\%},
+          nodes near coords style={font=\small\bfseries},
+        ]
+          \addplot[fill=signal, draw=none] coordinates {(po 2 h,23) (po 5 h,93) (po 10 h,100)};
+        \end{axis}
+      \end{tikzpicture}
+      {\par\scriptsize\color{muted} Odsetek sklepów, o których stanie sztab wie (1 punkt z łącznością).}
+    \column{0.40\textwidth}
+      \begin{itemize}
+        \item Bez synchronizacji sztab widzi tylko ten jeden punkt: \textbf{2,5\,\%} miasta.
+        \item Widać, gdzie kończy się woda i leki, oraz \textbf{anonimowe} przepływy ludzi między dzielnicami.
+        \item Panel sztabu nie zna PESEL-i ani nazw leków.
+      \end{itemize}
+  \end{columns}
+  \zrodlo{symulacja Monte Carlo, scenariusz telemetrii (simulation/wnioski.md, sekcja 6)}
+\end{frame}
+
+% ===========================================================================
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{1.0cm}
+  {\color{signal}\large Demo na żywo}\par\vspace{0.3em}
+  {\fontsize{32}{36}\selectfont\bfseries Cztery telefony, zero internetu}\par\vspace{1.0cm}
+  \begin{enumerate}
+    \setlength{\itemsep}{0.55em}
+    \item[\color{signal}\bfseries 1] Zakup za 45 zł — zielony ekran, offline.
+    \item[\color{signal}\bfseries 2] Klon darmowej e-Recepty w drugiej aptece — {\color{signal}odrzucony}.
+    \item[\color{signal}\bfseries 3] Oszust cofa aplikację i płaci drugi raz — {\color{signal}podwójne wydanie wykryte}.
+    \item[\color{signal}\bfseries 4] Wraca sieć — terminale same się rozliczają, sztab widzi oszusta i mapę braków.
+  \end{enumerate}
+  \note{Plan B: nagranie wideo z demo na laptopie. Przed pokazem: świeża baza Centrali, telefony naładowane, tryb ?demo=1.}
+\end{frame}
+\end{darkframe}
+
+% ===========================================================================
+\begin{frame}{To nie makieta: aplikacja działa na zwykłych telefonach}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      \begin{itemize}
+        \item Aplikacja instalowana z przeglądarki, działa bez sieci — także po ponownym uruchomieniu.
+        \item Podpisy na urządzeniu; klucz terminala nigdy go nie opuszcza.
+        \item Dla seniora: czarny ekran oszczędzający baterię, czytelny krój, jedno kliknięcie, \textbf{polski i angielski}.
+      \end{itemize}
+    \column{0.47\textwidth}
+      \begin{itemize}
+        \item Przypomnienie o ważności certyfikatu, zanim zniknie internet.
+        \item Kasjer obsługuje kolejkę dalej, paragony wysyłają się same, wynik czuć wibracją.
+        \item \textbf{128 testów automatycznych}, w tym 15 scenariuszy na kilku telefonach naraz.
+      \end{itemize}
+  \end{columns}
+  \note{Liczby testów: 78 jednostkowych, 35 zgodności ze specyfikacją, 15 E2E. CI na GitHubie.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Gdzie rozwiązanie jest słabsze — i co z tym zrobimy}
+  \vspace{0.6em}
+  \renewcommand{\arraystretch}{1.6}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight\arraybackslash}p{0.27\textwidth} >{\RaggedRight\arraybackslash}X}
+    Noc i mały ruch & Bez klientów wiadomości nie wędrują: straty spadają tylko o 5\,\%. Nocą niższy limit. \\
+    Sprytny oszust & Model zakłada oszusta, który nie omija zsynchronizowanych sklepów — wyniki to dolna granica strat. \\
+    Odnowienie certyfikatu & Stary certyfikat działa offline do końca ważności. Nowy powinien zaczynać się dopiero po nim. \\
+    Wersja pokazowa & Klucz urzędu certyfikacji w repozytorium, brak limitów zapytań — do zmiany przed wdrożeniem. \\
+  \end{tabularx}
+  \note{Uczciwość inżynierska — ten sam duch co slajd 3. Pełna lista: docs/SECURITY\_AND\_TRADEOFFS.md, sekcja 4.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Wdrożenie to aktualizacja istniejącej aplikacji, nie nowy system}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.31\textwidth}\bignum{13 mln}{użytkowników mObywatela dostaje moduł zwykłą aktualizacją}
+    \column{0.31\textwidth}\bignum{7 dni}{płatności kartą offline w Szwecji od lipca 2026 — regulator już akceptuje to ryzyko}
+    \column{0.31\textwidth}\bignum{102 mld}{zł w Programie Ochrony Ludności 2027–2031; do tego wymogi UE CER i NIS2}
+  \end{columns}
+  \vspace{1.0em}
+  Korzystamy z tego, co już działa: infrastruktury kluczy mObywatela, weryfikacji tożsamości przez banki (mojeID, KIR) i zespołu COI.
+  \zrodlo{Ministerstwo Cyfryzacji / COI; Sveriges Riksbank; ustawa o Programie Ochrony Ludności i Obrony Cywilnej}
+\end{frame}
+
+% ===========================================================================
+\begin{darkframe}
+\begin{frame}[plain]
+  \vspace*{1.1cm}
+  \shield{1.1cm}\par\vspace{0.5cm}
+  {\fontsize{24}{30}\selectfont\bfseries Gdy zgaśnie prąd,\\ludzie nadal kupią wodę i leki,\\a oszust zostanie złapany.}\par
+  \vfill
+  {\large\color{signal} mTarcza}\quad{\color{paper!70}Dziękujemy — pytania?}
+  \vspace*{0.8cm}
+\end{frame}
+\end{darkframe}
+
+\end{document}
