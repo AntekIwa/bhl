@@ -9,7 +9,8 @@
 //  - klonerzy e-Recept: realizują darmową receptę, cofają aplikację i realizują ją ponownie w innych aptekach.
 // e-Recepty symulowanych pacjentów podpisuje klucz CA tej samej Centrali (ten sam, którym podpisuje je serwer).
 //
-// Scenariusze (--scenario): `base` albo `pessimistic` — mało ruchu uczciwych (gossip wolniej się roznosi),
+// Scenariusze (--scenario): `base`, `serial` — kilku seryjnych złodziei, każdy atakuje wiele razy w kolejnych
+// dzielnicach (tak działa kula śnieżna flagi FORK), albo `pessimistic` — mało ruchu uczciwych (gossip wolniej się roznosi),
 // dużo oszustów i klonerów, którzy po każdym ataku przenoszą się do INNEJ dzielnicy (tam wiadomość dociera najpóźniej).
 // Każdy parametr można nadpisać flagą.
 //
@@ -26,8 +27,9 @@
 //   npx tsx scripts/simulate-clients.ts                                  # scenariusz bazowy
 //   npx tsx scripts/simulate-clients.ts --scenario pessimistic --sync-every 200 --delay-ms 10
 //   npx tsx scripts/simulate-clients.ts --cleanup
+//   npx tsx scripts/simulate-clients.ts --save simulation/bazy/bazowa.sqlite   # kopia bazy po symulacji + tabela symulacja_przebieg
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
@@ -73,6 +75,16 @@ const SCENARIOS = {
     "clones-per-cloner": 2,
     "smart-frauds": false,
   },
+  serial: {
+    clients: 1000,
+    frauds: 10,
+    "tx-per-client": 4,
+    "attacks-per-fraud": 25,
+    "rx-patients": 150,
+    "rx-cloners": 5,
+    "clones-per-cloner": 10,
+    "smart-frauds": true,
+  },
   pessimistic: {
     clients: 1000,
     frauds: 80,
@@ -103,11 +115,12 @@ const { values: opt } = parseArgs({
     "sync-every": { type: "string", default: "0" },
     "delay-ms": { type: "string", default: "0" },
     seed: { type: "string", default: "2026" },
+    save: { type: "string" },
     cleanup: { type: "boolean", default: false },
   },
 });
 
-if (!(opt.scenario! in SCENARIOS)) throw new Error(`Nieznany scenariusz ${opt.scenario} (base | pessimistic)`);
+if (!(opt.scenario! in SCENARIOS)) throw new Error(`Nieznany scenariusz ${opt.scenario} (base | serial | pessimistic)`);
 const preset = SCENARIOS[opt.scenario as keyof typeof SCENARIOS];
 const num = (k: Exclude<keyof typeof preset, "smart-frauds">) => Number(opt[k] ?? preset[k]);
 
@@ -203,6 +216,8 @@ interface SimPhone {
   snapshot: ClientWalletState | null;
   actionsLeft: number;
   lastMerchant: DemoMerchant | null;
+  /** Wyniki kolejnych ataków (true = przeszedł offline) — do liczenia „ile ataków do pierwszej blokady”. */
+  attacks: boolean[];
 }
 
 interface SimTerminal {
@@ -353,6 +368,7 @@ async function prepare(): Promise<{ phones: SimPhone[]; terminals: Map<number, S
       actionsLeft:
         s.role === "honest" ? TX_PER_CLIENT : s.role === "fraud" ? ATTACKS_PER_FRAUD : CLONES_PER_CLONER + 1,
       lastMerchant: null,
+      attacks: [],
     });
   }
   console.log(`Wydano ${phones.length} certyfikatów i ${rxSeq} e-Recept.`);
@@ -450,6 +466,7 @@ async function run(): Promise<void> {
       const r = await transact(phone, nextTarget(phone, merchants), phone.wallet.maxTxGrosze);
       if (isAttack) {
         stats.fraudAttempts++;
+        phone.attacks.push(r === "ok");
         if (r === "ok") {
           stats.fraudPassedOffline++;
           stats.fraudPassedGrosze += phone.snapshot!.maxTxGrosze;
@@ -464,6 +481,7 @@ async function run(): Promise<void> {
       const r = await transact(phone, nextTarget(phone, pharmacies), 0, rx.prescriptionId);
       if (isClone) {
         stats.cloneAttempts++;
+        phone.attacks.push(r === "ok");
         if (r === "ok") stats.clonePassedOffline++;
         else stats.cloneBlockedOffline++;
       }
@@ -509,6 +527,7 @@ async function run(): Promise<void> {
     `Podwójne wydania: ${stats.fraudAttempts} prób, ${stats.fraudBlockedOffline} zablokowanych offline, ` +
       `${stats.fraudPassedOffline} przeszło offline (${zl(stats.fraudPassedGrosze)} do windykacji)`,
   );
+  for (const line of attackerSummary(phones)) console.log(line);
   console.log(
     `Klony e-Recept: ${stats.cloneAttempts} prób, ${stats.cloneBlockedOffline} zablokowanych offline (RX_ALREADY_DISPENSED), ` +
       `${stats.clonePassedOffline} leków wydanych drugi raz`,
@@ -522,8 +541,94 @@ async function run(): Promise<void> {
       `złapani oszuści: ${caughtFrauds.size}/${N_FRAUDS}, wykryte sklonowane recepty: ${tel.rxClones.length}/${N_RX_CLONERS}`,
   );
   console.log(`Przepływy dzielnic: ${tel.districtFlows.length} par, łącznie ${tel.districtFlows.reduce((s, f) => s + f.crossingCount, 0)} przejść`);
+  if (opt.save) saveRun(path.resolve(opt.save), tel, phones);
   console.log("\nPamiętaj: terminale fizycznych telefonów trzeba aktywować ponownie.");
   console.log("Sprzątanie: „Reset demo”, potem --cleanup; na instancji z tunelu (produkcja, reset = 403) przywróć kopię bazy z początku przebiegu.");
+}
+
+/** Ile ataków przechodzi, zanim pierwszy terminal zablokuje atakującego (kula śnieżna flagi FORK). */
+function attackerStats(phones: SimPhone[], role: Role) {
+  const attackers = phones.filter((p) => p.role === role && p.attacks.length > 0);
+  const firstBlock = attackers.map((p) => p.attacks.indexOf(false));
+  const passedBefore = attackers.map((p, i) => (firstBlock[i]! >= 0 ? firstBlock[i]! : p.attacks.length));
+  const after = attackers.map((p, i) => (firstBlock[i]! >= 0 ? p.attacks.slice(firstBlock[i]!) : []));
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  return {
+    atakujacy: attackers.length,
+    zablokowaniOfflineChociazRaz: firstBlock.filter((i) => i >= 0).length,
+    srednioUdanychAtakowPrzedPierwszaBlokada: Number((attackers.length ? sum(passedBefore) / attackers.length : 0).toFixed(1)),
+    poPierwszejBlokadzieZablokowano: sum(after.map((a) => a.filter((x) => !x).length)),
+    poPierwszejBlokadziePrzeszlo: sum(after.map((a) => a.filter(Boolean).length)),
+  };
+}
+
+function attackerSummary(phones: SimPhone[]): string[] {
+  const out: string[] = [];
+  for (const [role, name] of [["fraud", "Oszuści"], ["cloner", "Klonerzy recept"]] as const) {
+    const s = attackerStats(phones, role);
+    if (s.atakujacy === 0) continue;
+    out.push(
+      `  ${name}: zablokowani offline co najmniej raz ${s.zablokowaniOfflineChociazRaz}/${s.atakujacy}; ` +
+        `średnio ${s.srednioUdanychAtakowPrzedPierwszaBlokada} udanych ataków przed pierwszą blokadą; ` +
+        `po pierwszej blokadzie: ${s.poPierwszejBlokadzieZablokowano} zablokowanych, ${s.poPierwszejBlokadziePrzeszlo} przeszło`,
+    );
+  }
+  return out;
+}
+
+/**
+ * Zapis przebiegu: spójna kopia bazy Centrali po symulacji (VACUUM INTO) z dopisaną tabelą `symulacja_przebieg`
+ * (parametry i wyniki). Plik można później podstawić jako bazę Centrali (MTARCZA_DB), żeby pokazać ten stan.
+ */
+function saveRun(file: string, tel: TelemetryDashboardResponse, phones: SimPhone[]): void {
+  mkdirSync(path.dirname(file), { recursive: true });
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(file + suffix, { force: true });
+  const live = new DatabaseSync(DB_PATH);
+  live.exec("PRAGMA busy_timeout = 5000");
+  live.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  live.close();
+
+  const params = {
+    scenariusz: opt.scenario,
+    klienci: N_CLIENTS,
+    pacjenci_z_e_recepta: N_RX_PATIENTS,
+    oszusci: N_FRAUDS,
+    ataki_na_oszusta: ATTACKS_PER_FRAUD,
+    klonerzy_recept: N_RX_CLONERS,
+    klony_na_klonera: CLONES_PER_CLONER,
+    transakcje_na_klienta: TX_PER_CLIENT,
+    sprytni_oszusci: SMART_FRAUDS,
+    krok_s: STEP_SEC,
+    seed: Number(opt.seed),
+  };
+  const results = {
+    ...stats,
+    rejected: Object.fromEntries(stats.rejected),
+    clientRefused: Object.fromEntries(stats.clientRefused),
+    seryjnosc: { oszusci: attackerStats(phones, "fraud"), klonerzy: attackerStats(phones, "cloner") },
+    panel: {
+      alertyPodwojnegoWydania: tel.detectedForks.length,
+      klonyERecept: tel.rxClones.length,
+      przeplywyDzielnic: tel.districtFlows,
+      rozliczeniaSklepow: tel.settlements,
+    },
+  };
+  const db = new DatabaseSync(file);
+  db.exec(`CREATE TABLE IF NOT EXISTS symulacja_przebieg (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zapisano TEXT NOT NULL,
+    scenariusz TEXT NOT NULL,
+    parametry_json TEXT NOT NULL,
+    wyniki_json TEXT NOT NULL
+  )`);
+  db.prepare("INSERT INTO symulacja_przebieg (zapisano, scenariusz, parametry_json, wyniki_json) VALUES (?, ?, ?, ?)").run(
+    new Date().toISOString(),
+    opt.scenario!,
+    JSON.stringify(params),
+    JSON.stringify(results),
+  );
+  db.close();
+  console.log(`Zapisano przebieg: ${file} (baza Centrali + tabela symulacja_przebieg)`);
 }
 
 run().catch((e) => {
