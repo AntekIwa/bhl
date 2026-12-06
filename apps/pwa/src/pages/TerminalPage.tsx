@@ -653,28 +653,30 @@ export function TerminalPage() {
                 <p className="card-title-muted">
                   {t("Rejestr rozliczeniowy", "Settlement register")} ({log.length})
                 </p>
-                <table className="log-table">
-                  <thead>
-                    <tr>
-                      <th>{t("Godz.", "Time")}</th>
-                      <th>{t("Kwota", "Amount")}</th>
-                      <th>{t("Kat.", "Cat.")}</th>
-                      <th>Status</th>
-                      <th>Sync</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {log.map((e) => (
-                      <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
-                        <td>{formatTime(e.createdAtMs)}</td>
-                        <td>{formatPln(e.amountGrosze)}</td>
-                        <td>{categoryLabel(e.category)}</td>
-                        <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? t("ODRZUCONO", "REJECTED"))}</td>
-                        <td>{e.synced ? "✓" : "–"}</td>
+                <div className="table-scroll">
+                  <table className="log-table">
+                    <thead>
+                      <tr>
+                        <th>{t("Godz.", "Time")}</th>
+                        <th>{t("Kwota", "Amount")}</th>
+                        <th>{t("Kat.", "Cat.")}</th>
+                        <th>Status</th>
+                        <th>Sync</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {log.map((e) => (
+                        <tr key={e.id} className={e.status === "FORK_REJECTED" ? "row-danger" : ""}>
+                          <td>{formatTime(e.createdAtMs)}</td>
+                          <td>{formatPln(e.amountGrosze)}</td>
+                          <td>{categoryLabel(e.category)}</td>
+                          <td>{e.status === "ACCEPTED" ? "✓" : (e.errorCode ?? t("ODRZUCONO", "REJECTED"))}</td>
+                          <td>{e.synced ? "✓" : "–"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </>
             )}
             {demo && (

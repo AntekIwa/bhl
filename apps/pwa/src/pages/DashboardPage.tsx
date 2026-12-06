@@ -481,29 +481,31 @@ function Flows({ data }: { data: TelemetryDashboardResponse }) {
       {data.districtFlows.length === 0 ? (
         <p className="dash-muted">{t("Brak zarejestrowanych przejść.", "No movements recorded.")}</p>
       ) : (
-        <table className="dash-table">
-          <thead>
-            <tr>
-              <th>{t("Skąd", "From")}</th>
-              <th aria-hidden="true" />
-              <th>{t("Dokąd", "To")}</th>
-              <th className="dash-num">{t("Przejścia", "Movements")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.districtFlows.map((f) => (
-              <tr key={`${f.fromDistrict}-${f.toDistrict}`}>
-                <td>{f.fromDistrict}</td>
-                <td aria-hidden="true">→</td>
-                <td>{f.toDistrict}</td>
-                <td className="dash-num">
-                  <span className="dash-flow-bar" style={{ width: `${(f.crossingCount / max) * 64}px` }} />
-                  {f.crossingCount}
-                </td>
+        <div className="dash-table-scroll">
+          <table className="dash-table">
+            <thead>
+              <tr>
+                <th>{t("Skąd", "From")}</th>
+                <th aria-hidden="true" />
+                <th>{t("Dokąd", "To")}</th>
+                <th className="dash-num">{t("Przejścia", "Movements")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.districtFlows.map((f) => (
+                <tr key={`${f.fromDistrict}-${f.toDistrict}`}>
+                  <td>{f.fromDistrict}</td>
+                  <td aria-hidden="true">→</td>
+                  <td>{f.toDistrict}</td>
+                  <td className="dash-num">
+                    <span className="dash-flow-bar" style={{ width: `${(f.crossingCount / max) * 64}px` }} />
+                    {f.crossingCount}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -519,30 +521,32 @@ function Settlements({ data }: { data: TelemetryDashboardResponse }) {
           "Accepted offline receipts are paid out. Double spending is covered by the guarantee fund.",
         )}
       </p>
-      <table className="dash-table">
-        <thead>
-          <tr>
-            <th>{t("Punkt", "Point")}</th>
-            <th>{t("Dzielnica", "District")}</th>
-            <th className="dash-num">{t("Transakcje", "Transactions")}</th>
-            <th className="dash-num">{t("Do wypłaty", "To pay out")}</th>
-            <th className="dash-num">{t("w tym z funduszu", "of which from fund")}</th>
-            <th className="dash-num">{t("Odrzucone offline", "Rejected offline")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.settlements.map((s) => (
-            <tr key={s.merchantId} className={s.txCount === 0 && s.rejectedTxCount === 0 ? "dash-row-idle" : ""}>
-              <td>{s.merchantName}</td>
-              <td>{s.districtName}</td>
-              <td className="dash-num">{s.txCount}</td>
-              <td className="dash-num">{formatPln(s.totalGrosze)}</td>
-              <td className="dash-num">{s.fundGuaranteedGrosze > 0 ? formatPln(s.fundGuaranteedGrosze) : "—"}</td>
-              <td className="dash-num">{s.rejectedTxCount > 0 ? s.rejectedTxCount : "—"}</td>
+      <div className="dash-table-scroll">
+        <table className="dash-table">
+          <thead>
+            <tr>
+              <th>{t("Punkt", "Point")}</th>
+              <th>{t("Dzielnica", "District")}</th>
+              <th className="dash-num">{t("Transakcje", "Transactions")}</th>
+              <th className="dash-num">{t("Do wypłaty", "To pay out")}</th>
+              <th className="dash-num">{t("w tym z funduszu", "of which from fund")}</th>
+              <th className="dash-num">{t("Odrzucone offline", "Rejected offline")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.settlements.map((s) => (
+              <tr key={s.merchantId} className={s.txCount === 0 && s.rejectedTxCount === 0 ? "dash-row-idle" : ""}>
+                <td>{s.merchantName}</td>
+                <td>{s.districtName}</td>
+                <td className="dash-num">{s.txCount}</td>
+                <td className="dash-num">{formatPln(s.totalGrosze)}</td>
+                <td className="dash-num">{s.fundGuaranteedGrosze > 0 ? formatPln(s.fundGuaranteedGrosze) : "—"}</td>
+                <td className="dash-num">{s.rejectedTxCount > 0 ? s.rejectedTxCount : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -647,53 +651,55 @@ function Terminals({ token, onUnauthorized }: { token: string; onUnauthorized: (
         </p>
       )}
       {merchants && (
-        <table className="dash-table">
-          <thead>
-            <tr>
-              <th>{t("Punkt", "Point")}</th>
-              <th>{t("Dzielnica", "District")}</th>
-              <th>{t("Stan", "Status")}</th>
-              <th>{t("Kod aktywacyjny", "Activation code")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {merchants.map((m) => {
-              const code = codes[m.merchantId];
-              const codeValid = code && m.activationCodeExpiresAtSec !== null;
-              return (
-                <tr key={m.merchantId} data-merchant-id={m.merchantId}>
-                  <td>{m.name}</td>
-                  <td>{m.districtName}</td>
-                  <td>
-                    {m.enrolledAtSec !== null ? (
-                      <span className="dash-ok">
-                        ● {t("aktywny od", "active since")} {timeFmt(m.enrolledAtSec)}
-                      </span>
-                    ) : (
-                      <span className="dash-muted">○ {t("nieaktywny", "inactive")}</span>
-                    )}
-                  </td>
-                  <td>
-                    {codeValid ? (
-                      <span className="dash-code" aria-label={`${t("Kod aktywacyjny", "Activation code")} ${m.name}`}>
-                        {code.activationCode}
-                      </span>
-                    ) : m.activationCodeExpiresAtSec !== null ? (
-                      <span className="dash-muted dash-small">
-                        {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}{" "}
-                      </span>
-                    ) : null}{" "}
-                    <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>
-                      {m.enrolledAtSec !== null
-                        ? t("Nowy kod (zmiana telefonu)", "New code (phone change)")
-                        : t("Wygeneruj kod", "Generate code")}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="dash-table-scroll">
+          <table className="dash-table">
+            <thead>
+              <tr>
+                <th>{t("Punkt", "Point")}</th>
+                <th>{t("Dzielnica", "District")}</th>
+                <th>{t("Stan", "Status")}</th>
+                <th>{t("Kod aktywacyjny", "Activation code")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {merchants.map((m) => {
+                const code = codes[m.merchantId];
+                const codeValid = code && m.activationCodeExpiresAtSec !== null;
+                return (
+                  <tr key={m.merchantId} data-merchant-id={m.merchantId}>
+                    <td>{m.name}</td>
+                    <td>{m.districtName}</td>
+                    <td>
+                      {m.enrolledAtSec !== null ? (
+                        <span className="dash-ok">
+                          ● {t("aktywny od", "active since")} {timeFmt(m.enrolledAtSec)}
+                        </span>
+                      ) : (
+                        <span className="dash-muted">○ {t("nieaktywny", "inactive")}</span>
+                      )}
+                    </td>
+                    <td>
+                      {codeValid ? (
+                        <span className="dash-code" aria-label={`${t("Kod aktywacyjny", "Activation code")} ${m.name}`}>
+                          {code.activationCode}
+                        </span>
+                      ) : m.activationCodeExpiresAtSec !== null ? (
+                        <span className="dash-muted dash-small">
+                          {t("kod wydany, ważny do", "code issued, valid until")} {timeFmt(m.activationCodeExpiresAtSec)}{" "}
+                        </span>
+                      ) : null}{" "}
+                      <button type="button" className="dash-btn dash-btn-small" onClick={() => void issueCode(m)}>
+                        {m.enrolledAtSec !== null
+                          ? t("Nowy kod (zmiana telefonu)", "New code (phone change)")
+                          : t("Wygeneruj kod", "Generate code")}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

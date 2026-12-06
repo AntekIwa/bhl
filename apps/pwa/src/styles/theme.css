@@ -1,9 +1,9 @@
-/* mTarcza — motyw kryzysowy (moduł 16). Minimalizm pod stres, słabe światło i oszczędzanie baterii.
-   - Tło #000000: piksele OLED wyłączone.
-   - Jeden kolor sygnałowy: pomarańcz obrony cywilnej (#ff8f1f, 9.2:1 na #000) = „tu działasz”.
+/* mTarcza — motyw kryzysowy mObywatel 2.0 Dark OLED (moduł 16). Minimalizm pod stres, słabe światło i oszczędzanie baterii.
+   - Tło #000000: piksele OLED wyłączone. Powierzchnia ContentBox #14161A.
+   - Kolor sygnałowy: kobalt mObywatel (#1463E0) + jasny akcent (#54BEFF).
      Zieleń i czerwień tylko dla wyniku transakcji i błędów; nigdy jako dekoracja.
    - Tekst >= 7:1 (WCAG AAA). Krój Atkinson Hyperlegible Next (czytelność przy słabym wzroku), w paczce offline.
-   - Bez pudełek: grupy wydziela odstęp i cienka linia. Cele dotykowe >= 48 px, główna akcja 72–96 px. */
+   - Cele dotykowe >= 48 px, główna akcja 64–72 px. */
 
 :root {
   --bg: #000000;
@@ -46,6 +46,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -64,23 +68,18 @@ p {
 
 /* --- Układ ------------------------------------------------------------------- */
 
+/* Pasek nagłówka i zakładek ma stałą szerokość i środek na każdej roli — przejście do Sztabu nie przesuwa UI. */
 .app {
-  max-width: 520px;
-  margin: 0 auto;
+  width: 100%;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
-.app.role-dashboard {
-  max-width: 1200px;
-}
-
-.role-dashboard .tabs {
-  max-width: 480px;
-}
-
 .topbar {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -92,12 +91,18 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 11px;
+  min-width: 0;
+}
+
+.brand > div {
+  min-width: 0;
 }
 
 .brand-emblem {
@@ -182,7 +187,9 @@ p {
 /* Pasek ról — mObywatel dark pill navigation */
 .tabs {
   display: grid;
-  margin: 4px 20px 6px;
+  width: calc(100% - 40px);
+  max-width: 480px;
+  margin: 4px auto 6px;
   padding: 4px;
   gap: 4px;
   background: var(--surface);
@@ -221,7 +228,45 @@ p {
 
 .content {
   flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
   padding: 14px 20px max(32px, env(safe-area-inset-bottom));
+}
+
+.app.role-dashboard .content {
+  max-width: 1200px;
+}
+
+@media (max-width: 400px) {
+  .topbar {
+    padding-inline: 14px;
+    gap: 8px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-name {
+    font-size: 0.98rem;
+  }
+
+  .brand-sub {
+    font-size: 0.7rem;
+  }
+
+  .tabs {
+    width: calc(100% - 28px);
+  }
+
+  .content {
+    padding-inline: 14px;
+  }
 }
 
 .stack {
@@ -744,6 +789,11 @@ textarea {
 
 .qr-display,
 .qr-scanner {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1027,6 +1077,12 @@ textarea {
 .flow-list {
   margin: 6px 0 0;
   padding-left: 20px;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .log-table {

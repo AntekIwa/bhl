@@ -27,7 +27,7 @@ export function QrDisplay({ text, frameRawBytes, gossipRecordCount, caption }: Q
     const canvas = canvasRef.current;
     if (!canvas) return;
     // Szerokość dopasowana do ekranu telefonu; QR zawsze czarny na białym (kamery nie czytają odwróconych kodów).
-    const width = Math.min(window.innerWidth - 32, 440);
+    const width = Math.max(200, Math.min(window.innerWidth - 88, 340));
     QRCode.toCanvas(canvas, text, {
       errorCorrectionLevel: "L",
       margin: 4,

@@ -198,6 +198,7 @@
 
 .dash-card {
   min-width: 0;
+  max-width: 100%;
   padding: 20px;
   background: var(--dash-surface);
   border: 1px solid var(--dash-line);
@@ -206,9 +207,25 @@
 
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 20px;
   align-items: stretch;
+}
+
+.dash-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dash-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--dash-accent);
+  letter-spacing: 0.02em;
 }
 
 /* --- KPI: mObywatel ContentBox (zwarty układ 4 -> 2 -> 1) -------------------------- */
@@ -445,6 +462,18 @@
   background: transparent;
   border-color: var(--dash-edge);
   color: var(--dash-text);
+}
+
+@media (max-width: 560px) {
+  .dash-card {
+    padding: 14px;
+  }
+
+  .dash-table th,
+  .dash-table td {
+    padding: 8px 6px;
+    font-size: 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
