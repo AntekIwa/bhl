@@ -115,19 +115,19 @@
   {\Large Płatności i e-Recepty, gdy nie ma prądu ani internetu}\par\vspace{0.4em}
   {\color{signal}\large Moduł kryzysowy mObywatela}\par
   \vfill
-  {\small\color{paper!70} [Nazwa zespołu] \quad·\quad BHL 2026 \quad·\quad 6 grudnia 2026}
+  {\small\color{paper!70} [AFTA Marmorts] \quad·\quad BHL 2026 \quad·\quad 6 grudnia 2026}
   \vspace*{0.6cm}
   \note{[0:00–0:05, 5 s] „Dzień dobry, jesteśmy [zespół]. To jest mTarcza.”}
 \end{frame}
 \end{darkframe}
 
 % ===========================================================================
-\begin{frame}{28 kwietnia 2025: Hiszpania i Portugalia w kilka minut straciły płatności}
+\begin{frame}{Blackout w Polsce już był, a karty padają i bez niego}
   \vspace{0.6em}
   \begin{columns}[T]
-    \column{0.31\textwidth}\bignum{50 mln}{ludzi bez prądu przez 10–16 godzin}
-    \column{0.31\textwidth}\bignum{\textasciitilde 40\,\%}{użytkowników z zasięgiem po 2–4 h, gdy wyczerpały się baterie stacji bazowych}
-    \column{0.31\textwidth}\bignum{0}{działających terminali kartowych, Bizum i bankomatów — otwarte sklepy tylko za gotówkę}
+    \column{0.31\textwidth}\bignum{0,5 mln}{ludzi bez prądu przez kilka dni — Szczecin, kwiecień 2008}
+    \column{0.31\textwidth}\bignum{\textasciitilde 180}{bankomatów wyłączonych w powodzi 2024 — Kłodzko, Nysa, Jelenia Góra}
+    \column{0.31\textwidth}\bignum{1 dzień}{bez płatności kartą w całej Kanadzie (2022) po awarii jednego operatora}
   \end{columns}
   \vspace{1.4em}
   \begin{tikzpicture}
@@ -135,8 +135,8 @@
       \textbf{A w Polsce?} Przy awarii systemu e-Recept pacjent podpisuje papierowe oświadczenie.
       Nic technicznie nie powstrzymuje wykupienia tej samej recepty w pięciu aptekach.};
   \end{tikzpicture}
-  \zrodlo{ENTSO-E; Ookla; Banco de España; The Guardian; Asedas. Szczegóły: docs/EVIDENCE\_AND\_DATA.md}
-  \note{[0:05–0:35, 30 s] „28 kwietnia 2025 roku Hiszpania i Portugalia straciły prąd: pięćdziesiąt milionów ludzi, do szesnastu godzin. W kilka minut padły karty, Bizum i bankomaty, a po paru godzinach także zasięg. Otwarte sklepy brały tylko gotówkę. A w Polsce, gdy pada system e-Recept, pacjent podpisuje kartkę — i nic nie powstrzyma go przed wykupieniem tej samej recepty w pięciu aptekach.”}
+  \zrodlo{money.pl, TVN24 (Szczecin 2008); money.pl, Erste Bank (powódź 2024); Interac, CBC (Rogers 2022). Szczegóły: docs/EVIDENCE\_AND\_DATA.md}
+  \note{[0:05–0:35, 30 s] „Blackout w Polsce to nie teoria. W kwietniu 2008 roku mokry śnieg zerwał linie i Szczecin — pół miliona ludzi — został bez prądu na kilka dni. W powodzi 2024 roku banki na południu Polski wyłączyły bankomaty i zamknęły oddziały. A płatności padają nawet bez blackoutu: w 2022 roku awaria jednego operatora wyłączyła płatności kartą w całej Kanadzie na cały dzień. I jeszcze jedno: gdy pada system e-Recept, pacjent podpisuje kartkę — i nic nie powstrzyma go przed wykupieniem tej samej recepty w pięciu aptekach.”}
 \end{frame}
 
 % ===========================================================================
@@ -192,7 +192,7 @@
 \begin{frame}[plain]
   \vspace*{1.0cm}
   {\color{signal}\large Demo na żywo · 2 minuty}\par\vspace{0.3em}
-  {\fontsize{32}{36}\selectfont\bfseries Cztery telefony, zero internetu}\par\vspace{1.0cm}
+  {\fontsize{32}{36}\selectfont\bfseries Trzy telefony bez internetu i laptop sztabu}\par\vspace{1.0cm}
   \begin{enumerate}
     \setlength{\itemsep}{0.55em}
     \item[\color{signal}\bfseries 1] Zakup za 45 zł — zielony ekran, offline.
@@ -200,7 +200,7 @@
     \item[\color{signal}\bfseries 3] Oszust cofa aplikację i płaci drugi raz — {\color{signal}podwójne wydanie wykryte}.
     \item[\color{signal}\bfseries 4] Wraca sieć — terminale same się rozliczają, sztab widzi oszusta i mapę braków.
   \end{enumerate}
-  \note{[1:40–3:40, 2 min] „Cztery telefony w trybie samolotowym.” (1) Zakup 45 zł — zielony ekran, ok. 25 s. (2) Ta sama e-Recepta w drugiej aptece — czerwony ekran, ok. 25 s. (3) Oszust cofa aplikację i płaci drugi raz — podwójne wydanie wykryte offline, ok. 35 s. (4) Włączamy sieć — terminale same się rozliczają, panel sztabu pokazuje oszusta z kontem do windykacji i mapę braków, ok. 35 s. Plan B: nagranie wideo. Przed pokazem: świeża baza, naładowane telefony, ?demo=1.}
+  \note{[1:40–3:40, 2 min] „Trzy telefony w trybie samolotowym, a laptop to Centrala i panel sztabu.” (1) Zakup 45 zł — zielony ekran, ok. 25 s. (2) Ta sama e-Recepta w drugiej aptece — czerwony ekran, ok. 25 s. (3) Oszust cofa aplikację i płaci drugi raz — podwójne wydanie wykryte offline, ok. 35 s. (4) Włączamy sieć — terminale same się rozliczają, panel sztabu pokazuje oszusta z kontem do windykacji i mapę braków, ok. 35 s. Plan B: nagranie wideo. Przed pokazem: świeża baza, naładowane telefony, ?demo=1.}
 \end{frame}
 \end{darkframe}
 
@@ -211,10 +211,16 @@
       \begin{tikzpicture}
         \begin{axis}[
           xbar, width=\linewidth, height=4.6cm, bar width=13pt,
-          xmin=0, xmax=4300, axis x line=none, axis y line*=left,
-          y axis line style={draw=rule},
+          xmin=0, xmax=4600, axis x line*=bottom, axis y line*=left,
+          x axis line style={draw=rule}, y axis line style={draw=rule},
+          xtick={0,1000,2000,3000}, x tick label style={font=\scriptsize, text=muted},
+          scaled x ticks=false, xticklabel={\pgfmathprintnumber[1000 sep={\,}]{\tick}},
+          xlabel={Średnia strata na jednego oszusta [zł]},
+          ylabel={Wariant synchronizacji},
+          label style={font=\scriptsize, text=muted},
           symbolic y coords={Kasa · 4 KB, Kasa · 800 B, Bez synchronizacji},
-          ytick=data, y tick label style={font=\small, text=ink}, major tick length=0,
+          ytick={Kasa · 4 KB, Kasa · 800 B, Bez synchronizacji}, y tick label style={font=\small, text=ink},
+          major tick length=0, bar shift=0pt,
           enlarge y limits=0.3,
           nodes near coords={\pgfmathprintnumber[1000 sep={\,}]{\pgfplotspointmeta}\,zł},
           nodes near coords style={font=\small\bfseries, text=ink},
@@ -223,7 +229,7 @@
           \addplot[fill=signal, draw=none] coordinates {(167,Kasa · 800 B) (159,Kasa · 4 KB)};
         \end{axis}
       \end{tikzpicture}
-      {\par\scriptsize\color{muted} Średnia strata na jednego oszusta, scenariusz „dzień i szczyt blackoutu”.}
+      {\par\scriptsize\color{muted} Scenariusz „dzień i szczyt blackoutu”. Kasa · 800 B / 4 KB = wymiana przy kasie, rozmiar paczki w kodzie QR.}
     \column{0.33\textwidth}
       \bignum{100\,\%}{oszustów złapanych}\par\vspace{1em}
       \bignum[okgreen]{0}{fałszywych blokad uczciwych klientów}
@@ -264,7 +270,6 @@
 \begin{darkframe}
 \begin{frame}[plain]
   \vspace*{2.4cm}
-  {\color{signal}\large Zapas na pytania}\par\vspace{0.3em}
   {\fontsize{28}{32}\selectfont\bfseries Szczegóły i ograniczenia}
 \end{frame}
 \end{darkframe}
@@ -378,10 +383,10 @@
       \begin{itemize}
         \item Przypomnienie o ważności certyfikatu, zanim zniknie internet.
         \item Kasjer obsługuje kolejkę dalej, paragony wysyłają się same, wynik czuć wibracją.
-        \item \textbf{128 testów automatycznych}, w tym 15 scenariuszy na kilku telefonach naraz.
+        \item \textbf{140 testów automatycznych}, w tym 15 scenariuszy na kilku telefonach naraz.
       \end{itemize}
   \end{columns}
-  \note{Liczby testów: 78 jednostkowych, 35 zgodności ze specyfikacją, 15 E2E. CI na GitHubie.}
+  \note{Liczby testów (stan 6.12.2026): 90 jednostkowych, 35 zgodności ze specyfikacją, 15 E2E. CI na GitHubie.}
 \end{frame}
 
 % ===========================================================================
@@ -392,10 +397,32 @@
   \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight\arraybackslash}p{0.27\textwidth} >{\RaggedRight\arraybackslash}X}
     Noc i mały ruch & Bez klientów wiadomości nie wędrują: straty spadają tylko o 5\,\%. Nocą niższy limit. \\
     Sprytny oszust & Model zakłada oszusta, który nie omija zsynchronizowanych sklepów — wyniki to dolna granica strat. \\
-    Odnowienie certyfikatu & Stary certyfikat działa offline do końca ważności. Nowy powinien zaczynać się dopiero po nim. \\
-    Wersja pokazowa & Klucz urzędu certyfikacji w repozytorium, brak limitów zapytań — do zmiany przed wdrożeniem. \\
+    Zmiana telefonu & Stary certyfikat działa offline do końca ważności, więc w najgorszym razie oszust wyda 2× limit. Podwójne wydanie wykrywamy po synchronizacji i windykujemy. \\
+    Wersja pokazowa & Certyfikat bez logowania, klucz urzędu certyfikacji w repozytorium, brak limitów zapytań — do zmiany przed wdrożeniem. \\
   \end{tabularx}
   \note{Uczciwość inżynierska, jak slajd „Czego nie da się zrobić”. Pełna lista: docs/SECURITY\_AND\_TRADEOFFS.md, sekcja 4.}
+\end{frame}
+
+% ===========================================================================
+\begin{frame}{Sami szukaliśmy luk: trzy naprawione, trzy z planem}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+      {\large\bfseries\color{okgreen} Naprawione}\par\vspace{0.5em}
+      \begin{itemize}
+        \item \textbf{Obejście logowania sztabu} przez zakodowany adres (\texttt{\%61dmin}). Ochrona sprawdza teraz trasę, nie tekst adresu.
+        \item \textbf{Odnowienie certyfikatu} dawało nowy portfel z pełnym limitem. Teraz ten sam portfel i ta sama suma wydatków.
+        \item \textbf{Zmiana telefonu} bez ograniczeń. Teraz najwyżej 2 telefony z ważnym certyfikatem na osobę.
+      \end{itemize}
+    \column{0.47\textwidth}
+      {\large\bfseries\color{signaldark} Świadomie na później}\par\vspace{0.5em}
+      \begin{itemize}
+        \item \textbf{Logowanie mObywatela} (profil zaufany, e-dowód) przy pobraniu certyfikatu. Dziś wystarczy znać czyjś PESEL.
+        \item \textbf{Klucz urzędu certyfikacji w HSM} zamiast w repozytorium.
+        \item \textbf{Kontrola sklepu w Centrali:} czas paragonu w okresie ważności certyfikatu, wypłaty tylko dla znanych portfeli.
+      \end{itemize}
+  \end{columns}
+  \note{Odpowiedź na „co, jeśli ktoś zna mój PESEL?”: dziś może pobrać certyfikat na ofiarę; w produkcji logowanie mObywatela. „Ile może ukraść oszust?”: 2× limit przy zmianie telefonu, a podwójne wydanie wykrywa Centrala. Szczegóły: loka.md, PILNE.md.}
 \end{frame}
 
 \end{document}
