@@ -17,6 +17,28 @@ const ROUTES: Record<Role, { path: string; label: string }> = {
   dashboard: { path: "/dashboard", label: "Sztab" },
 };
 
+function TabIcon({ role }: { role: Role }) {
+  if (role === "client") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 3a1 1 0 0 0-1 1v.25h12V4a1 1 0 0 0-1-1H7ZM4 6.5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v.25H4V6.5ZM2 12c0-1.4 0-2.1.27-2.64A2.5 2.5 0 0 1 3.37 8.27C3.9 8 4.6 8 6 8h12c1.4 0 2.1 0 2.63.27.47.24.86.62 1.1 1.1C22 9.9 22 10.6 22 12v6c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09C20.1 22 19.4 22 18 22H6c-1.4 0-2.1 0-2.64-.27a2.5 2.5 0 0 1-1.09-1.1C2 20.1 2 19.4 2 18v-6Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (role === "terminal") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3.25 6v1.63a.62.62 0 1 1-1.25 0V7c0-.41 0-.74.01-1 .01-.33.03-.57.07-.78a4 4 0 0 1 3.14-3.14c.21-.04.45-.06.78-.07.26-.01.59-.01 1-.01h.63a.62.62 0 1 1 0 1.25H6A2.75 2.75 0 0 0 3.25 6Zm0 12v-1.63a.62.62 0 1 0-1.25 0V17c0 .41 0 .74.01 1 .01.33.03.57.07.78a4 4 0 0 0 3.14 3.14c.21.04.45.06.78.07.26.01.59.01 1 .01h.63a.62.62 0 1 0 0-1.25H6A2.75 2.75 0 0 1 3.25 18ZM21.99 6c.01.26.01.59.01 1v.63a.62.62 0 1 1-1.25 0V6A2.75 2.75 0 0 0 18 3.25h-1.63a.62.62 0 1 1 0-1.25H17c.41 0 .74 0 1 .01.33.01.57.03.78.07a4 4 0 0 1 3.14 3.14c.04.21.06.45.07.78ZM20.75 18v-1.63a.62.62 0 1 1 1.25 0V17c0 .41 0 .74-.01 1a4 4 0 0 1-3.21 3.92c-.21.04-.45.06-.78.07-.26.01-.59.01-1 .01h-.63a.62.62 0 1 1 0-1.25H18A2.75 2.75 0 0 0 20.75 18ZM7 7.5A1.5 1.5 0 0 1 8.5 6h2A1.5 1.5 0 0 1 12 7.5v2a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 7 9.5v-2Zm7 0A1.5 1.5 0 0 1 15.5 6h2A1.5 1.5 0 0 1 19 7.5v2a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 14 9.5v-2Zm-7 7A1.5 1.5 0 0 1 8.5 13h2a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 7 16.5v-2Zm7.5-1.5h2v2h-2v-2Zm2 2.5h2v2h-2v-2Zm-2 2h2v2h-2v-2Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20h16v-2H4v2Zm2-4h3V9H6v7Zm5 0h3V5h-3v11Zm5 0h3v-4h-3v4Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 function roleFromLocation(): Role {
   // Obsługa zarówno ścieżki (/terminal), jak i hasha (#/terminal) — np. przy hostingu statycznym.
   const raw = (window.location.hash.startsWith("#/") ? window.location.hash.slice(1) : window.location.pathname)
@@ -62,19 +84,21 @@ export function App() {
     <div className={`app role-${role}`}>
       <header className="topbar">
         <div className="brand">
-          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <path
-              d="M16 3 26 7v8c0 6.4-4.3 11.4-10 13.5C10.3 26.4 6 21.4 6 15V7Z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
-            <path d="M11.5 15.5 14.6 18.6 20.5 12.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <span className="brand-emblem" aria-hidden="true">
+            <svg className="brand-mark" viewBox="0 0 32 32">
+              <path
+                d="M16 3 26 7v8c0 6.4-4.3 11.4-10 13.5C10.3 26.4 6 21.4 6 15V7Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              <path d="M11.5 15.5 14.6 18.6 20.5 12.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
           <span>
             <span className="brand-name">mTarcza</span>
-            <span className="brand-sub">moduł kryzysowy mObywatela</span>
+            <span className="brand-sub">mObywatel · tryb kryzysowy</span>
           </span>
         </div>
         <div className="topbar-right">
@@ -99,7 +123,8 @@ export function App() {
                 navigate(r);
               }}
             >
-              {ROUTES[r].label}
+              <TabIcon role={r} />
+              <span>{ROUTES[r].label}</span>
             </a>
           ))}
         </nav>

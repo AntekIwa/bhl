@@ -351,12 +351,15 @@ export function ClientPage() {
     <div className="stack">
       {wallet ? (
         <section className="card wallet-card" aria-label="Portfel offline">
-          <div className="field-head muted">
-            <span>Saldo offline</span>
-            <span className="small">{citizen.displayName}</span>
+          <div className="wallet-head">
+            <span className="wallet-label">
+              <span className="wallet-flag" aria-hidden="true" />
+              <span>Saldo offline</span>
+            </span>
+            <span className="wallet-owner">{citizen.displayName}</span>
           </div>
           <p className="balance">{formatPln(balance)}</p>
-          <p className={expired ? "text-danger" : "muted"}>
+          <p className={expired ? "wallet-meta text-danger" : "wallet-meta"}>
             {expired ? "Certyfikat wygasł " : "Certyfikat ważny do "}
             {formatDateTime(wallet.validUntilSec)} · limit {formatPln(wallet.maxTxGrosze)} / transakcję
           </p>
@@ -414,8 +417,11 @@ export function ClientPage() {
           setView({ kind: "scan" });
         }}
       >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.25 6v1.63a.62.62 0 1 1-1.25 0V7c0-.41 0-.74.01-1 .01-.33.03-.57.07-.78a4 4 0 0 1 3.14-3.14c.21-.04.45-.06.78-.07.26-.01.59-.01 1-.01h.63a.62.62 0 1 1 0 1.25H6A2.75 2.75 0 0 0 3.25 6Zm0 12v-1.63a.62.62 0 1 0-1.25 0V17c0 .41 0 .74.01 1 .01.33.03.57.07.78a4 4 0 0 0 3.14 3.14c.21.04.45.06.78.07.26.01.59.01 1 .01h.63a.62.62 0 1 0 0-1.25H6A2.75 2.75 0 0 1 3.25 18ZM21.99 6c.01.26.01.59.01 1v.63a.62.62 0 1 1-1.25 0V6A2.75 2.75 0 0 0 18 3.25h-1.63a.62.62 0 1 1 0-1.25H17c.41 0 .74 0 1 .01.33.01.57.03.78.07a4 4 0 0 1 3.14 3.14c.04.21.06.45.07.78ZM20.75 18v-1.63a.62.62 0 1 1 1.25 0V17c0 .41 0 .74-.01 1a4 4 0 0 1-3.21 3.92c-.21.04-.45.06-.78.07-.26.01-.59.01-1 .01h-.63a.62.62 0 1 1 0-1.25H18A2.75 2.75 0 0 0 20.75 18Z" fill="currentColor" />
+        </svg>
         {/* U+2011: łącznik niełamiący — przycisk nie łamie się jako „e-” / „Receptę” */}
-        Zapłać / Realizuj e{"\u2011"}Receptę
+        <span>Zapłać / Realizuj e{"\u2011"}Receptę</span>
       </button>
 
       {wallet?.pendingTx && (

@@ -7,21 +7,28 @@
 
 :root {
   --bg: #000000;
-  --line: #2e2e2e; /* separatory (dekoracyjne) */
-  --edge: #8c8c8c; /* obrys kontrolek: 6.4:1, >= 3:1 dla elementów UI */
-  --text: #ffffff;
-  --muted: #b3b3b3; /* 10.1:1 */
-  --signal: #ff8f1f; /* pomarańcz OC: tło akcji (tekst czarny 9.2:1) i tekst na czarnym */
-  --signal-press: #ffab5c;
-  --on-signal: #000000;
-  --success: #00c853; /* ekran akceptacji, tekst czarny 9.4:1 */
-  --danger: #b00020; /* ekran odrzucenia, tekst biały 7.3:1 */
-  --danger-text: #ff8a80; /* 9.2:1 */
-  --warning-text: #ffd166; /* 13.6:1 */
-  --focus: #ffffff;
-  --radius: 12px;
-  --tap: 56px;
-  --space: 24px;
+  --surface: #14161A; /* ContentBox / SingleCard dark surface */
+  --surface-2: #1C1F26; /* elevated disabled / chip surface */
+  --line: #262A33; /* mObywatel 1px hairline border */
+  --edge: #3D4554; /* interactive border */
+  --text: #FFFFFF;
+  --muted: #A1A9B8;
+  --signal: #1463E0; /* mObywatel cobalt primary pill fill */
+  --signal-press: #014A93; /* mObywatel primary900 press */
+  --on-signal: #FFFFFF;
+  --accent-light: #54BEFF; /* IB001 highlight blue (9.1:1 on #14161A) */
+  --signal-tint: rgba(20, 99, 224, 0.18); /* secondary100 dark tint */
+  --pl-red: #DC143C; /* Polish emblem crimson */
+  --success: #00C853;
+  --danger: #B00020;
+  --danger-text: #FF6B7A;
+  --warning-text: #FFD166;
+  --focus: #54BEFF;
+  --radius: 16px;
+  --radius-input: 12px;
+  --radius-pill: 9999px;
+  --tap: 52px;
+  --space: 16px;
 
   color-scheme: dark;
   font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -70,7 +77,7 @@ p {
 }
 
 .role-dashboard .tabs {
-  max-width: 520px;
+  max-width: 480px;
 }
 
 .topbar {
@@ -78,55 +85,84 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 20px 10px;
+  padding: max(14px, env(safe-area-inset-top)) 20px 10px;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+}
+
+.brand-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #014A93 0%, #1463E0 100%);
+  border: 1px solid rgba(84, 190, 255, 0.35);
+  overflow: hidden;
+  flex: none;
+}
+
+.brand-emblem::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #FFFFFF 50%, var(--pl-red) 50%);
 }
 
 .brand-mark {
   display: block;
-  width: 28px;
-  height: 28px;
-  color: var(--signal);
+  width: 19px;
+  height: 19px;
+  margin-left: 2px;
+  color: #FFFFFF;
 }
 
 .brand-name {
   display: block;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   line-height: 1.2;
 }
 
 .brand-sub {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
 .demo-badge {
-  padding: 2px 7px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
 }
 
-/* Pasek ról — tylko w trybie demo. Podkreślenie zamiast przycisków: to nawigacja, nie akcja. */
+/* Pasek ról — mObywatel dark pill navigation */
 .tabs {
   display: grid;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
+  margin: 4px 20px 6px;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 .tab {
@@ -134,31 +170,43 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   color: var(--muted);
   text-decoration: none;
   font-weight: 700;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
+  font-size: 0.9rem;
+  border-radius: 10px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.tab:active {
+  transform: scale(0.97);
 }
 
 .tab.active {
-  color: var(--text);
-  border-bottom-color: var(--signal);
+  background: var(--signal);
+  color: #FFFFFF;
 }
 
 .content {
   flex: 1;
-  padding: 16px 20px max(32px, env(safe-area-inset-bottom));
+  padding: 14px 20px max(32px, env(safe-area-inset-bottom));
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .content > .stack {
-  gap: 20px;
+  gap: 14px;
 }
 
 .pos-form {
@@ -206,47 +254,95 @@ p {
   color: var(--warning-text);
 }
 
-/* --- Sekcje (dawne karty): bez tła i obrysu, oddziela je linia ------------------- */
+/* --- Karty ContentBox i DocumentCard (mObywatel 2.0 Dark OLED) ---------------- */
 
 .card {
-  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
 }
 
-.content > .stack > .card + .card,
-.content > .stack > .btn + .card,
-.content > .stack > .banner + .card {
-  padding-top: var(--space);
-  border-top: 1px solid var(--line);
+details.card {
+  padding: 4px 16px;
+}
+
+details.card[open] {
+  padding: 4px 16px 16px;
 }
 
 .card-title {
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   line-height: 1.3;
 }
 
 .card-title-muted {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--muted);
   letter-spacing: 0.01em;
 }
 
 .wallet-card {
-  padding: 8px 0 4px;
+  background: linear-gradient(135deg, #014A93 0%, #1458D6 62%, #1D74E8 100%);
+  border: 1px solid rgba(84, 190, 255, 0.35);
+  border-radius: var(--radius);
+  padding: 20px;
+  color: #FFFFFF;
+}
+
+.wallet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wallet-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.wallet-flag {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #FFFFFF 50%, var(--pl-red) 50%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  flex: none;
+}
+
+.wallet-owner {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .wallet-card .balance {
-  font-size: 3.5rem;
+  font-size: 3.1rem;
   font-weight: 700;
   line-height: 1;
-  margin: 10px 0 12px;
+  margin: 14px 0 14px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
+.wallet-meta {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.26);
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
 .rx-list {
-  margin: 20px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -257,15 +353,18 @@ p {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 12px;
-  border-left: 3px solid var(--signal);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.9rem;
 }
 
 .rx-icon {
   width: 16px;
   height: 16px;
   flex: none;
-  color: var(--signal);
+  color: var(--accent-light);
 }
 
 .rx-list li.muted .rx-icon {
@@ -273,14 +372,13 @@ p {
 }
 
 .rx-list li.muted {
-  border-left-color: var(--line);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .pending-card {
   display: grid;
   gap: 10px;
-  padding-left: 16px !important;
-  border-left: 3px solid var(--signal);
+  border-left: 4px solid var(--accent-light);
 }
 
 details.card > summary,
@@ -318,12 +416,12 @@ details.card[open] > summary {
 
 .btn {
   min-height: var(--tap);
-  padding: 10px 20px;
-  border-radius: var(--radius);
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
   border: 1.5px solid transparent;
   font: inherit;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.2;
   cursor: pointer;
   touch-action: manipulation;
@@ -335,7 +433,10 @@ details.card[open] > summary {
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  background: var(--surface-2);
+  color: #7D8596;
+  border-color: var(--line);
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -344,8 +445,8 @@ details.card[open] > summary {
 }
 
 .btn-xl {
-  min-height: 72px;
-  font-size: 1.3rem;
+  min-height: 58px;
+  font-size: 1.15rem;
 }
 
 .btn-compact {
@@ -365,16 +466,25 @@ details.card[open] > summary {
 
 .btn-secondary {
   background: transparent;
-  color: var(--text);
-  border-color: var(--edge);
+  color: var(--accent-light);
+  border-color: var(--accent-light);
+}
+
+.btn-secondary:not(:disabled):active {
+  background: var(--signal-tint);
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
+  color: var(--accent-light);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.btn-ghost:disabled {
+  background: transparent;
+  color: #7D8596;
+  border-color: transparent;
 }
 
 .btn-danger {
@@ -383,20 +493,30 @@ details.card[open] > summary {
   border-color: var(--danger-text);
 }
 
-/* Główna akcja klienta: jedyny duży blok koloru na ekranie. */
+/* Główna akcja klienta: pigułka QR ze skanerem */
 .btn-pay {
-  min-height: 96px;
-  font-size: 1.5rem;
-  border-radius: 16px;
+  min-height: 64px;
+  font-size: 1.18rem;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-pay svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 
 .btn-pay:disabled {
-  min-height: 64px;
-  font-size: 1.15rem;
-  background: transparent;
-  color: var(--muted);
-  border: 1.5px dashed var(--line);
-  opacity: 0.8;
+  min-height: 56px;
+  font-size: 1.02rem;
+  background: var(--surface);
+  color: #7D8596;
+  border: 1px solid var(--line);
+  opacity: 1;
 }
 
 .chips {
@@ -408,26 +528,27 @@ details.card[open] > summary {
 .chip {
   min-height: 48px;
   padding: 8px 10px;
-  border-radius: 10px;
-  border: 1.5px solid var(--line);
-  background: transparent;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--edge);
+  background: #0B0D11;
   color: var(--text);
   font: inherit;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chip.active {
-  border-color: var(--signal);
-  color: var(--signal);
+  background: var(--signal-tint);
+  border-color: var(--accent-light);
+  color: var(--accent-light);
 }
 
 .chip:active {
-  border-color: var(--signal);
-  color: var(--signal);
+  border-color: var(--accent-light);
+  color: var(--accent-light);
   transform: scale(0.97);
 }
 
@@ -437,14 +558,15 @@ details.card[open] > summary {
   grid-auto-columns: 1fr;
   gap: 4px;
   padding: 4px;
-  border: 1.5px solid var(--edge);
-  border-radius: var(--radius);
+  background: #0B0D11;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
 }
 
 .segmented button {
   min-height: 48px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -458,8 +580,8 @@ details.card[open] > summary {
 }
 
 .segmented button.active {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--signal);
+  color: #FFFFFF;
 }
 
 /* --- Formularze ---------------------------------------------------------------- */
@@ -477,12 +599,12 @@ details.card[open] > summary {
 .field select,
 .field input,
 textarea {
-  min-height: 56px;
+  min-height: 54px;
   width: 100%;
   padding: 10px 14px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-input);
   border: 1.5px solid var(--edge);
-  background: var(--bg);
+  background: #0B0D11;
   color: var(--text);
   font: inherit;
 }
@@ -491,8 +613,8 @@ textarea {
 .field input:focus-visible,
 textarea:focus-visible {
   outline: none;
-  border-color: var(--signal);
-  box-shadow: 0 0 0 1.5px var(--signal);
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 1.5px var(--accent-light);
 }
 
 @media (forced-colors: active) {
@@ -547,32 +669,34 @@ textarea {
   min-height: 60px;
   padding: 8px 14px;
   border: 1.5px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-input);
   cursor: pointer;
 }
 
 .rx-option:has(input:checked) {
-  border-color: var(--signal);
+  border-color: var(--accent-light);
+  background: var(--signal-tint);
 }
 
 .rx-option input {
   width: 24px;
   height: 24px;
   flex: none;
-  accent-color: var(--signal);
+  accent-color: var(--accent-light);
 }
 
 .rx-mode-info {
-  padding-left: 14px;
-  border-left: 3px solid var(--signal);
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  background: #0B0D11;
+  border-left: 3px solid var(--accent-light);
 }
 
 /* --- Ekran potwierdzenia klienta ----------------------------------------------- */
 
 .confirm-card {
   text-align: center;
-  padding: 24px 0 28px !important;
-  border-bottom: 1px solid var(--line);
+  padding: 24px 16px !important;
 }
 
 .confirm-merchant {
@@ -630,7 +754,7 @@ textarea {
   min-height: 260px;
   border-radius: 16px;
   overflow: hidden;
-  outline: 3px solid var(--signal);
+  outline: 3px solid var(--accent-light);
   outline-offset: -3px;
 }
 
@@ -754,18 +878,22 @@ textarea {
   font-weight: 400;
 }
 
-/* Stan sieci: kropka + słowo, bez obwódki — informacja, nie przycisk. */
+/* StatusBadge kapsuła (mObywatel 2.0) */
 .net-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
 }
 
 .net-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -777,10 +905,12 @@ textarea {
 
 .net-online {
   color: var(--success);
+  border-color: rgba(0, 200, 83, 0.35);
 }
 
 .net-offline {
   color: var(--warning-text);
+  border-color: rgba(255, 209, 102, 0.4);
 }
 
 /* --- Terminal: statystyki i rejestr --------------------------------------------------- */

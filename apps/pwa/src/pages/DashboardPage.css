@@ -5,25 +5,27 @@
 
 .dash {
   --dash-bg: #000000;
-  --dash-line: #3d3d3d;
-  --dash-grid: #262626;
-  --dash-edge: #8c8c8c;
-  --dash-text: #ffffff;
-  --dash-muted: #b3b3b3;
-  --dash-signal: #ff8f1f;
-  --dash-critical: #b00020;
-  --dash-critical-text: #ff8a80;
-  --dash-good: #00c853;
-  --dash-s1: #338ced; /* Woda */
-  --dash-s2: #e76624; /* Żywność */
-  --dash-s3: #00a888; /* Leki */
-  --dash-s4: #d28e05; /* e-Recepty */
+  --dash-surface: #14161A;
+  --dash-line: #262A33;
+  --dash-grid: #1E222B;
+  --dash-edge: #3D4554;
+  --dash-text: #FFFFFF;
+  --dash-muted: #A1A9B8;
+  --dash-signal: #1463E0;
+  --dash-accent: #54BEFF;
+  --dash-critical: #B00020;
+  --dash-critical-text: #FF6B7A;
+  --dash-good: #00C853;
+  --dash-s1: #338CED; /* Woda */
+  --dash-s2: #E76624; /* Żywność */
+  --dash-s3: #00A888; /* Leki */
+  --dash-s4: #D28E05; /* e-Recepty */
 
   color: var(--dash-text);
   background: var(--dash-bg);
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 20px;
   font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -73,10 +75,10 @@
 .dash-btn {
   min-height: 48px;
   padding: 8px 20px;
-  border-radius: 12px;
+  border-radius: 9999px;
   border: 1.5px solid var(--dash-signal);
   background: var(--dash-signal);
-  color: #000000;
+  color: #FFFFFF;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -88,7 +90,10 @@
 }
 
 .dash-btn:disabled {
-  opacity: 0.4;
+  background: #1C1F26;
+  border-color: var(--dash-line);
+  color: #7D8596;
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -100,8 +105,8 @@
 
 .dash-btn-secondary {
   background: transparent;
-  border-color: var(--dash-edge);
-  color: var(--dash-text);
+  border-color: var(--dash-accent);
+  color: var(--dash-accent);
 }
 
 .dash-actions {
@@ -139,8 +144,12 @@
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 400px;
-  margin: 10vh auto 0;
+  max-width: 420px;
+  margin: 8vh auto 0;
+  padding: 24px;
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-line);
+  border-radius: 16px;
 }
 
 .dash-login h1 {
@@ -154,19 +163,19 @@
 }
 
 .dash-login input {
-  min-height: 56px;
+  min-height: 54px;
   padding: 8px 14px;
   border-radius: 12px;
   border: 1.5px solid var(--dash-edge);
-  background: var(--dash-bg);
+  background: #0B0D11;
   color: var(--dash-text);
   font: inherit;
 }
 
 .dash-login input:focus-visible {
   outline: none;
-  border-color: var(--dash-signal);
-  box-shadow: 0 0 0 1.5px var(--dash-signal);
+  border-color: var(--dash-accent);
+  box-shadow: 0 0 0 1.5px var(--dash-accent);
 }
 
 @media (forced-colors: active) {
@@ -189,23 +198,25 @@
 
 .dash-card {
   min-width: 0;
-  padding-top: 20px;
-  border-top: 1px solid var(--dash-line);
+  padding: 20px;
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-line);
+  border-radius: 16px;
 }
 
 .dash-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 40px 48px;
+  gap: 20px;
   align-items: stretch;
 }
 
-/* --- KPI: same liczby, bez ramek ---------------------------------------------------- */
+/* --- KPI: mObywatel ContentBox (zwarty układ 4 -> 2 -> 1) -------------------------- */
 
 .dash-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px 32px;
+  gap: 14px;
 }
 
 @media (max-width: 900px) {
@@ -224,8 +235,11 @@
   display: grid;
   align-content: start;
   gap: 6px;
-  padding-left: 14px;
-  border-left: 3px solid var(--dash-line);
+  padding: 16px;
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-line);
+  border-left: 4px solid var(--dash-signal);
+  border-radius: 16px;
 }
 
 .dash-kpi-value {
